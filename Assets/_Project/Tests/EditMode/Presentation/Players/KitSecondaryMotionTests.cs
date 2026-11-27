@@ -41,8 +41,8 @@ namespace RoadToPro.Tests.EditMode.Presentation.Players
             var m = Motion();
             Assert.AreEqual(KitSecondaryMotion.Bones, 6);
             Span<Vec3> o = stackalloc Vec3[KitSecondaryMotion.Bones];
-            // 질주·방향 전환·출발·점프·세리머니·급정지 (FR-21). 제자리 회전(turn_*)은 궤적 가속도 몫이라 클립 커브만으로는 작다
-            foreach (var id in new[] { "sprint_f", "cut_l90", "start_f", "header_jump", "celebrate_knee", "quick_stop" })
+            // 질주·방향 전환·출발·점프·세리머니(060 무릎 슬라이드, 옛 celebrate_knee)·급정지 (FR-21). 제자리 회전(turn_*)은 궤적 가속도 몫이라 클립 커브만으로는 작다
+            foreach (var id in new[] { "sprint_f", "cut_l90", "start_f", "header_jump", "cel_knee_slide", "quick_stop" })
             {
                 int ci = lib.IndexOf(id);
                 Assert.GreaterOrEqual(ci, 0, id);

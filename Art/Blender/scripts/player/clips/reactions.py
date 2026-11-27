@@ -1,4 +1,4 @@
-"""반응·GK·감정·심판·흐름 클립 (specs/043 FR-31·47·63).
+"""반응·GK·심판·흐름 클립 (specs/043 FR-31·47·63). 감정(세리머니·실망)은 celebrations.py (specs/060).
 
 넘어짐 8방향(fall_n … fall_nw): hitDir = 넘어지는 방향(°, 0 = 정면, 90 = 오른쪽) — FR-47은 충돌 방향과 가장 가까운 것.
 GK 동작은 keeper.py (specs/080). 여기는 GK 킥(gk_kick)만.
@@ -37,29 +37,6 @@ def stumble():
             armL=(-30.0, 30.0, 30.0), armR=(-40.0, 20.0, 30.0))
     keys = [(0, P.READY), (6, hit), (frames, P.READY)]
     return _clip("hit_stumble", "fall", frames, keys, hitDir=0, root=(0.0, 0.3))
-
-
-def celebrate_arms():
-    frames = 40
-    up = M(P.STAND, armL=(-60.0, 160.0, 20.0), armR=(-60.0, 160.0, 20.0), head=(-25.0, 0.0), spine=(-10.0, 0.0, 0.0))
-    jump = M(up, hips=(0.0, 0.18, 0.0), ikL=(-0.12, 0.0, 0.18, -6.0), ikR=(0.12, 0.0, 0.18, 6.0))
-    tl = P.timeline([(0, up), (10, jump), (20, up), (30, jump), (40, up)])
-    return B.Clip("celebrate_arms", "emotion", frames, lambda t: P.grounded(tl(t * 30.0)), loop=True)
-
-
-def celebrate_knee():
-    frames = 45
-    kneel = M(P.STAND, hips=(0.0, -0.45, -0.10), legL=(5.0, 95.0, 30.0, 8.0, 0.0), legR=(5.0, 95.0, 30.0, 8.0, 0.0),
-              spine=(-20.0, 0.0, 0.0), head=(-30.0, 0.0), armL=(-50.0, 120.0, 10.0), armR=(-50.0, 120.0, 10.0))
-    keys = [(0, P.READY), (15, kneel), (frames, kneel)]
-    return _clip("celebrate_knee", "emotion", frames, keys, root=(0.0, 1.5))
-
-
-def dejected():
-    frames = 60
-    d = M(P.STAND, head=(35.0, 0.0), spine=(12.0, 0.0, 0.0), armL=(20.0, 70.0, 140.0), armR=(20.0, 70.0, 140.0))
-    tl = P.timeline([(0, d), (30, M(d, head=(40.0, 8.0))), (60, d)])
-    return B.Clip("dejected", "emotion", frames, lambda t: P.grounded(tl(t * 30.0)), loop=True)
 
 
 def ref(name, arm_r, arm_l, frames):
@@ -103,7 +80,6 @@ def clips():
     out += [fall(f"fall_{n}", d) for n, d in FALL_DIRS]
     out.append(stumble())
     out += keeper.clips() + [kick("gk_kick", 1, "lofted", "keeper")]
-    out += [celebrate_arms(), celebrate_knee(), dejected()]
     out += [ref("ref_whistle", (-10.0, 110.0, 140.0), (33.0, 5.0, 15.0), 30),
             ref("ref_card", (-10.0, 175.0, 5.0), (33.0, 5.0, 15.0), 36),
             ref("ref_advantage", (0.0, 80.0, 10.0), (0.0, 80.0, 10.0), 30)]

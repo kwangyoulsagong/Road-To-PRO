@@ -2,5 +2,5 @@
 
 
 def all_clips():
-    from . import actions, football, gait, reactions, styles
-    return gait.clips() + football.clips() + styles.clips() + actions.clips() + reactions.clips()
+    from . import actions, celebrations, football, gait, reactions, styles
+    return gait.clips() + football.clips() + styles.clips() + actions.clips() + reactions.clips() + celebrations.clips()

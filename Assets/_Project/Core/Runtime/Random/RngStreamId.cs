@@ -21,6 +21,8 @@ namespace RoadToPro.Core.Random
         Goalkeeper = 10,
         /// <summary>액션 실행: 킥 오차·수신 컨트롤 판정·첫 터치 (specs/008 FR-61).</summary>
         Action = 11,
+        /// <summary>골 세리머니 선택: 하위 id = 경기 내 골 순번 (specs/060 FR-60). 경기 진행 흐름과 분리.</summary>
+        Celebration = 12,
 
         CareerWeek = 101,
         CareerEvents = 102,

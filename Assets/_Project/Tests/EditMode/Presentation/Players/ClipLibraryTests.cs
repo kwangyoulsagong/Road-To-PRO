@@ -47,7 +47,7 @@ namespace RoadToPro.Tests.EditMode.Presentation.Players
             var lib = AnimTestKit.Lib;
             int nonKeeper = 0;
             for (int i = 0; i < lib.Count; i++) if (!lib.Get(i).Id.StartsWith("gk_", System.StringComparison.Ordinal)) nonKeeper++;
-            Assert.AreEqual(113, nonKeeper, "055 117 + 054 컷 4 − GK 8 (GK 클립은 080 KeeperClipCoverageTests)");
+            Assert.AreEqual(131, nonKeeper, "055 117 + 054 컷 4 − GK 8 + 060 세리머니 21 − 흡수된 기존 3 (GK 클립은 080 KeeperClipCoverageTests)");
             Assert.IsTrue(lib.TryGet("sprint_f_r1_lo", out var lo));
             Assert.AreEqual("r1", lo.Style);
             Assert.AreEqual("lo", lo.Variant);

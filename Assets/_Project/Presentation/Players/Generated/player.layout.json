@@ -3579,9 +3579,17 @@
     ]
    }
   },
+  "celebration": {
+   "bad": [],
+   "count": 21,
+   "missing": [],
+   "ok": true,
+   "shirtOff": [],
+   "slideM": 3.0
+  },
   "clips": {
    "bad": [],
-   "count": 154,
+   "count": 172,
    "missing": [],
    "ok": true
   },
@@ -3922,7 +3930,7 @@
      "Expr_smile": 1.0
     },
     "penetration": {
-     "Expr_cheer": 1,
+     "Expr_cheer": 0,
      "Expr_disappoint": 0,
      "Expr_focus": 0,
      "Expr_smile": 0
@@ -5814,14 +5822,14 @@
     "gk_claim_jump": 8
    },
    "baseHemShorts": 8,
-   "baseKitSkin": 648,
-   "basePoses": 848,
+   "baseKitSkin": 654,
+   "basePoses": 832,
    "byCorner": {},
-   "clips": 53,
+   "clips": 52,
    "freshContacts": 0,
    "ok": true,
    "penetration": 0,
-   "poses": 20352,
+   "poses": 19968,
    "worst": []
   },
   "kitRimUv": {
@@ -6004,15 +6012,15 @@
   },
   "penetration": {
    "clipHits": {},
-   "creaseFolds": 30028,
+   "creaseFolds": 32238,
    "flipped": 0,
    "hairBody": 0,
-   "hairPoses": 20944,
+   "hairPoses": 23392,
    "hairStyles": 34,
    "hairWorst": {},
    "ok": true,
    "overlapPairs": {},
-   "poses": 2464,
+   "poses": 2752,
    "skinKit": 0,
    "worst": []
   },
@@ -6211,10 +6219,7 @@
    "penetration": {
     "clipHits": {},
     "clips": [
-     "celebrate_arms",
-     "celebrate_knee",
      "decel_stop",
-     "dejected",
      "exit_walk_off",
      "idle",
      "turn_180",
@@ -6222,7 +6227,7 @@
      "turn_r90",
      "walk_f"
     ],
-    "creaseFolds": 1936,
+    "creaseFolds": 516,
     "flipped": 0,
     "hairBody": 0,
     "hairPoses": 0,
@@ -6230,7 +6235,7 @@
     "hairWorst": {},
     "ok": true,
     "overlapPairs": {},
-    "poses": 160,
+    "poses": 112,
     "skinKit": 0,
     "worst": []
    },
@@ -6245,7 +6250,7 @@
      "sprint_l": 188
     },
     "flipped": 0,
-    "poses": 2304,
+    "poses": 2640,
     "skinKit": 352
    }
   },

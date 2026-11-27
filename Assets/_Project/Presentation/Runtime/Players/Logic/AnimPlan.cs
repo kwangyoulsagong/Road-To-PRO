@@ -155,13 +155,11 @@ namespace RoadToPro.Presentation.Players.Logic
     /// 하이라이트 애니메이션 계획 (specs/043 FR-40~62, AC-12). Build가 시뮬 기록에서 엔티티별 로코모션 위상(30 Hz 프레임 경계)과
     /// 액션 목록을 미리 정하고, Evaluate(t)는 재생 시각 t만으로 포즈 지시를 계산한다 — 렌더 fps·배속과 무관.
     /// </summary>
-    public sealed class AnimPlan
+    public sealed partial class AnimPlan
     {
         public const float ActionFadeIn = 0.12f, HitFadeIn = 0.05f, ActionFadeOut = 0.18f;
         /// <summary>이벤트 시각보다 이만큼 이전부터 액션을 준비할 수 있다.</summary>
         public const float Lookahead = 3f;
-        /// <summary>골 후 세리머니 시작 지연.</summary>
-        public const float CelebrateDelay = 0.6f;
 
         readonly ClipLibrary _lib;
         readonly HighlightData _d;
@@ -230,8 +228,12 @@ namespace RoadToPro.Presentation.Players.Logic
                 }
             p._scale = entityScale;
             p.BuildLocomotion(log);
-            p._yaw = new YawTrack(d, KeeperMotion.FacingOverrides(d)); // 083 T08a: 이긴 슬라이딩 루트 맞춤이 화면 방향을 쓴다 (데이터만 읽는다 — 순서 무관). 080 T12a: GK 선방은 공이 오는 쪽
+            var faces = KeeperMotion.FacingOverrides(d);
+            faces.AddRange(CelebrationMotion.FacingOverrides(d)); // 060 FR-41: 포옹 상대를 본다
+            faces.Sort((a, b) => a.t0 != b.t0 ? a.t0.CompareTo(b.t0) : a.e.CompareTo(b.e));
+            p._yaw = new YawTrack(d, faces); // 083 T08a: 이긴 슬라이딩 루트 맞춤이 화면 방향을 쓴다 (데이터만 읽는다 — 순서 무관). 080 T12a: GK 선방은 공이 오는 쪽
             p.BuildActions(map, log);
+            p.BuildCelebrations(); // 060: 골 세리머니 (시뮬 계획 → 클립·정점·손)
             foreach (var r in p._reach) r.Finish();
             p.BuildMissedJumps();
             p._keys = new ContactKeys(d);
@@ -359,7 +361,11 @@ namespace RoadToPro.Presentation.Players.Logic
         }
 
         /// <summary>080 FR-04: 시각 t의 GK 손 IK 이동량(월드, 가중치 곱함)·손(1 왼 · 2 오른). 런타임 HandReachIk가 쓴다.</summary>
-        public void HandReachAt(int e, float t, out Vec3 reach, out int hands, out float weight) => _reach[e].Sample(t, out reach, out hands, out weight);
+        public void HandReachAt(int e, float t, out Vec3 reach, out int hands, out float weight)
+        {
+            _reach[e].Sample(t, out reach, out hands, out weight);
+            if (hands == 0) _hold[e].Sample(t, out reach, out hands, out weight); // 060 포옹 손 유지 (GK 손 키가 없을 때)
+        }
 
         /// <summary>화면 방향 (YawTrack, 라디안) — 테스트·진단.</summary>
         public float ScreenYaw(int e, float t) => _yaw.At(e, t);
@@ -412,7 +418,7 @@ namespace RoadToPro.Presentation.Players.Logic
                     if (hc >= 0) { _headerBuf.Clear(); _headerBuf.Add(hc); cands = _headerBuf; }
                 }
                 bool hit = ev.Kind == SimEventKind.Foul || ev.Kind == SimEventKind.Injury;
-                float t = ev.Time + (ev.Kind == SimEventKind.Goal ? CelebrateDelay : 0f);
+                float t = ev.Time; // 060: 골 세리머니는 BuildCelebrations (매핑 표 Goal = none)
                 if (t > _d.EndTime) continue;
                 var tl = _tl[e];
                 ActionChoice choice;
@@ -604,6 +610,27 @@ namespace RoadToPro.Presentation.Players.Logic
             EvaluateBase(e, t, ref s);
         }
 
+        /// <summary>
+        /// 060: 반복 세리머니 클립 시각. 달리며 하는 동작(055 보법 내장)은 로코모션 걸음 위상에 맞추고(FR-83 발 디딤),
+        /// 제자리 반복(실망 등)은 시간으로 돌린다.
+        /// </summary>
+        float CelebrationLoopTime(int e, float t, in ActionChoice ac, ClipInfo c, int f, float a)
+        {
+            if (c.CelRunning)
+            {
+                const int E = HighlightData.Entities;
+                int i0 = f * E + e, i1 = Math.Min(i0 + E, _phase.Length - 1);
+                float ph0 = _phase[i0], ph1 = _phase[i1];
+                float dp = ph1 - ph0;
+                if (dp < 0) dp += 1f;
+                float ph = ph0 + dp * a;
+                return (ph - (float)Math.Floor(ph)) * c.Length;
+            }
+            float raw = (t - ac.Start) * ac.Rate;
+            if (raw <= 0f) return 0f;
+            return raw - c.Length * (float)Math.Floor(raw / c.Length);
+        }
+
         /// <summary>시뮬 공 + 접촉 키 (054 FR-52).</summary>
         public Vec3 BallKeyed(float t) => _keys.Ball(t);
 
@@ -642,7 +669,7 @@ namespace RoadToPro.Presentation.Players.Logic
                 if (w <= 0) continue;
                 w = Math.Min(w, 1f - actW);
                 var c = _lib.Get(ac.Clip);
-                float ct = ac.ClipTime(t, c.Length);
+                float ct = c.IsCelebration && c.Loop ? CelebrationLoopTime(e, t, ac, c, f, a) : ac.ClipTime(t, c.Length);
                 s.Add(ac.Clip, ct, w);
                 actW += w;
             }

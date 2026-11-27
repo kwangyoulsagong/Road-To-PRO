@@ -256,7 +256,9 @@ namespace RoadToPro.MatchEngine.Match.Stages
                     var hadAction = hasAction;
                     if (_runtime == null || _x.InputOf(s) != default || flow.DeadBall.Pending || !_runtime.TryDecide(ctx, s, ref hasAction, out d))
                         d = _x.Decide(ctx, s, ref hasAction);
-                    if (!inPlay && _x.InputOf(s) == default && StandInOnBall.HoldsDeadBall(ctx, s)) d = StandInOnBall.TakerAtBall(ctx, s); // 086 T03a: 세트피스 시나리오가 키커를 고정된 공에서 떼지 않게
+                    // 060 T10b: 골 세리머니 단계에는 세리머니 계획이 정한다 — 자책골 뒤 킥오프 키커가 된 자책 선수가 공 쪽으로 전력질주해 득점자 무리를 지나가지 않게
+                    bool celebrating = ctx.Celebration != null && ctx.Celebration.Plan.Active && flow.DeadBall.Phase == DeadBallPhase.Celebration;
+                    if (!inPlay && !celebrating && _x.InputOf(s) == default && StandInOnBall.HoldsDeadBall(ctx, s)) d = StandInOnBall.TakerAtBall(ctx, s); // 086 T03a: 세트피스 시나리오가 키커를 고정된 공에서 떼지 않게
                     if (_p.DeadBallCap > 0f && !inPlay && d.Kind == DecisionKind.HoldShape && d.MaxSpeed <= 0f && _w.Active[s]) d.MaxSpeed = DeadBallShapeSpeed(s); // FR-70: 데드볼 형태 정렬도 강도 상한
                     Other(s, inPlay ? DecisionSource.OnBall : DecisionSource.DeadBall, ctx.Tick);
                     if (!hadAction && hasAction) RememberPass(ctx, s);

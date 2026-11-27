@@ -36,6 +36,8 @@ namespace RoadToPro.Verification.Samples.Highlight
         const ulong Seed = 20261109UL;
         /// <summary>specs/070 AC-11 결투 장면 경기 (DuelSceneSeedSearch로 고름 — 에디터 기준 4종 모두. 플레이어 빌드 경기는 약간 달라 테이크온 실패·슬라이딩은 대체 장면을 쓸 수 있다).</summary>
         const ulong Seed070 = 20261121UL;
+
+        const ulong Seed060 = 20261247UL; // 060 AC-12: 포옹 합류 2명 이상인 골 2개 (060 진단 HugGoalsPerSeed)
         /// <summary>071 크로스·헤더·중거리 장면 경기 시드 (T12 시드 탐색 결과).</summary>
         const ulong Seed071 = 20261149UL; // 64시드 탐색: 장면 안 컷백 슛·헤더는 어느 시드에도 없음(크로스 경기당 0~2), 이 시드는 25 m 슛 2·25 m 안 슛 골 8
         /// <summary>
@@ -130,6 +132,16 @@ namespace RoadToPro.Verification.Samples.Highlight
             FarmContext.Screens["highlightNight"] = () => { HighlightCastStage.NightRequested = true; Play(false); };
             FarmContext.Screens["highlightKeyMoment"] = () => Play(true);
             FarmContext.Screens["broadcastPlay"] = PlayBroadcast;
+            // 060 AC-11: 마무리 동작 12종 합성 장면 — 재생 + 동작별 정점 고정
+            FarmContext.Screens["celebrationSetPlay"] = PlayCelebrationSet;
+            for (int k = 0; k < 16; k++)
+            {
+                int kk = k;
+                FarmContext.Screens["cel.set." + k] = () =>
+                {
+                    if (kk < player.Scenes.Count) player.Sequencer.SeekAndPause(kk, CelebrationSetScenes.GoalTime(kk) + CelebrationSetScenes.ApexAfter);
+                };
+            }
             RegisterLiveScreens();
             FarmContext.Screens["broadcast.freeze.closeup"] = () => player.Sequencer.SeekAndPause(0, BroadcastScenes.GoalTime + 1.2d);
             for (int i = 0; i < 3; i++)
@@ -267,6 +279,23 @@ namespace RoadToPro.Verification.Samples.Highlight
             Begin(BroadcastScenes.Scenes(), BroadcastScenes.Extract, _broadcast, _broadcast.OnSceneBuilt);
         }
 
+        /// <summary>060 AC-11: 합성 세리머니 장면 (동작 12종, 060-celebrations.json 순서).</summary>
+        void PlayCelebrationSet()
+        {
+            _menu.style.display = DisplayStyle.None;
+            _keyLabel.style.display = DisplayStyle.None;
+            _hud.SetVisible(true);
+            Match();
+            var cat = _tuning.Celebration;
+            var registry = RoadToPro.Core.Tuning.TuningLoader.LoadDefinitionsFile(Path.Combine(DataDir, "tuning", "camera.json"));
+            var tuning = CameraTuning.From(RoadToPro.Core.Tuning.TuningBundle.Defaults(registry));
+            CameraRigData Rig() => CameraRigData.From(((HighlightCastStage)player.Assets.Stage).Layout, m => Debug.LogWarning("[celebration] " + m));
+            _live = null;
+            _liveBriefs = null;
+            _broadcast = new BroadcastCamera(cam, CelebrationSetScenes.Brief, Rig, tuning, _cameraSettings);
+            Begin(CelebrationSetScenes.Scenes(cat), CelebrationSetScenes.Extractor(cat), _broadcast, _broadcast.OnSceneBuilt);
+        }
+
         // ── specs/058 실경기 장면 고정 화면 ──
 
         Label _halves;
@@ -275,9 +304,17 @@ namespace RoadToPro.Verification.Samples.Highlight
         {
             FarmContext.Screens["livePlay"] = () => { HighlightCastStage.NightRequested = false; Play(false); };
             FarmContext.Screens["livePlay070"] = () => { HighlightCastStage.NightRequested = false; if (_matchSeed != Seed070) { _matchSeed = Seed070; _match = null; } Play(false); }; // 070 결투 장면 경기
+
+            FarmContext.Screens["livePlay060"] = () => StartCoroutine(PlayFresh(Seed060)); // 060 AC-12: 포옹 합류 2명 이상 골이 있는 경기 (고정 시드 묶음). 다시 재생 캡처는 앞 무대를 내린 뒤 — 그냥 Play하면 앞 무대 선수·공·경기장이 남아 정점 캡처가 달라졌다 (2026-11-27)
             FarmContext.Screens["live.freeze.net"] = () => FreezeGoal(0, b => double.IsNaN(b.NetContactTime) ? b.EventTime + 0.3d : b.NetContactTime + 0.1d);
             FarmContext.Screens["live.freeze.closeup"] = () => FreezeGoal(0, b => CloseupStart(b) + 1.0d);
             FarmContext.Screens["live.freeze.celebration"] = () => FreezeGoal(0, b => CloseupStart(b) + 2.5d + 1.5d);
+            // 060 AC-12: 포옹 합류자 2명 이상인 첫 골 — 그물 큐 직후·클로즈업 중간·정점(계획)·세리머니 샷·실점 팀 반응 와이드
+            FarmContext.Screens["live.freeze.cel.net"] = () => FreezeHugGoal(b => double.IsNaN(b.NetContactTime) ? b.EventTime + 0.3d : b.NetContactTime + 0.1d);
+            FarmContext.Screens["live.freeze.cel.closeup"] = () => FreezeHugGoal(b => CloseupStart(b) + 1.0d);
+            FarmContext.Screens["live.freeze.cel.apex"] = () => FreezeHugGoal(null);
+            FarmContext.Screens["live.freeze.cel.shot"] = () => FreezeHugGoal(b => CloseupStart(b) + 2.5d + 1.5d);
+            FarmContext.Screens["live.freeze.cel.reaction"] = () => FreezeHugGroup(SceneRole.GoalTail, s => s.Start + 0.8d);
             FarmContext.Screens["live.freeze.replay1"] = () => FreezeGroup(SceneRole.ReplayAngle, s => (s.Start + s.End) * 0.5d);
             FarmContext.Screens["live.freeze.kickoff"] = () => FreezeGroup(SceneRole.GoalTail, s => s.End - 0.8d);
             FarmContext.Screens["live.freeze.conceded"] = () => FreezeGoal(1, b => b.EventTime - 0.5d);
@@ -454,6 +491,78 @@ namespace RoadToPro.Verification.Samples.Highlight
             var sb = new System.Text.StringBuilder();
             for (int i = 0; i < scenes.Count; i++) { var inf = _liveBriefs?.InfoOf(scenes[i].Scene.Id); if (inf != null) sb.Append($" {scenes[i].Scene.Id}:{inf.Role}/{inf.Kind}/t{inf.Team}"); }
             Debug.LogError($"[highlight] 058 골 장면 없음 ({which}) 장면:{sb}");
+        }
+
+        /// <summary>
+        /// 060 AC-12: 포옹(코드 1) 합류자가 2명 이상이고 실점 팀 반응 와이드(GoalTail)가 있는 첫 골 메인 장면 인덱스.
+        /// 바로 다음 골이 이어져 GoalTail이 잘린 골은 뒤로 미룬다. 없으면 포옹 2명 이상인 첫 골, 그것도 없으면 첫 골 메인 (−1이면 골 없음).
+        /// </summary>
+        int HugGoalScene()
+        {
+            var scenes = player.Scenes;
+            int first = -1, hugNoTail = -1;
+            for (int i = 0; i < scenes.Count; i++)
+            {
+                var info = _liveBriefs?.InfoOf(scenes[i].Scene.Id);
+                if (info == null || info.Role != SceneRole.GoalMain) continue;
+                if (first < 0) first = i;
+                int hugs = 0;
+                foreach (var q in scenes[i].Data.Celebrations)
+                    if (q.Role == RoadToPro.MatchEngine.Match.Celebration.CelebrationRole.Joiner && q.Code == 1) hugs++;
+                if (hugs < 2) continue;
+                if (HasGroupRole(i, SceneRole.GoalTail)) return i;
+                if (hugNoTail < 0) hugNoTail = i;
+            }
+            if (hugNoTail >= 0) { Debug.LogWarning("[highlight] 060 포옹 2명 이상 + GoalTail 있는 골 없음 — GoalTail 없는 골 사용"); return hugNoTail; }
+            if (first >= 0) Debug.LogWarning("[highlight] 060 포옹 합류 2명 이상인 골 없음 — 첫 골 사용");
+            return first;
+        }
+
+        /// <summary>장면 g와 같은 골 묶음 안에 역할이 role인 장면이 있다.</summary>
+        bool HasGroupRole(int g, SceneRole role)
+        {
+            var scenes = player.Scenes;
+            int group = scenes[g].Scene.Id; // 묶음 id = 골 메인 장면 id (FreezeHugGroup과 같은 규칙)
+            for (int i = g; i < scenes.Count; i++)
+            {
+                var info = _liveBriefs?.InfoOf(scenes[i].Scene.Id);
+                if (info != null && scenes[i].Scene.GroupId == group && info.Role == role) return true;
+            }
+            return false;
+        }
+
+        /// <summary>at이 null이면 득점자 세리머니 정점(계획 시각).</summary>
+        void FreezeHugGoal(System.Func<SceneBrief, double> at)
+        {
+            int i = HugGoalScene();
+            if (i < 0) { Debug.LogError("[highlight] 060 골 장면 없음"); return; }
+            var scenes = player.Scenes;
+            double t = double.NaN;
+            if (at != null) t = at(_liveBriefs.Brief(scenes[i].Scene.Id));
+            else
+                foreach (var q in scenes[i].Data.Celebrations)
+                    if (q.Role == RoadToPro.MatchEngine.Match.Celebration.CelebrationRole.Scorer) { t = q.Apex; break; }
+            if (double.IsNaN(t)) { Debug.LogError("[highlight] 060 세리머니 지시 없음"); return; }
+            player.Sequencer.SeekAndPause(i, System.Math.Min(System.Math.Max(t, scenes[i].Scene.Start), scenes[i].Scene.End));
+        }
+
+        /// <summary>포옹 골 묶음 안에서 역할이 role인 첫 장면.</summary>
+        void FreezeHugGroup(SceneRole role, System.Func<HighlightScene, double> at)
+        {
+            int g = HugGoalScene();
+            if (g < 0) { Debug.LogError("[highlight] 060 골 장면 없음"); return; }
+            var scenes = player.Scenes;
+            int group = scenes[g].Scene.Id;
+            for (int i = g; i < scenes.Count; i++)
+            {
+                var info = _liveBriefs?.InfoOf(scenes[i].Scene.Id);
+                if (info != null && scenes[i].Scene.GroupId == group && info.Role == role)
+                {
+                    player.Sequencer.SeekAndPause(i, at(scenes[i].Scene));
+                    return;
+                }
+            }
+            Debug.LogError($"[highlight] 060 골 묶음에 {role} 없음");
         }
 
         /// <summary>첫 골 묶음 안에서 역할이 role인 첫 장면.</summary>
@@ -732,6 +841,7 @@ namespace RoadToPro.Verification.Samples.Highlight
             AnimPlan BuildPlan(HighlightData d)
             {
                 stageHolder.Resolve(player);
+                d.CelebrationCatalog = _tuning.Celebration; // 060: 세리머니 동작 이름 (시뮬과 같은 데이터)
                 return AnimPlan.Build(stageHolder.Stage.Library, stageHolder.Stage.Map, d, new UnityLogger(RoadToPro.Core.Logging.LogLevel.Warning), null, stageHolder.Stage.Scales);
             }
             var ball = BallParams.Create(_tuning.Ball, SurfaceCondition.Dry, PitchSpec.Default);

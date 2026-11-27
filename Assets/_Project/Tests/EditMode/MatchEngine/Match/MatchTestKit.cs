@@ -34,7 +34,7 @@ namespace RoadToPro.Tests.EditMode.MatchEngine.Match
                     TuningBundle.Defaults(TuningLoader.LoadDefinitionsFile(Tuning("ball.json"))),
                     TuningBundle.Defaults(TuningLoader.LoadDefinitionsFile(Tuning("kinematics.json"))),
                     TuningBundle.Defaults(TuningLoader.LoadDefinitionsFile(Tuning("match.json"))),
-                    goalkeeper: Goalkeeper(), decision: DecisionTuning(), action: ActionTuning());
+                    goalkeeper: Goalkeeper(), decision: DecisionTuning(), action: ActionTuning(), celebration: Celebration());
             }
         }
 
@@ -44,6 +44,10 @@ namespace RoadToPro.Tests.EditMode.MatchEngine.Match
         /// <summary>액션 모델 튜닝 기본값 (specs/008).</summary>
         public static TuningBundle ActionTuning() => TuningBundle.Defaults(TuningLoader.LoadDefinitionsFile(Tuning("action.json")));
 
+        /// <summary>골 세리머니 데이터 (specs/060).</summary>
+        public static RoadToPro.MatchEngine.Match.Celebration.CelebrationCatalog Celebration() =>
+            RoadToPro.MatchEngine.Match.Celebration.CelebrationCatalog.LoadFile(Path.Combine(Directory.GetCurrentDirectory(), "Data", "celebration", "060-celebrations.json"));
+
         public static TuningBundle Goalkeeper() => TuningBundle.Defaults(TuningLoader.LoadDefinitionsFile(Tuning("goalkeeper.json")));
 
         public static TuningRegistry MatchRegistry() => TuningLoader.LoadDefinitionsFile(Tuning("match.json"));
@@ -52,7 +56,7 @@ namespace RoadToPro.Tests.EditMode.MatchEngine.Match
         public static MatchTuning TuningWith(string matchValuesJson)
         {
             var t = Tuning();
-            return new MatchTuning(t.Ball, t.Kinematics, TuningLoader.ParseBundle(MatchRegistry(), matchValuesJson), goalkeeper: t.Goalkeeper, decision: t.Decision, action: t.Action);
+            return new MatchTuning(t.Ball, t.Kinematics, TuningLoader.ParseBundle(MatchRegistry(), matchValuesJson), goalkeeper: t.Goalkeeper, decision: t.Decision, action: t.Action, celebration: t.Celebration);
         }
 
         public static readonly Vec2[] Formation442 =

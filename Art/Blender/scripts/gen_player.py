@@ -103,6 +103,7 @@ def generate(lods, clip_ids, seed, stem_dir, preview, command):
         "budgets": checks.budgets(mm, pm, tex),
         "extremes": checks.extremes(mm, pm, min(lods)),
         "clips": checks.clip_list(tags) if clip_ids is None else {"ok": True, "count": len(tags), "subset": True},
+        "celebration": checks.celebration(tags) if clip_ids is None else {"ok": True, "subset": True},  # 060 FR-81·82
         "gaitSlide": checks.gait_slide(clips),
         "ground": checks.ground(clips),
         "reference": {"ok": abs(float(R.verts[body_idx, 1].max() - R.verts[body_idx, 1].min()) - 1.80) <= 0.005,

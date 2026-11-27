@@ -23,6 +23,8 @@ namespace RoadToPro.Presentation.Players
         readonly int[] _top = new int[QualityTierPolicy.MaxTier];
         /// <summary>061 고품질 모드 신호 (없으면 기존 클로즈업만).</summary>
         public Rendering.CinematicModeController Cinematic;
+        /// <summary>060 FR-84: 재생 시스템 (세리머니 구간 득점자·첫 합류자 우선). 없으면 우선 없음.</summary>
+        public PlayerAnimationSystem Anim;
         Transform[] _heads;
         public int ActiveCount { get; private set; }
 
@@ -70,7 +72,9 @@ namespace RoadToPro.Presentation.Players
                     int e = Cinematic.TopTier[k];
                     if (e >= 0 && e < _rigs.Length && _rigs[e] != null && _heads[e] != null && _rigs[e].isActiveAndEnabled) _top[nTop++] = e;
                 }
-            QualityTierPolicy.Select(_ratio, new System.ReadOnlySpan<int>(_top, 0, nTop), _cur, _pinCur, _next, _pinNext);
+            int first = -1, second = -1;
+            if (Anim != null && Anim.Plan != null && !float.IsNaN(Anim.LastTime)) Anim.Plan.CelebrationFocus(Anim.LastTime, out first, out second);
+            QualityTierPolicy.Select(_ratio, new System.ReadOnlySpan<int>(_top, 0, nTop), _cur, _pinCur, _next, _pinNext, first, second);
             ActiveCount = 0;
             for (int i = 0; i < _next.Length; i++) if (_next[i]) ActiveCount++;
             using (Switch.Auto())

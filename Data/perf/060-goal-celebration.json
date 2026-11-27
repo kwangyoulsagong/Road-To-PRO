@@ -1,0 +1,79 @@
+{
+  "spec": "060",
+  "profile": "mac-m1-1600p",
+  "note": "specs/060 성능 예산 표의 기계용 사본. 골 데드볼 세리머니 판단(시뮬)·계획 계산 + 세리머니 구간 애니메이션. farm.py bench --spec 060, README D17. 프레임 시간·클립 메모리·동기 로드는 E2E 기록(low-igpu는 실기기 확보 후 판정).",
+  "deferred": {
+    "AC-14 low-igpu": "내장 GPU 프레임 시간은 실기기 확보 후 판정 (2026-11-11 사용자 결정) — mac-m1-1600p 값만 기록"
+  },
+  "tests": [
+    "RoadToPro.Tests.Performance.MatchEngine.MatchFeelPerfTests",
+    "RoadToPro.Tests.Performance.MatchEngine.DeadBallPerfTests"
+  ],
+  "budgets": [
+    {
+      "ac": "AC-14",
+      "label": "010 결정 틱 평균 (Mono 회귀)",
+      "test": "MatchFeelPerfTests.Perf_DecisionTick_WithAerialChase",
+      "group": "dec_tick_avg_us",
+      "stat": "min",
+      "max": null,
+      "unit": "µs",
+      "regression": false
+    },
+    {
+      "ac": "AC-14",
+      "label": "실경기 틱 GC 할당",
+      "test": "MatchFeelPerfTests.Perf_Tick_ZeroGc",
+      "group": "shot_gc_bytes_per_tick",
+      "stat": "max",
+      "max": 0,
+      "unit": "B"
+    }
+  ],
+  "il2cpp": {
+    "budgets": [
+      {
+        "ac": "AC-14",
+        "label": "010 결정 틱 1회 평균 (세리머니 판단 연결 뒤, 081 예산 그대로)",
+        "metric": "dec_tick_avg_us",
+        "max": 12,
+        "unit": "µs"
+      },
+      {
+        "ac": "AC-14",
+        "label": "실경기 틱당 GC 할당",
+        "metric": "shot_gc_bytes_per_tick",
+        "max": 0,
+        "unit": "B"
+      },
+      {
+        "ac": "AC-14",
+        "label": "공 소유 선수 1명 결정 평균 (072 예산)",
+        "metric": "onball_owner_avg_us",
+        "max": 12,
+        "unit": "µs"
+      },
+      {
+        "ac": "AC-14",
+        "label": "온볼 결정 GC 할당",
+        "metric": "onball_gc_bytes_per_decision",
+        "max": 0,
+        "unit": "B"
+      },
+      {
+        "ac": "AC-14",
+        "label": "골당 세리머니 선택·경로 계산 (060 [제안])",
+        "metric": "celebration_plan_us",
+        "max": 200,
+        "unit": "µs"
+      },
+      {
+        "ac": "AC-14",
+        "label": "세리머니 계획 GC 할당 (골당)",
+        "metric": "celebration_plan_gc_bytes",
+        "max": 0,
+        "unit": "B"
+      }
+    ]
+  }
+}

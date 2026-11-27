@@ -75,6 +75,28 @@ namespace RoadToPro.Presentation.Players.Logic
     /// 하이라이트 구간의 시뮬 기록 (읽기 전용 입력). 30 Hz 프레임 × 엔티티(선수 22 + 심판 3)의 루트 위치·정면 각, 공 위치, 이벤트.
     /// 006 ReplayFrame/SimEvent → 이 구조로 옮기는 일은 재생기(041)가 한다. 애니메이션은 이 값을 바꾸지 않는다(비기능: 시뮬 불변).
     /// </summary>
+    /// <summary>
+    /// 060 FR-63: 선수 한 명의 세리머니 지시 (재생 시각 기준). 시뮬 <c>CelebrationAssign</c>에서 옮긴다 — 시각은 하이라이트 클립 시각(초).
+    /// </summary>
+    public readonly struct CelebrationCue
+    {
+        public readonly int Entity, Partner;
+        public readonly RoadToPro.MatchEngine.Match.Celebration.CelebrationRole Role;
+        public readonly int Code, Order, GoalIndex;
+        public readonly RoadToPro.MatchEngine.Match.Celebration.CelebrationIntensity Intensity;
+        /// <summary>골 순간·정점·도착·세리머니 단계 끝 (재생 시각, 초).</summary>
+        public readonly float GoalTime, Apex, Arrive, StageEnd;
+        /// <summary>목표 (월드 X·Z, 센터 원점).</summary>
+        public readonly Vec3 Target;
+
+        public CelebrationCue(int entity, int partner, RoadToPro.MatchEngine.Match.Celebration.CelebrationRole role, int code, int order, int goalIndex,
+            RoadToPro.MatchEngine.Match.Celebration.CelebrationIntensity intensity, float goalTime, float apex, float arrive, float stageEnd, Vec3 target)
+        {
+            Entity = entity; Partner = partner; Role = role; Code = code; Order = order; GoalIndex = goalIndex;
+            Intensity = intensity; GoalTime = goalTime; Apex = apex; Arrive = arrive; StageEnd = stageEnd; Target = target;
+        }
+    }
+
     /// <summary>속도 점프 원인 (specs/058 FR-12). 판단 = 시뮬 행동(008·010 몫), 배치 = 교대·재배치·기간 시작, 기록 = 클립 프레임 누락·중복.</summary>
     public enum JumpCause : byte
     {
@@ -99,6 +121,10 @@ namespace RoadToPro.Presentation.Players.Logic
         public readonly List<AnimEvent> Events = new List<AnimEvent>();
         /// <summary>083 FR-01: 놓친 공중볼 경합 참여자 점프 (승자 + 가장 가까운 상대). 클립 변환이 채운다.</summary>
         public readonly List<AerialJump> AerialJumps = new List<AerialJump>();
+        /// <summary>060 FR-63: 골 세리머니 지시 (시뮬 계획 <c>CelebrationAssign</c>). 클립 변환이 채운다.</summary>
+        public readonly List<CelebrationCue> Celebrations = new List<CelebrationCue>();
+        /// <summary>060: 세리머니 데이터 (역할·코드 → 동작 이름). 시뮬 튜닝에서 장면 생성기가 넘긴다. 없으면 세리머니 동작 없음.</summary>
+        public RoadToPro.MatchEngine.Match.Celebration.CelebrationCatalog CelebrationCatalog;
         /// <summary>
         /// [frame * Entities + e] 앞 프레임과의 불연속 원인 (specs/058 FR-12): 0 없음, <see cref="JumpCause"/> 값.
         /// 배치(선수 교대·공 재배치·기간 시작)·기록(프레임 번호 건너뜀) 원인을 표시한다. 판단 원인은 표시가 없는 쪽이다.

@@ -43,6 +43,8 @@ namespace RoadToPro.MatchEngine.Match
         public readonly Goalkeeper.GoalkeeperSystem Keepers;
         /// <summary>액션 모델 (specs/008): 예약 킥·수신·첫 터치·상세 기록.</summary>
         public readonly Actions.ActionSystem Actions;
+        /// <summary>골 세리머니 (specs/060). 튜닝에 세리머니 데이터가 없으면 null(058 대체 동작).</summary>
+        public readonly Celebration.CelebrationRuntime Celebration;
         public IRawTrajectorySink RawSink;
         /// <summary>이 경기 이벤트 로그 (발행 단계가 쓴다).</summary>
         public SimEventLog Log { get; internal set; }
@@ -95,6 +97,11 @@ namespace RoadToPro.MatchEngine.Match
             Keepers = new Goalkeeper.GoalkeeperSystem(Goalkeeper.GoalkeeperParams.Create(tuning.Goalkeeper), BallParams, setup.Seed);
             Actions = new Actions.ActionSystem(MatchEngine.Actions.ActionParams.Create(tuning.Action), BallParams, setup, MatchEngine.PitchControl.PitchControlParams.Create(tuning.Action));
             _ball = BallState.AtRest(new Vec2(Pitch.LengthM * 0.5f, Pitch.WidthM * 0.5f), BallParams.Radius);
+            if (tuning.Celebration != null)
+            {
+                Celebration = new Celebration.CelebrationRuntime(this, tuning.Celebration);
+                Kinematics.SeparationGroups = Celebration; // 060 FR-41 T10a: 포옹 무리 간격
+            }
             Flow = new MatchFlow(this);
         }
 
@@ -110,6 +117,7 @@ namespace RoadToPro.MatchEngine.Match
             var clock = Tick - Flow.PeriodStartTick + (e.Substep == SimEvent.TickEnd ? 1 : 0);
             e.Clock = clock < 0 ? 0 : (int)clock;
             Publisher.Emit(Tick, stage, e);
+            Celebration?.Observe(in e); // 060: 어시스트 기억 (흐름 스냅샷에 들어간다)
         }
 
         /// <summary>미터 좌표 → 이벤트 정규화 좌표.</summary>

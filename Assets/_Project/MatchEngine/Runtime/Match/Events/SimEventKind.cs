@@ -130,6 +130,14 @@ namespace RoadToPro.MatchEngine.Match.Events
         RestartCancelled = 422,
         /// <summary>012 경계 조건: 접촉 입력 값이 범위 밖이라 잘랐다. A = 필드 번호.</summary>
         ContactInputClamped = 423,
+        /// <summary>
+        /// specs/060 FR-63: 골 세리머니 계획 — 역할 있는 선수마다 1건, 골 틱 끝. PlayerId = 선수, OtherId = 상대(합류자 → 득점자 등, 없으면 −1),
+        /// A = 역할(<c>CelebrationRole</c>) | 코드 &lt;&lt; 8 (득점자 동작 순번·실점 반응·GK 0 무릎/1 손 허리·합류 1 포옹/0 하이파이브),
+        /// B = 강도 | 목적지 &lt;&lt; 4 | (합류 순서 + 1) &lt;&lt; 8 | 골 순번 &lt;&lt; 16, F0 = 정점 시각, F1 = 도착 시각(골 기준 s), 위치 = 목표.
+        /// </summary>
+        CelebrationAssign = 424,
+        /// <summary>060 FR-32 진단: 내 선수 개인 세리머니를 할 수 없어 같은 강도 대체. PlayerId = 득점자, A = 지정 동작 순번(모르면 −1), B = 대체 동작 순번.</summary>
+        CelebrationFallback = 425,
 
         // 027 (500~): 부상
         Injury = 500,

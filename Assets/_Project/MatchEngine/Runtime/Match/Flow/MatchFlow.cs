@@ -178,6 +178,7 @@ namespace RoadToPro.MatchEngine.Match.Flow
         /// <summary>VAR 등으로 골 취소 (012): 점수만 되돌린다. 이미 발표한 추가시간은 줄지 않는다.</summary>
         public void DisallowGoal(int team)
         {
+            _ctx.Celebration?.OnGoalDisallowed(); // 060 결정론 리뷰 M1: 취소된 골의 세리머니 기억을 되돌린다
             if (DeadBall.IsGoal) { Stoppage.EndRunning(_ctx.Tick); DeadBall.End(); } // 058 FR-06: 세리머니·복귀를 끊는다
             if (Period >= 2) { if (_extra[team] > 0) _extra[team]--; }
             else if (_regular[team] > 0) _regular[team]--;

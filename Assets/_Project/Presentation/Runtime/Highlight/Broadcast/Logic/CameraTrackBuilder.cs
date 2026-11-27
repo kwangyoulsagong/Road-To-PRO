@@ -106,7 +106,7 @@ namespace RoadToPro.Presentation.Highlight.Broadcast.Logic
                 case ShotKind.Closeup:
                     return Follow(d, f, shot.Focus, ball, CloseupDistance, CloseupHeight, CloseupFovDeg);
                 case ShotKind.Celebration:
-                    return Follow(d, f, shot.Focus, ball, CelebrationDistance, CelebrationHeight, CelebrationFovDeg);
+                    return Follow(d, f, shot.Focus, ball, CelebrationDistance, CelebrationHeight, CelebrationFovDeg, true);
                 case ShotKind.ReplayHigh:
                 case ShotKind.ReplayShooter:
                 case ShotKind.ReplayReverse:
@@ -126,13 +126,35 @@ namespace RoadToPro.Presentation.Highlight.Broadcast.Logic
             e >= 0 && e < HighlightData.Players && d.Present[f * HighlightData.Entities + e];
 
         /// <summary>대상 앞쪽(메인 스탠드 방향)에서 따라간다. 180° 규칙을 지킨다 (FR-13).</summary>
-        CameraPose Follow(HighlightData d, int f, int focus, Vec3 ball, float distance, float height, float fovDeg)
+        CameraPose Follow(HighlightData d, int f, int focus, Vec3 ball, float distance, float height, float fovDeg, bool group = false)
         {
             var target = Present(d, f, focus) ? FramingTargets.PosAt(d, f, focus) : new Vec3(ball.X, 0f, ball.Z);
+            if (group && Present(d, f, focus)) target = GroupCenter(d, f, focus, target);
             var pos = new Vec3(target.X, height, MathF.Max(target.Z - distance, NearSideLimit));
             var look = target + new Vec3(0f, HeadHeight * 0.8f, 0f);
             float tan = MathF.Tan(fovDeg * 0.5f * CameraMath.Deg2Rad);
             return new CameraPose(pos, (look - pos).Normalized(), tan, 0f);
+        }
+
+        /// <summary>060: 세리머니 샷 입력 = 득점자 + 곁(≤ GroupRadius)에 모인 합류자의 중심 (세리머니 지시가 없으면 득점자 그대로).</summary>
+        public const float GroupRadius = 3f;
+
+        static Vec3 GroupCenter(HighlightData d, int f, int scorer, Vec3 scorerPos)
+        {
+            var sum = scorerPos;
+            int n = 1;
+            var list = d.Celebrations;
+            for (int i = 0; i < list.Count; i++)
+            {
+                var q = list[i];
+                if (q.Role != RoadToPro.MatchEngine.Match.Celebration.CelebrationRole.Joiner || q.Partner != scorer || !Present(d, f, q.Entity)) continue;
+                var p = FramingTargets.PosAt(d, f, q.Entity);
+                float dx = p.X - scorerPos.X, dz = p.Z - scorerPos.Z;
+                if (dx * dx + dz * dz > GroupRadius * GroupRadius) continue;
+                sum += p;
+                n++;
+            }
+            return sum * (1f / n);
         }
 
         CameraPose Replay(HighlightData d, int f, double t, in ShotPlan shot, SceneBrief b, Vec3 ball, Dictionary<ShotKind, AnglePlacement> placements)

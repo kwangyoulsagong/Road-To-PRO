@@ -57,6 +57,9 @@ namespace RoadToPro.Presentation.Players.Logic
         public IReadOnlyList<int> Candidates(SimEventKind k) => _events.TryGetValue(k, out var c) ? c : Empty;
         public IReadOnlyList<int> Candidates(MotionHint h) => _hints.TryGetValue(h, out var c) ? c : Empty;
         public IReadOnlyList<int> Candidates(BallActionKind a) => _ball.TryGetValue(a, out var c) ? c : Empty;
+        /// <summary>060 FR-81·82: 세리머니 동작 목록 (매핑 표 celebration 구획). 없으면 빈 배열.</summary>
+        public int[] CelebrationClips { get; private set; } = new int[0];
+
         /// <summary>080: GK 동작 종류·높이 구간 후보 (없으면 빈 목록).</summary>
         public IReadOnlyList<int> KeeperCandidates(KeeperMotionKind k, DiveHeight band) => _keeper.TryGetValue((k, band), out var c) ? c : Empty;
 
@@ -97,6 +100,9 @@ namespace RoadToPro.Presentation.Players.Logic
             root.TryGet("default", out var def);
             m._default[0] = lib.IndexOf((string)def);
             if (m._default[0] < 0) throw new FormatException("기본 클립 없음: " + def);
+
+            if (root.TryGet("celebration", out var ce) && ce is JsonObject co && co.TryGet("clips", out var cc))
+                m.CelebrationClips = Ids((List<object>)cc, lib, "celebration"); // 060 FR-82: 없는 클립이면 파싱 실패
 
             root.TryGet("motionHints", out var mh);
             foreach (var kv in ((JsonObject)mh).Members)

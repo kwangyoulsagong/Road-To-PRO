@@ -89,10 +89,13 @@ namespace RoadToPro.MatchEngine.Match
         public readonly TuningBundle Decision;
         /// <summary>액션 모델 튜닝 (specs/008, Data/tuning/action.json). 없으면 코드 기본값(<see cref="RoadToPro.MatchEngine.Actions.ActionParams.Defaults"/>).</summary>
         public readonly TuningBundle Action;
+        /// <summary>골 세리머니 데이터 (specs/060, Data/celebration/060-celebrations.json). 없으면 058 대체 동작(득점자만 코너로 조깅).</summary>
+        public readonly Celebration.CelebrationCatalog Celebration;
 
         public MatchTuning(TuningBundle ball, TuningBundle kinematics, TuningBundle match, Tactics.ShapeData shape = null, Scenarios.ScenarioData scenario = null,
-            TuningBundle goalkeeper = null, TuningBundle decision = null, TuningBundle action = null)
+            TuningBundle goalkeeper = null, TuningBundle decision = null, TuningBundle action = null, Celebration.CelebrationCatalog celebration = null)
         {
+            Celebration = celebration;
             Decision = decision;
             Action = action;
             Shape = shape;
@@ -117,6 +120,7 @@ namespace RoadToPro.MatchEngine.Match
                 if (Goalkeeper != null) h.Add(Goalkeeper.Hash);
                 if (Decision != null) h.Add(Decision.Hash);
                 if (Action != null) h.Add(Action.Hash);
+                if (Celebration != null) h.Add(Celebration.Hash);
                 return h.Value;
             }
         }

@@ -1,0 +1,118 @@
+{
+  "schemaVersion": 1,
+  "id": "060-teammates-gather",
+  "spec": "060",
+  "description": "실제 경기(058 경로)에서 포옹 합류자 2명 이상인 첫 골: 그물 큐 직후·득점자 클로즈업 중간·세리머니 정점(계획 정점, 합류자 접촉)·세리머니 샷·실점 팀 반응 와이드. 다시 재생한 정점 캡처가 같다 (AC-12)",
+  "scene": "Highlight041",
+  "fixture": {
+    "save": null,
+    "seed": 20261247
+  },
+  "profiles": [
+    "mac-m1-1600p"
+  ],
+  "acs": [
+    "AC-12"
+  ],
+  "defaults": {
+    "timeoutSec": 60
+  },
+  "steps": [
+    {
+      "type": "goto",
+      "screen": "livePlay060"
+    },
+    {
+      "type": "waitFor",
+      "highlightScene": 0,
+      "timeoutSec": 240
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.cel.net"
+    },
+    {
+      "type": "capture",
+      "name": "net",
+      "kind": "3d"
+    },
+    {
+      "type": "assertText",
+      "element": "framingLabel",
+      "text": "ok",
+      "ac": "AC-12"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.cel.closeup"
+    },
+    {
+      "type": "capture",
+      "name": "closeup",
+      "kind": "3d"
+    },
+    {
+      "type": "assertText",
+      "element": "framingLabel",
+      "text": "ok",
+      "ac": "AC-12"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.cel.apex"
+    },
+    {
+      "type": "capture",
+      "name": "apex",
+      "kind": "3d"
+    },
+    {
+      "type": "assertText",
+      "element": "framingLabel",
+      "text": "ok",
+      "ac": "AC-12"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.cel.shot"
+    },
+    {
+      "type": "capture",
+      "name": "celebration",
+      "kind": "3d"
+    },
+    {
+      "type": "assertText",
+      "element": "framingLabel",
+      "text": "ok",
+      "ac": "AC-12"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.cel.reaction"
+    },
+    {
+      "type": "capture",
+      "name": "reaction",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "livePlay060"
+    },
+    {
+      "type": "waitFor",
+      "highlightScene": 0,
+      "timeoutSec": 240
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.cel.apex"
+    },
+    {
+      "type": "capture",
+      "name": "apex-again",
+      "kind": "3d"
+    }
+  ]
+}

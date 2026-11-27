@@ -122,7 +122,7 @@ namespace RoadToPro.Tests.EditMode.MatchEngine.UtilityAI
             var t = ShapeTestKit.TuningWithShape();
             var kin = TuningLoader.ParseBundle(t.Kinematics.Registry, MatchTestKit.Values(
                 ("kin.fatigue.chronicDistRate", 0f), ("kin.fatigue.chronicHirRate", 0f), ("kin.fatigue.acuteDrain", 0f)));
-            return new MatchTuning(t.Ball, kin, t.Match, t.Shape, t.Scenario, t.Goalkeeper, t.Decision);
+            return new MatchTuning(t.Ball, kin, t.Match, t.Shape, t.Scenario, t.Goalkeeper, t.Decision, celebration: t.Celebration);
         }
 
         delegate void Tweak(ref TeamInstructions i);
@@ -422,7 +422,7 @@ namespace RoadToPro.Tests.EditMode.MatchEngine.UtilityAI
         {
             var t = ShapeTestKit.TuningWithShape();
             var dec = TuningLoader.ParseBundle(MatchTestKit.DecisionTuning().Registry, MatchTestKit.Values(kv));
-            return new MatchTuning(t.Ball, t.Kinematics, t.Match, t.Shape, t.Scenario, t.Goalkeeper, dec);
+            return new MatchTuning(t.Ball, t.Kinematics, t.Match, t.Shape, t.Scenario, t.Goalkeeper, dec, celebration: t.Celebration);
         }
 
         [Test, Explicit("리포트용 득점 원인 분리"), Timeout(3_600_000)]

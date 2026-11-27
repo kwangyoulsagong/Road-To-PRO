@@ -89,7 +89,37 @@ namespace RoadToPro.Presentation.Highlight.Logic
                     outcome, EventBall(ev, data.Ball[frame], pitch), BallVelocityAfter(data, frame), KeeperMotion.PackFlags(ev)));
             }
             AddMissedJumps(clip, data, (float)halfL, pitch);
+            AddCelebrations(clip, data, pitch);
             return data;
+        }
+
+        /// <summary>
+        /// 060 FR-63: 세리머니 계획 이벤트(<see cref="SimEventKind.CelebrationAssign"/>) → 재생 지시. 단계 끝 = 이어지는 복귀 단계 전환 시각
+        /// (없으면 골 + 7 s). 선수 슬롯은 골 순간 프레임의 선수 id로 찾는다.
+        /// </summary>
+        static void AddCelebrations(ReplayClip clip, HighlightData data, PitchSpec pitch)
+        {
+            const float DefaultStage = 7f;
+            foreach (var ev in clip.Events)
+            {
+                if (ev.Kind != SimEventKind.CelebrationAssign) continue;
+                double t0 = EventTime(ev);
+                int frame = FrameIndex(clip, t0);
+                int entity = SlotOf(clip.Frames[frame], ev.PlayerId);
+                if (entity < 0) continue;
+                int partner = ev.OtherId >= 0 ? SlotOf(clip.Frames[frame], ev.OtherId) : -1;
+                float stageEnd = (float)t0 + DefaultStage;
+                foreach (var e2 in clip.Events)
+                    if (e2.Kind == SimEventKind.DeadBallPhase && e2.A == (int)RoadToPro.MatchEngine.Match.Flow.DeadBallPhase.Return && EventTime(e2) > t0)
+                    {
+                        stageEnd = (float)EventTime(e2);
+                        break;
+                    }
+                var target = new Vec3(ev.X * pitch.LengthM - pitch.LengthM * 0.5f, 0f, ev.Y * pitch.WidthM - pitch.WidthM * 0.5f);
+                data.Celebrations.Add(new CelebrationCue(entity, partner, (RoadToPro.MatchEngine.Match.Celebration.CelebrationRole)(ev.A & 0xFF), ev.A >> 8,
+                    ((ev.B >> 8) & 0xFF) - 1, ev.B >> 16, (RoadToPro.MatchEngine.Match.Celebration.CelebrationIntensity)(ev.B & 0xF),
+                    (float)t0, (float)t0 + ev.F0, (float)t0 + ev.F1, stageEnd, target));
+            }
         }
 
         /// <summary>

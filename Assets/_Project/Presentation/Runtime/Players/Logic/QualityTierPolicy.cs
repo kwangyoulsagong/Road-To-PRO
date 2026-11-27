@@ -19,7 +19,12 @@ namespace RoadToPro.Presentation.Players.Logic
         /// curCloseup·curPinned = 지금 상태, nextCloseup·nextPinned = 결과(클로즈업 머리 / LOD0 고정·고해상도).
         /// </summary>
         public static void Select(ReadOnlySpan<float> ratio, ReadOnlySpan<int> topTier, ReadOnlySpan<bool> curCloseup, ReadOnlySpan<bool> curPinned,
-            Span<bool> nextCloseup, Span<bool> nextPinned)
+            Span<bool> nextCloseup, Span<bool> nextPinned) => Select(ratio, topTier, curCloseup, curPinned, nextCloseup, nextPinned, -1, -1);
+
+        /// <param name="first">060 FR-84 클로즈업 머리 우선 선수 (세리머니 득점자, 없으면 −1)</param>
+        /// <param name="second">두 번째 우선 (첫 합류자, 없으면 −1)</param>
+        public static void Select(ReadOnlySpan<float> ratio, ReadOnlySpan<int> topTier, ReadOnlySpan<bool> curCloseup, ReadOnlySpan<bool> curPinned,
+            Span<bool> nextCloseup, Span<bool> nextPinned, int first, int second)
         {
             int n = ratio.Length;
             if (curCloseup.Length < n || curPinned.Length < n || nextCloseup.Length < n || nextPinned.Length < n || n > 64)
@@ -27,7 +32,7 @@ namespace RoadToPro.Presentation.Players.Logic
             for (int i = 0; i < n; i++) nextPinned[i] = false;
             if (topTier.Length == 0)
             {
-                CloseupSelector.Select(ratio, curCloseup, nextCloseup);
+                CloseupSelector.Select(ratio, curCloseup, nextCloseup, first, second);
                 return;
             }
             // 후보 = 새 대상 ∪ 지금 등급 대상
@@ -35,6 +40,8 @@ namespace RoadToPro.Presentation.Players.Logic
             Span<bool> chosen = stackalloc bool[n];
             foreach (int e in topTier)
                 if (e >= 0 && e < n) cand[e] = true;
+            if (first >= 0 && first < n) cand[first] = true;   // 060 FR-84: 우선 선수는 대상 후보
+            if (second >= 0 && second < n) cand[second] = true;
             for (int i = 0; i < n; i++)
             {
                 if (curCloseup[i] || curPinned[i]) cand[i] = true;
@@ -49,6 +56,7 @@ namespace RoadToPro.Presentation.Players.Logic
                 {
                     if (!cand[i] || chosen[i] || float.IsNaN(ratio[i])) continue;
                     float s = ratio[i] * (curCloseup[i] || curPinned[i] ? 1f + Hysteresis : 1f);
+                    if (i == first || i == second) s += 1000f; // 060 FR-84: 우선 선수 먼저
                     if (best < 0 || s > bestS)
                     {
                         best = i;
@@ -61,7 +69,7 @@ namespace RoadToPro.Presentation.Players.Logic
             // 클로즈업 머리는 대상 안에서만 (CloseupSelector 문턱·히스테리시스 그대로)
             Span<float> masked = stackalloc float[n];
             for (int i = 0; i < n; i++) masked[i] = chosen[i] ? ratio[i] : 0f;
-            CloseupSelector.Select(masked, curCloseup, nextCloseup);
+            CloseupSelector.Select(masked, curCloseup, nextCloseup, first, second);
             for (int i = 0; i < n; i++) nextPinned[i] = chosen[i] && !nextCloseup[i];
         }
     }

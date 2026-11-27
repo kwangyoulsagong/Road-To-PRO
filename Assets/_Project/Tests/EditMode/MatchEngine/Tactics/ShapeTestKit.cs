@@ -71,13 +71,13 @@ namespace RoadToPro.Tests.EditMode.MatchEngine.Tactics
         public static MatchTuning TuningWithShape(RoadToPro.Core.Tuning.TuningBundle goalkeeper)
         {
             var t = MatchTestKit.Tuning();
-            return new MatchTuning(t.Ball, t.Kinematics, t.Match, Data(), goalkeeper: goalkeeper, decision: t.Decision, action: t.Action);
+            return new MatchTuning(t.Ball, t.Kinematics, t.Match, Data(), goalkeeper: goalkeeper, decision: t.Decision, action: t.Action, celebration: t.Celebration);
         }
 
         public static MatchTuning TuningWithShape()
         {
             var t = MatchTestKit.Tuning();
-            return new MatchTuning(t.Ball, t.Kinematics, t.Match, Data(), goalkeeper: t.Goalkeeper, decision: t.Decision, action: t.Action);
+            return new MatchTuning(t.Ball, t.Kinematics, t.Match, Data(), goalkeeper: t.Goalkeeper, decision: t.Decision, action: t.Action, celebration: t.Celebration);
         }
 
         public static MatchSetup Setup(string home = "4-3-3", string away = "4-4-2", ulong seed = 20261109UL)

@@ -155,7 +155,7 @@ def heads(rig, lod_obj, hair_objs, out_png, tmp):
 
 
 POSE_IDS = ("idle", "walk_f", "sprint_f", "pass_inside_r", "shot_instep_r", "cross_r",
-            "trap_chest", "header_jump", "tackle_slide_r", "fall_n", "gk_dive_mid_long_r", "celebrate_arms")
+            "trap_chest", "header_jump", "tackle_slide_r", "fall_n", "gk_dive_mid_long_r", "cel_arms_wide")
 
 
 # 080: GK 동작 접촉 순간 (다이빙 6 · 잡기·쳐내기·펀칭·클레임·스마더·배급)
