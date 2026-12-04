@@ -2,8 +2,8 @@
   "spec": "060",
   "profile": "mac-m1-1600p",
   "note": "specs/060 성능 예산 표의 기계용 사본. 골 데드볼 세리머니 판단(시뮬)·계획 계산 + 세리머니 구간 애니메이션. farm.py bench --spec 060, README D17. 프레임 시간·클립 메모리·동기 로드는 E2E 기록(low-igpu는 실기기 확보 후 판정).",
-  "deferred": {
-    "AC-14 low-igpu": "내장 GPU 프레임 시간은 실기기 확보 후 판정 (2026-11-11 사용자 결정) — mac-m1-1600p 값만 기록"
+  "manual": {
+    "AC-13": "evidence/approval.md"
   },
   "tests": [
     "RoadToPro.Tests.Performance.MatchEngine.MatchFeelPerfTests",
