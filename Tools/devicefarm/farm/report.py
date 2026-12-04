@@ -59,8 +59,9 @@ def _ok_tag(ok, yes="통과", no="실패"):
 
 
 class _Assets:
-    def __init__(self, out_dir, level):
+    def __init__(self, out_dir, level, prev_root=None):
         self.root = os.path.join(out_dir, "assets")
+        self.prev_root = prev_root  # 재작성 전 assets 보관본 (specs/089 T06)
         self.size, self.quality = LEVELS[level]
         self.cache = {}
 
@@ -81,7 +82,11 @@ class _Assets:
 
     def copy(self, src, rel):
         if not src or not os.path.exists(src):
-            return None
+            # 원본(실행 폴더)이 자동 정리됐으면 지난 리포트의 복사본을 그대로 쓴다 (specs/089 T06)
+            prev = os.path.join(self.prev_root, rel) if self.prev_root else None
+            if not prev or not os.path.isfile(prev):
+                return None
+            src = prev
         dst = os.path.join(self.root, rel)
         os.makedirs(os.path.dirname(dst), exist_ok=True)
         shutil.copyfile(src, dst)
@@ -437,14 +442,11 @@ def _dir_size(d):
     return sum(os.path.getsize(os.path.join(p, f)) for p, _, fs in os.walk(d) for f in fs) if os.path.isdir(d) else 0
 
 
-def write(ev, out_dir, max_bytes=MAX_BYTES):
-    os.makedirs(out_dir, exist_ok=True)
-    verdict = verdict_of(ev)
+def _render(ev, out_dir, verdict, assets_dir, prev_root, max_bytes):
     for level in range(len(LEVELS)):
-        assets_dir = os.path.join(out_dir, "assets")
         if os.path.isdir(assets_dir):
             shutil.rmtree(assets_dir)
-        assets = _Assets(out_dir, level)
+        assets = _Assets(out_dir, level, prev_root)
         body = "".join([
             _header(ev, verdict, level),
             _ac_table(ev),
@@ -466,6 +468,29 @@ def write(ev, out_dir, max_bytes=MAX_BYTES):
         size = _dir_size(assets_dir) + len(html.encode())
         if size <= max_bytes or level == len(LEVELS) - 1:
             break
+    return html
+
+
+def write(ev, out_dir, max_bytes=MAX_BYTES):
+    os.makedirs(out_dir, exist_ok=True)
+    verdict = verdict_of(ev)
+    assets_dir = os.path.join(out_dir, "assets")
+    prev_root = os.path.join(out_dir, ".assets-prev")
+    if os.path.isdir(prev_root):
+        shutil.rmtree(prev_root)  # 지난 실행이 중간에 멈춰 남은 보관본
+    if os.path.isdir(assets_dir):
+        os.replace(assets_dir, prev_root)
+    try:
+        html = _render(ev, out_dir, verdict, assets_dir, prev_root, max_bytes)
+    except BaseException:
+        # 렌더가 실패하면 지난 리포트의 자산을 되돌려 놓는다 (report.html은 아직 그대로)
+        if os.path.isdir(prev_root):
+            if os.path.isdir(assets_dir):
+                shutil.rmtree(assets_dir)
+            os.replace(prev_root, assets_dir)
+        raise
+    if os.path.isdir(prev_root):
+        shutil.rmtree(prev_root)
     path = os.path.join(out_dir, "report.html")
     with open(path, "w", encoding="utf-8") as f:
         f.write(html)

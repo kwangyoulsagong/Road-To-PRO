@@ -5,6 +5,7 @@
 import argparse
 import sys
 
+from . import cleanup
 from .errors import (
     EXIT_OK,
     EXIT_RUNNER_ERROR,
@@ -30,7 +31,7 @@ SELF_TEST_CASES = [
 
 
 def _default_handlers():
-    from . import art, commands, selftest
+    from . import art, cleanup, commands, selftest
 
     return {
         "logic": lambda a: commands.cmd_logic(a, a._argv),
@@ -40,11 +41,15 @@ def _default_handlers():
         "bench": lambda a: commands.cmd_bench(a, a._argv),
         "art": lambda a: art.cmd_art(a, a._argv),
         "self-test": lambda a: selftest.main(a.case, a._argv),
+        "clean": cleanup.cmd_clean,
     }
 
 
 # 명령 이름 → 처리 함수(args) -> None 또는 "deferred"(보류 AC 남음). 실패는 예외로 알린다. None이면 실제 처리 함수를 쓴다.
 HANDLERS = None
+
+# 자동 정리 함수 () -> None (specs/089). None이면 실제 처리 함수(HANDLERS·handlers 미지정)일 때만 cleanup.auto_clean을 쓴다 — 가짜 handler 테스트가 실제 .farm을 지우지 않게.
+AUTO_CLEAN = None
 
 
 def _add_target_options(p):
@@ -57,11 +62,23 @@ def _add_target_options(p):
     )
 
 
+def _positive_int(v):
+    n = int(v)
+    if n < 1:
+        raise argparse.ArgumentTypeError("1 이상이어야 한다")
+    return n
+
+
+def _add_no_clean(p):
+    p.add_argument("--no-clean", action="store_true", help="끝난 뒤 오래된 실행 결과·groom 캐시 자동 정리를 하지 않는다 (specs/089)")
+    return p
+
+
 def build_parser():
     p = argparse.ArgumentParser(prog="farm", description="Road To PRO 디바이스팜")
     sub = p.add_subparsers(dest="command", required=True, metavar="<명령>")
 
-    lg = sub.add_parser("logic", help="로직 테스트만 (EditMode)")
+    lg = _add_no_clean(sub.add_parser("logic", help="로직 테스트만 (EditMode)"))
     _add_target_options(lg)
     lg.add_argument("--filter", help="테스트 이름 필터 (Unity -testFilter, 세미콜론 구분)")
     lg.add_argument("--category", default="!Slow", help="테스트 카테고리 (기본 !Slow)")
@@ -69,7 +86,7 @@ def build_parser():
     lg.add_argument("--skip-bench", metavar="사유", help="IL2CPP 벤치를 생략한다 (시뮬 틱 경로 변경 없음 등). 사유가 AC 증거에 남는다 (2026-11-12)")
     lg.add_argument("--png", action="store_true", help="로직 리포트 PNG도 만든다 (기본 끔, 2026-11-12)")
     # 프로필 매트릭스(smoke·full)·기준 이미지 비교는 2026-11-11 폐지 (2026-11-11 사용자 결정). 장면 스크린샷 1프로필 + 육안 승인
-    _add_target_options(sub.add_parser("shot", help="E2E 장면 스크린샷 (기본 mac-m1-1600p 1프로필, 기준 비교 없음 — 육안 승인)"))
+    _add_target_options(_add_no_clean(sub.add_parser("shot", help="E2E 장면 스크린샷 (기본 mac-m1-1600p 1프로필, 기준 비교 없음 — 육안 승인)")))
 
     b = sub.add_parser("build", help="검증용 플레이어 빌드 (캐시 적중 시 건너뜀)")
     b.add_argument("--force", action="store_true", help="캐시를 무시하고 다시 빌드")
@@ -78,13 +95,18 @@ def build_parser():
     _add_target_options(ap)
     ap.add_argument("--bench", action="store_true", help="최근 시뮬 벤치(farm.py bench) 측정을 기준으로")
 
-    bn = sub.add_parser("bench", help="시뮬 벤치 (스크립팅 백엔드별 릴리스 플레이어, specs/006)")
+    bn = _add_no_clean(sub.add_parser("bench", help="시뮬 벤치 (스크립팅 백엔드별 릴리스 플레이어, specs/006)"))
     bn.add_argument("--spec", required=True, help="스펙 번호 (Data/perf의 il2cpp 예산)")
     bn.add_argument("--backend", choices=["il2cpp", "mono"], default="il2cpp", help="판정은 il2cpp만 (D17)")
     bn.add_argument("--force-build", action="store_true", help="캐시를 무시하고 다시 빌드")
 
-    ar = sub.add_parser("art", help="Blender 생성 스크립트 테스트 (specs/043·044)")
+    ar = _add_no_clean(sub.add_parser("art", help="Blender 생성 스크립트 테스트 (specs/043·044)"))
     ar.add_argument("--spec", help="스펙 번호 (증거 폴더)")
+
+    cl = sub.add_parser("clean", help="오래된 실행 결과(.farm/runs)·groom 캐시 정리 (specs/089)")
+    cl.add_argument("--dry-run", action="store_true", help="지울 목록과 합계 크기만 보여 주고 지우지 않는다")
+    cl.add_argument("--keep", type=_positive_int, default=cleanup.KEEP_RUNS, help=f"남길 최근 실행 수 (기본 {cleanup.KEEP_RUNS})")
+    cl.add_argument("--cache-days", type=_positive_int, default=cleanup.GROOM_MAX_AGE_DAYS, help=f"이 일수 동안 안 쓴 groom 캐시를 지운다 (기본 {cleanup.GROOM_MAX_AGE_DAYS})")
 
     st = sub.add_parser("self-test", help="하네스 셀프테스트")
     st.add_argument("case", choices=SELF_TEST_CASES)
@@ -98,9 +120,22 @@ def main(argv=None, handlers=None):
     except SystemExit as e:
         return EXIT_OK if e.code == 0 else EXIT_USAGE
     args._argv = raw
+    real = handlers is None and HANDLERS is None
     if handlers is None:
         handlers = HANDLERS if HANDLERS is not None else _default_handlers()
+    cleaner = AUTO_CLEAN if AUTO_CLEAN is not None else (cleanup.auto_clean if real else None)
+    try:
+        return _dispatch(args, handlers)
+    finally:
+        # 통과·실패·예외 무관하게 끝난 뒤 정리하고, 정리 오류는 종료 코드를 바꾸지 않는다 (specs/089 FR-01·FR-09)
+        if cleaner is not None and args.command in cleanup.AUTO_COMMANDS and not getattr(args, "no_clean", False):
+            try:
+                cleaner()
+            except Exception as e:  # noqa: BLE001
+                print(f"[farm] 정리 경고: {e}", file=sys.stderr)
 
+
+def _dispatch(args, handlers):
     handler = handlers.get(args.command)
     try:
         if handler is None:
