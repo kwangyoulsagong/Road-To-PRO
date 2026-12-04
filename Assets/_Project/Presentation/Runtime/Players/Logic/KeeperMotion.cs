@@ -247,6 +247,28 @@ namespace RoadToPro.Presentation.Players.Logic
         /// <summary>앞으로 잡는 동작이 접촉 지점 쪽을 보는 최소 거리 (m) — 더 가까우면 공이 오는 쪽.</summary>
         public const float FaceNear = 0.3f;
 
+        /// <summary>
+        /// 옆 동작에서 접촉 지점의 앞뒤 성분 상한 (m, 060 T24d): 옆 다이빙 클립 접촉점은 앞뒤 −0.06 m라 공이 오는 쪽을 그대로 보면
+        /// 비스듬히 날아와 앞쪽에서 닿는 공(옆 0.91·앞 0.53 m)은 루트 보정 10 cm + 손 IK 30 cm로 못 닿는다 → 이 값까지만 남기고 덜 돈다.
+        /// </summary>
+        public const float SideForwardMax = 0.25f;
+
+        /// <summary>화면 방향 yaw에서 접촉 지점(GK 기준 at)의 앞뒤 성분이 ±SideForwardMax 안에 들도록 가장 적게 돌린 yaw (옆은 그대로).</summary>
+        public static float LimitSideForward(float yaw, Vec3 at)
+        {
+            float len = (float)Math.Sqrt(at.X * at.X + at.Z * at.Z);
+            if (len <= SideForwardMax) return yaw;
+            float aYaw = (float)Math.Atan2(at.X, at.Z);
+            float phi = aYaw - yaw;
+            while (phi > Math.PI) phi -= 2f * (float)Math.PI;
+            while (phi < -Math.PI) phi += 2f * (float)Math.PI;
+            float fwd = len * (float)Math.Cos(phi);
+            if (Math.Abs(fwd) <= SideForwardMax) return yaw;
+            float limited = fwd > 0f ? SideForwardMax : -SideForwardMax;
+            float phi2 = (float)Math.Acos(limited / len) * (phi < 0f ? -1f : 1f);
+            return aYaw - phi2;
+        }
+
         static bool Sideways(KeeperMotionKind k) =>
             k == KeeperMotionKind.Dive || k == KeeperMotionKind.ParrySide || k == KeeperMotionKind.TipOverBar;
 
@@ -282,7 +304,9 @@ namespace RoadToPro.Presentation.Players.Logic
                 var from = Sideways(Decode(ev).Kind) || at.X * at.X + at.Z * at.Z < FaceNear * FaceNear
                     ? d.BallAt(Math.Max(d.StartTime, ev.Time - FaceLookBack)) - gk : at;
                 if (from.X * from.X + from.Z * from.Z < 0.25f) continue;
-                o.Add((ev.Entity, ev.Time - FaceBefore, ev.Time + FaceAfter, (float)Math.Atan2(from.X, from.Z)));
+                float yaw = (float)Math.Atan2(from.X, from.Z);
+                if (Sideways(Decode(ev).Kind)) yaw = LimitSideForward(yaw, at);
+                o.Add((ev.Entity, ev.Time - FaceBefore, ev.Time + FaceAfter, yaw));
             }
             o.Sort((a, b) => a.Item2.CompareTo(b.Item2));
             return o;

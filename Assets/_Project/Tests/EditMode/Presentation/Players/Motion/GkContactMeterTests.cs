@@ -204,7 +204,8 @@ namespace RoadToPro.Tests.EditMode.Presentation.Players.Motion
                 {
                     if (c.SimPart != BodyPart.Hand || c.Missed) continue;
                     bool receive = c.Kind == SimEventKind.BallRecovered || c.Kind == SimEventKind.Interception || c.Kind == SimEventKind.PassReceived;
-                    bool target = kind == "smother" ? c.Kind == SimEventKind.Smother || (receive && c.Clip.StartsWith("gk_smother_", System.StringComparison.Ordinal)) || (receive && c.Clip == "gk_lunge_low")
+                    // 060 T24d: 땅볼 스마더 받기는 059 T20a부터 땅볼 잡기 클립도 후보라 클립 이름이 아니라 짝 이벤트(같은 순간 Smother · 공 낮음)로 고른다
+                    bool target = kind == "smother" ? c.Kind == SimEventKind.Smother || (receive && GroundSmother(LiveScenes[r.Scene], c))
                         : kind == "claim" ? receive
                         : c.Kind == SimEventKind.Pass;
                     TestContext.WriteLine($"{(target ? "" : "  (참고) ")}{kind} {r.Scene} {c.Kind} {c.Clip} 손–공 {c.Distance * 100:0.0} cm 시각 {c.TimeError * 1000:0} ms");
@@ -218,6 +219,19 @@ namespace RoadToPro.Tests.EditMode.Presentation.Players.Motion
             foreach (var k in new[] { "smother", "claim", "roll" })
                 Assert.IsTrue(seen.ContainsKey(k), k + " 장면 없음");
             Assert.IsEmpty(fails.ToString());
+        }
+
+        /// <summary>손 받기 접촉이 같은 순간(±1/60 s) 같은 GK의 Smother 이벤트와 짝이고 공이 낮으면(KeeperMotion.BandLowMax) 땅볼 스마더.</summary>
+        static bool GroundSmother(MotionScene sc, ContactRecord c)
+        {
+            bool low = false, paired = false;
+            foreach (var ev in sc.Data.Events)
+            {
+                if (ev.Entity != c.Entity) continue;
+                if (ev.Seq == c.Seq && ev.Kind == c.Kind) low = ev.BallPos.Y < KeeperMotion.BandLowMax;
+                if (ev.Kind == SimEventKind.Smother && System.Math.Abs(ev.Time - c.Time) <= 1f / 60f) paired = true;
+            }
+            return low && paired;
         }
 
         /// <summary>080 T13 진단: 실경기 GK 장면의 대상 접촉 세부 (공·화면 방향·클립·루트·손 IK).</summary>
