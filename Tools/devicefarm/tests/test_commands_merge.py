@@ -21,6 +21,24 @@ class MergePrevious(unittest.TestCase):
             self.assertEqual(ev["acEvidence"]["AC-01"], [{"label": "EditMode 테스트", "ok": True}])
 
 
+class MergeArt(unittest.TestCase):
+    """060 T24e: art 증거는 지금 art.json 것으로 바꾼다 — 앞선 art 실행 라벨이 남지 않는다."""
+
+    def test_previous_art_labels_replaced(self):
+        with tempfile.TemporaryDirectory() as d:
+            art = {"result": {"ok": True, "total": 49, "passed": 49, "failed": 0}, "png": None, "meta": {},
+                   "acEvidence": {"AC-09": [{"label": "Blender 생성 테스트 3/3 통과", "ok": True}]}}
+            with open(os.path.join(d, "art.json"), "w", encoding="utf-8") as f:
+                json.dump(art, f)
+            ev = {"art": None, "acEvidence": {"AC-05": [{"label": "EditMode 테스트", "ok": True}, {"label": "Blender 생성 테스트 3/4 통과", "ok": False}],
+                                              "AC-11": [{"label": "Blender 생성 테스트 1/1 통과", "ok": True}]}}
+            commands.merge_art(ev, d)
+            self.assertEqual(ev["acEvidence"]["AC-05"], [{"label": "EditMode 테스트", "ok": True}])
+            self.assertNotIn("AC-11", ev["acEvidence"])
+            self.assertEqual(ev["acEvidence"]["AC-09"], [{"label": "Blender 생성 테스트 3/3 통과", "ok": True}])
+            self.assertTrue(ev["art"]["ok"])
+
+
 class ManualAcs(unittest.TestCase):
     """specs/056 T19a: 수동 승인 기록 파일 → AC 증거."""
 
