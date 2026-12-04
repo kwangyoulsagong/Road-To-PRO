@@ -140,6 +140,37 @@ namespace RoadToPro.Tests.EditMode.Presentation.Highlight.Broadcast
             Assert.That(report.Violations, Is.EqualTo(0), string.Join("\n", report.Samples));
         }
 
+        /// <summary>진단 (060 T24c): 카메라 한도 위반 프레임 앞뒤의 샷·공 위치·시선 각속도·이벤트 → `.farm/060-camera-dump.txt`. 명시 실행.</summary>
+        [Test, Explicit("진단")]
+        public void Dump_CameraViolation()
+        {
+            var b = Built();
+            var t = new CameraTuning();
+            var sb = new System.Text.StringBuilder($"seed {GoalSeed}\n");
+            foreach (var (scene, brief, data, track) in b.Tracks)
+            {
+                var r = CameraContinuity.Measure(track, t.ReplayBlendSeconds * PlaybackSettings.ReplayRate, t.MaxAngularSpeed + 0.5f, t.MaxAngularAccel + 2f, t.MaxFovSpeed + 0.1f);
+                if (r.Violations == 0) continue;
+                sb.AppendLine($"scene {scene.Id} [{scene.Start:0.00}-{scene.End:0.00}] replay {scene.IsReplay} event {brief.EventTime:0.00} net {brief.NetContactTime:0.00}");
+                foreach (var s in r.Samples) sb.AppendLine("  " + s);
+                float dt = 1f / RoadToPro.Presentation.Players.Logic.HighlightData.FrameRate;
+                for (int f = 1; f < track.Frames; f++)
+                {
+                    double tt = track.StartTime + f * dt;
+                    if (System.Math.Abs(tt - 2880.07) > 0.4) continue;
+                    var a = track.Poses[f - 1].Forward; var c = track.Poses[f].Forward;
+                    float dot = System.Math.Min(1f, RoadToPro.Core.Math.Vec3.Dot(a, c));
+                    float sp = (float)(System.Math.Acos(dot) * 57.29578 / dt);
+                    var ball = data.BallAt((float)tt);
+                    sb.AppendLine($"  f{f} t {tt:0.000} shot {track.Shots[f]} cut {track.CutAt[f]} speed {sp:0.0} ball ({ball.X:0.00},{ball.Y:0.00},{ball.Z:0.00})");
+                }
+            }
+            var sim = _goalSim;
+            for (int i = 0; i < sim.Log.Count; i++)
+                if (System.Math.Abs(sim.Log[i].Tick * 0.1 - 2880.07) < 3.0) sb.AppendLine($"ev {sim.Log[i].Tick * 0.1:0.0} {sim.Log[i].Kind} p{sim.Log[i].PlayerId}");
+            System.IO.File.WriteAllText(".farm/060-camera-dump.txt", sb.ToString());
+        }
+
         [Test, Category("Determinism")]
         public void SameSeed_SceneListAndCameraHash_Equal()
         {

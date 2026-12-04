@@ -228,10 +228,11 @@ namespace RoadToPro.Presentation.Highlight.Broadcast.Logic
         {
             const float dt = 1f / HighlightData.FrameRate;
             float prevSpeed = 0f;
+            var prevAxis = new Vec3(0f, 0f, 0f);
             int offscreen = 0, offscreenLimit = (int)Math.Ceiling(_t.BallOffscreenDiagSeconds * HighlightData.FrameRate);
             for (int f = 1; f < track.Frames; f++)
             {
-                if (track.CutAt[f]) { prevSpeed = 0f; offscreen = 0; continue; }
+                if (track.CutAt[f]) { prevSpeed = 0f; prevAxis = new Vec3(0f, 0f, 0f); offscreen = 0; continue; }
                 float rate = IsReplay(track.Shots[f]) ? PlaybackSettings.ReplayRate : 1f;
                 float maxSpeed = _t.MaxAngularSpeed / rate, maxAccel = _t.MaxAngularAccel / (rate * rate), maxFov = _t.MaxFovSpeed / rate;
                 var prev = track.Poses[f - 1];
@@ -246,7 +247,18 @@ namespace RoadToPro.Presentation.Highlight.Broadcast.Logic
                 if (speed < 0f) speed = 0f;
                 // 감속 한도를 지키려면 목표를 아주 조금(≤ a·dt²) 지나칠 수 있다 — 다음 프레임에 되돌아온다
                 float step = speed * dt;
-                var fwd = theta < 1e-4f ? cur.Forward : Slerp(prev.Forward, cur.Forward, theta, step);
+                Vec3 fwd;
+                if (theta >= 1e-4f)
+                {
+                    fwd = Slerp(prev.Forward, cur.Forward, theta, step);
+                    var ax = Vec3.Cross(prev.Forward, cur.Forward);
+                    float al = ax.Length();
+                    if (al > 1e-6f) prevAxis = ax * (1f / al);
+                }
+                else if (step > 0f && prevAxis.LengthSq() > 0.5f)
+                    fwd = Rotate(prev.Forward, prevAxis, step); // 060 T24c: 목표에 이미 닿았어도 남은 속도는 감속 한도로 줄인다 — 한 프레임에 멈추면 각가속도를 넘는다 (다음 프레임에 되돌아온다)
+                else
+                    fwd = cur.Forward;
                 prevSpeed = step / dt;
                 float fovPrev = 2f * MathF.Atan(prev.TanV) * CameraMath.Rad2Deg, fovCur = 2f * MathF.Atan(cur.TanV) * CameraMath.Rad2Deg;
                 float df = fovCur - fovPrev, maxDf = maxFov * dt;
@@ -263,6 +275,13 @@ namespace RoadToPro.Presentation.Highlight.Broadcast.Logic
                 offscreen = inView ? 0 : offscreen + 1;
                 if (offscreen == offscreenLimit) track.BallOffscreenDiagnostics++;
             }
+        }
+
+        /// <summary>단위 벡터 v를 단위 축 axis로 stepDeg만큼 돌린다 (로드리게스).</summary>
+        static Vec3 Rotate(Vec3 v, Vec3 axis, float stepDeg)
+        {
+            float st = stepDeg / CameraMath.Rad2Deg, c = MathF.Cos(st), s = MathF.Sin(st);
+            return (v * c + Vec3.Cross(axis, v) * s + axis * (Vec3.Dot(axis, v) * (1f - c))).Normalized();
         }
 
         static Vec3 Slerp(Vec3 a, Vec3 b, float thetaDeg, float stepDeg)

@@ -68,6 +68,18 @@ class Gen:
         assert kind == 0x4E4F534A
         return json.loads(data[20:20 + ln])
 
+    def accessor_floats(self, index):
+        """glb accessor 하나의 float 값 (060 T24b 키 시각 확인용)."""
+        with open(self.path("player.glb"), "rb") as f:
+            data = f.read()
+        ln, _ = struct.unpack_from("<II", data, 12)
+        js = json.loads(data[20:20 + ln])
+        binbuf = data[20 + ln + 8:]
+        a = js["accessors"][index]
+        bv = js["bufferViews"][a["bufferView"]]
+        n = {"SCALAR": 1, "VEC3": 3, "VEC4": 4}[a["type"]] * a["count"]
+        return struct.unpack_from("<%df" % n, binbuf, bv.get("byteOffset", 0) + a.get("byteOffset", 0))
+
 
 def generated(name, preview=True, extra=()):
     key = (name, preview, tuple(extra))
@@ -393,6 +405,39 @@ class ClipList_CoversFr31(unittest.TestCase):
         self.assertGreaterEqual(len(g.clips), 75)
         anims = sorted(a["name"] for a in g.glb_json()["animations"])
         self.assertEqual(anims, sorted(t["id"] for t in g.clips), "glb 애니메이션 = 클립 목록")
+
+
+class CelebrationKeys_Reduced(unittest.TestCase):
+    """specs/060 T24b (AC-14 클립 메모리 +15%): 세리머니 클립은 채널마다 키를 오차 한도 안에서 줄인다 —
+    전체 키가 매 프레임 샘플링의 30% 이하, 채널마다 처음·끝과 정점·접촉 프레임 키는 남는다. 다른 클립은 매 프레임 그대로."""
+
+    def test_celebration_keys_reduced_and_marks_kept(self):
+        g = generated("default")
+        gj = g.glb_json()
+        acc = gj["accessors"]
+        tags = {t["id"]: t for t in g.clips}
+        full = kept = 0
+        for a in gj["animations"]:
+            t = tags[a["name"]]
+            n = t["frames"] + 1
+            counts = [acc[s["input"]]["count"] for s in a["samplers"]]
+            cel = t.get("celebration")
+            if not cel:
+                self.assertTrue(all(c == n for c in counts), a["name"])
+                continue
+            full += n * len(counts)
+            kept += sum(counts)
+            marks = {0.0, t["frames"] / 30.0}
+            if "apex" in cel:
+                marks.add(cel["apex"] / 30.0)
+            if "touch" in cel:
+                marks.add(cel["touch"]["frame"] / 30.0)
+            for s in a["samplers"]:
+                times = g.accessor_floats(s["input"])
+                for m in marks:
+                    self.assertTrue(any(abs(x - m) < 1e-4 for x in times), f"{a['name']} {m:.3f}s 키 없음")
+        self.assertGreater(full, 0)
+        self.assertLessEqual(kept, full * 0.3, f"세리머니 키 {kept}/{full}")
 
 
 class ClipTags_Complete(unittest.TestCase):

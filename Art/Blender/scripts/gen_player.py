@@ -177,6 +177,20 @@ def generate(lods, clip_ids, seed, stem_dir, preview, command):
     summary["noLegacy"]["ok"] &= not summary["noLegacy"]["hairNotGroomed"]   # 088 AC-10
     export.write_glb(os.path.join(stem_dir, "player.glb"))
     export.strip_animation_channels(os.path.join(stem_dir, "player.glb"), skeleton.NAMES[MS.CORE_BONES:])  # 062: 손가락 채널 제거
+    # 060 T24b (AC-14 클립 메모리): 세리머니 클립 키를 오차 한도 안에서 줄인다 — 정점·접촉·무릎 지지 프레임은 남긴다
+    cel_keep = {}
+    for t in tags:
+        cel = t.get("celebration")
+        if not cel:
+            continue
+        keep = set()
+        if "apex" in cel:
+            keep.add(int(cel["apex"]))
+        if "touch" in cel:
+            keep.add(int(cel["touch"]["frame"]))
+        keep.update(int(k) for k in (cel.get("kneeSupport") or []))
+        cel_keep[t["id"]] = keep
+    export.reduce_animation_keys(os.path.join(stem_dir, "player.glb"), cel_keep)
     from player import hands as HD
     export.write_json(os.path.join(stem_dir, "player.clips.json"),
                       {"schemaVersion": 1, "fps": 30, "clips": tags, "handPoses": HD.clips_json()})  # 062 FR-11
