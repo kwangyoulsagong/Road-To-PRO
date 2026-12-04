@@ -13,6 +13,7 @@ BASELINES_DIR = os.path.join(DATA_E2E, "baselines")
 FARM_DIR = os.path.join(REPO, ".farm")
 RUNS_DIR = os.path.join(FARM_DIR, "runs")
 LOCK_FILE = os.path.join(FARM_DIR, "farm.lock")
+GROOM_CACHE_DIR = os.path.join(FARM_DIR, "cache", "groom")  # Art/Blender/scripts/player/groom/bake.py CACHE (specs/089)
 BUILD_DIR = os.path.join(REPO, "Builds", "Farm")
 
 SPECS_DIR = os.path.join(REPO, "specs")

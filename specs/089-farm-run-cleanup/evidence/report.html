@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>089 farm 자동 정리 증거</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 검증 메모 — 판정 먼저, 차분하게
+   IDEA: 테스트 판정표 한 장
+   PICTURE: 통과 막대(277/277)와 AC 판정표
+   COLOUR and TYPE: 흰 바탕·잉크, 통과 초록 한 색 / Noto Sans KR
+   LAYOUT: 판정 밴드 → AC 표 → 실행 기록 → 생략한 검증 */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#11161a);--ink:light-dark(#15191c,#e6ebee);--mut:light-dark(#5b6670,#9aa6b0);--line:light-dark(#dde3e8,#2a333a);--ok:light-dark(#1d7a46,#4cc684);--pan:light-dark(#f2f5f7,#182026)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px);max-width:1080px;margin:0 auto}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.15;margin:0 0 8px;text-wrap:balance}
+h2{font-size:20px;margin:0 0 12px}
+.mut{color:var(--mut);font-size:14px}
+.verdict{display:flex;flex-wrap:wrap;gap:24px;align-items:center;background:var(--pan);border-radius:10px;padding:20px 24px;margin-top:20px}
+.big{font-size:44px;font-weight:700;color:var(--ok);line-height:1}
+.bar{flex:1 1 240px;height:14px;background:var(--line);border-radius:7px;overflow:hidden}
+.bar i{display:block;height:100%;width:100%;background:var(--ok)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mut);font-size:13px}
+td.ok{color:var(--ok);font-weight:600;white-space:nowrap}
+code{font-size:13.5px;overflow-wrap:anywhere}
+pre{background:var(--pan);padding:14px 16px;border-radius:8px;overflow-x:auto;font-size:13.5px;margin:0}
+ul{padding-left:20px;margin:0}li{margin:4px 0}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:5.5em;margin-inline-start:-6em;color:var(--mut)}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<section class="band">
+<p class="mut">specs/089-farm-run-cleanup · 브랜치 feat/089-farm-run-cleanup · 2026-12-04</p>
+<h1>farm 실행 결과·캐시 자동 정리: AC 8개 모두 통과, 리뷰에서 찾은 버그 1개 수정, 실제 실행으로 확인</h1>
+<p>farm 명령(logic·shot·bench·art)이 끝나면 최근 실행 10개와 latest.json이 가리키는 실행만 남기고, 14일 동안 안 쓴 groom 캐시를 지운다. 수동 <code>farm.py clean [--dry-run]</code>, 끄기 <code>--no-clean</code>.</p>
+<div class="verdict">
+  <div><div class="big">279 / 279</div><div class="mut">farm Python 테스트 통과 (기존 257 + 새 22)</div></div>
+  <div class="bar" aria-hidden="true"><i></i></div>
+</div>
+</section>
+
+<section class="band">
+<h2>수용 기준 판정</h2>
+<table class="stack">
+<thead><tr><th>AC</th><th>기준</th><th>테스트 (tests/test_cleanup.py)</th><th>판정</th></tr></thead>
+<tbody id="acs"></tbody>
+</table>
+</section>
+
+<section class="band">
+<h2>실행 기록</h2>
+<pre>$ cd Tools/devicefarm &amp;&amp; python3 -m unittest discover -s tests
+Ran 279 tests in 6.115s
+OK
+
+$ python3 Tools/devicefarm/farm.py clean --dry-run
+[farm] 정리 미리보기 (지우지 않음): 실행 0개 · groom 캐시 0개 · 0 B
+[farm] 통과
+
+$ python3 Tools/devicefarm/farm.py clean --keep 0
+farm clean: error: argument --keep: 1 이상이어야 한다     (종료 코드 2)</pre>
+<p class="mut">실제 .farm은 2026-12-04 수동 정리(약 52GB) 직후라 지울 항목이 0개다. 지우는 동작은 임시 폴더 테스트(AC-01~05)로 확인했다.</p>
+</section>
+
+<section class="band">
+<h2>리뷰에서 찾은 버그 (T06, 수정함)</h2>
+<p><code>logic --png</code>의 PNG 원본은 실행 폴더에 있다. 그 실행이 자동 정리된 뒤 같은 스펙 리포트를 다시 쓰면 <code>evidence/assets</code>를 비우고 원본에서 다시 복사하므로 로직 PNG가 조용히 빠졌다. 이제 리포트 재작성 때 이전 assets를 잠시 보관하고, 원본이 없으면 이전 복사본을 쓴다. 렌더가 실패하면 이전 assets를 되돌린다.</p>
+<p class="mut">회귀 테스트: <code>tests/test_report.py</code> <code>test_rewrite_keeps_copied_asset_when_source_cleaned</code> — 수정 전 실패, 수정 후 통과.</p>
+<p class="mut">실제 .farm 경로 확인: 가짜 실행 12개 + latest.json으로 <code>shot</code> 뒤 자동 정리를 돌려 최근 10개와 latest.json이 가리킨 가장 오래된 실행이 남고 사이 1개만 지워짐, 오래된 groom 캐시만 지워짐을 확인(확인용 파일은 삭제).</p>
+</section>
+
+<section class="band">
+<h2>실제 실행 확인 (T07·T08)</h2>
+<pre>## 진짜 Unity 배치 실행 끝 자동 정리 (가짜 옛 실행 12개 + 30일 전 groom 캐시 1개 미리 둠)
+$ python3 Tools/devicefarm/farm.py logic --filter RoadToPro.Tests.EditMode.Core.StableHasherTests
+[farm] 합계 6 통과 6 실패 0 컴파일 에러 0
+[farm] 통과
+[farm] 정리: 실행 3개 · groom 캐시 1개 · 3.0 MB      ← 13개 중 오래된 3개, 방금 실행은 남음
+
+## --no-clean (실제 실행)
+$ python3 Tools/devicefarm/farm.py logic --no-clean --filter ...
+[farm] 통과                                          exit=0, 실행 폴더 11개 그대로
+
+## Blender 안에서 bake._summary 캐시 적중 (30일 전 mtime 캐시)
+RESULT hit [0, 1, 2] mtime age days 0.0              ← 사용 시각 갱신됨</pre>
+<p><b>T07 동시 실행 보호</b>: 자동 정리는 farm.lock이 풀린 뒤에 돈다. 다른 살아 있는 프로세스가 farm.lock을 잡고 있으면 실행 기록 정리를 건너뛰고 경고만 낸다. 테스트 <code>test_skips_runs_while_other_run_holds_lock</code>가 다른 프로세스 잠금(건너뜀)·자기 잠금(정리)·죽은 PID 잠금(정리)을 확인.</p>
+</section>
+
+<section class="band">
+<h2>생략한 검증과 이유</h2>
+<ul>
+<li><b>EditMode 로직·결정론</b>: Unity C# 코드 변경 없음 (Tools/devicefarm Python과 bake.py만).</li>
+<li><b>IL2CPP 벤치</b>: 시뮬 틱 경로 변경 없음.</li>
+<li><b>장면 스크린샷</b>: 화면 변경 없음, [E2E] AC 없음.</li>
+<li><b>farm.py art</b>: bake.py 변경은 캐시 적중 시 파일 사용 시각 갱신(<code>os.utime</code>) 한 줄이라 생성 결과가 같다. 그 한 줄은 Blender 안에서 직접 확인했다(위). 전체 art 실행 생략은 사용자 승인(2026-12-04).</li>
+</ul>
+<p class="mut">변경 파일: Tools/devicefarm/farm/cleanup.py(새) · farm/cli.py · farm/paths.py · farm/report.py · tests/test_cleanup.py(새) · tests/test_report.py · Art/Blender/scripts/player/groom/bake.py</p>
+</section>
+
+<script>{
+const acs=[
+["AC-01","실행 폴더 N+5개 → 최근 N개만 남음","RunsTests.test_keeps_newest_n"],
+["AC-02","latest.json이 가리키는 오래된 실행은 남음","RunsTests.test_latest_run_protected"],
+["AC-03","이름 형식 밖 폴더·파일(latest.json 포함)은 남음","RunsTests.test_ignores_non_run_entries"],
+["AC-04","D일 넘게 안 쓴 groom 캐시만 지움","GroomTests.test_age_cutoff"],
+["AC-05","clean --dry-run은 지우지 않고 목록·합계 출력","CliTests.test_clean_dry_run"],
+["AC-06","--no-clean이면 자동 정리 없음 (기본은 4개 명령 뒤 실행)","CliTests.test_no_clean_flag · test_auto_clean_runs"],
+["AC-07","정리 실패해도 종료 코드 그대로","CliTests.test_clean_failure_keeps_exit_code · SafetyTests.test_delete_failure_is_warning"],
+["AC-08","대상 루트 밖·심볼릭 링크 대상은 지우지 않음","SafetyTests.test_symlink_outside_root · test_rejects_target_outside_roots"]];
+document.getElementById('acs').innerHTML=acs.map(([a,t,c])=>`<tr><td>${a}</td><td>${t}</td><td><code>${c}</code></td><td class="ok">통과</td></tr>`).join('');
+}</script>
+</body>
+</html>
