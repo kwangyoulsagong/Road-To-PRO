@@ -49,9 +49,32 @@ def spec_cfg(spec):
     return SPEC_ART.get(str(spec), SPEC_ART["044"])
 
 
+def doc_acs(doc, spec=None):
+    """테스트 클래스 docstring의 AC 번호 중 이 스펙 것만 (060 T24e).
+
+    docstring에 스펙 번호(`088 AC-05`, `specs/060 AC-09`)가 있으면 각 AC는 그 앞의 가장 가까운 3자리 스펙 번호에 속한다 —
+    다른 스펙의 AC가 같은 번호의 이 스펙 AC 증거로 들어가지 않게 한다. 스펙 번호가 하나도 없는 docstring은 044 경기장 설정(또는 설정 없는 스펙)에서만 예전처럼 전부.
+    """
+    doc = doc or ""
+    toks = re.findall(r"(?<![\d-])(\d{3})(?!\d)|(AC-\d+)", doc)
+    if not any(t[0] for t in toks):
+        # 스펙 번호 없는 AC: 044 경기장 테스트(스펙 미지정·044 설정)만 예전처럼. 선수 테스트의 번호 없는 AC는 043 시절 것이라 다른 스펙에 붙이지 않는다
+        return sorted({t[1] for t in toks if t[1]}) if spec is None or str(spec) not in SPEC_ART or str(spec) == "044" else []
+    if spec is None:
+        return sorted({t[1] for t in toks if t[1]})
+    cur, out = None, set()
+    for num, ac in toks:
+        if num:
+            cur = num
+        elif cur == str(spec):
+            out.add(ac)
+    return sorted(out)
+
+
 class _Collector(unittest.TestResult):
-    def __init__(self):
+    def __init__(self, spec=None):
         super().__init__()
+        self.spec = spec
         self.cases = []
         self._t0 = {}
 
@@ -74,7 +97,7 @@ class _Collector(unittest.TestResult):
             "message": msg,
             "stack": stack,
             "categories": [],
-            "acs": sorted(set(re.findall(r"AC-\d+", type(test).__doc__ or ""))),
+            "acs": doc_acs(type(test).__doc__, self.spec),
         })
 
     def addSuccess(self, test):
@@ -103,7 +126,7 @@ def blender_version():
         return "?"
 
 
-def run_tests(out_root, pattern="test_*.py", start_dir=ART_TESTS):
+def run_tests(out_root, pattern="test_*.py", start_dir=ART_TESTS, spec=None):
     """Art/Blender/tests 전체 실행 → LogicResult. 통합 테스트 산출물은 out_root/<세트>/."""
     os.makedirs(out_root, exist_ok=True)
     os.environ["FARM_ART_OUT"] = out_root
@@ -113,7 +136,7 @@ def run_tests(out_root, pattern="test_*.py", start_dir=ART_TESTS):
     suite = unittest.TestSuite()
     for pat in pats:
         suite.addTests(unittest.TestLoader().discover(start_dir, pattern=pat, top_level_dir=start_dir))
-    col = _Collector()
+    col = _Collector(spec)
     t0 = time.time()
     suite.run(col)
     n = len(col.cases)
@@ -200,7 +223,7 @@ def cmd_art(args, argv, log=print):
     meta["blender"] = blender_version()
     log(f"[farm] Blender 생성 테스트 실행 중… ({meta['blender']})")
     cfg = spec_cfg(args.spec)
-    res = run_tests(out_root, pattern=cfg["pattern"])
+    res = run_tests(out_root, pattern=cfg["pattern"], spec=args.spec)
     ev_dir = commands.evidence_dir(args.spec, run_dir)
     os.makedirs(ev_dir, exist_ok=True)
     found = copy_previews(previews(out_root, cfg), ev_dir)
