@@ -37,7 +37,14 @@ namespace RoadToPro.Verification.Samples.Highlight
         /// <summary>specs/070 AC-11 결투 장면 경기 (DuelSceneSeedSearch로 고름 — 에디터 기준 4종 모두. 플레이어 빌드 경기는 약간 달라 테이크온 실패·슬라이딩은 대체 장면을 쓸 수 있다).</summary>
         const ulong Seed070 = 20261121UL;
 
-        const ulong Seed060 = 20261247UL; // 060 AC-12: 포옹 합류 2명 이상인 골 2개 (060 진단 HugGoalsPerSeed)
+        const ulong Seed060 = 20261181UL; // 060 AC-12: 포옹 합류 2명 이상인 골 — 2026-12-04 T10b 뒤 플레이어 768시드 탐색 첫 시드 (에디터 시드 20261247은 플레이어 빌드에선 다른 경기)
+        /// <summary>060 AC-13 상황 골 시드 (순서 = <see cref="FeelSceneCoverage.CelSituations"/>, 플레이어 빌드 `tool-feel-search` 결과).</summary>
+        static readonly ulong[] Seed060Situations = { 20261182UL, 20261203UL, 20261181UL, 20261181UL, 20261181UL, 20261181UL }; // 2026-12-04 T10b 뒤 플레이어 768시드 탐색 첫 시드
+        const int FormerClubSituation = 5;
+        /// <summary>상황 골 하나의 연속 프레임 수: 골 메인 장면 <see cref="SituationMainFrames"/>장 + 실점 팀 반응 와이드 나머지.</summary>
+        const int SituationFrames = 20, SituationMainFrames = 16;
+        static bool _formerClub;
+        int _sitKind;
         /// <summary>071 크로스·헤더·중거리 장면 경기 시드 (T12 시드 탐색 결과).</summary>
         const ulong Seed071 = 20261149UL; // 64시드 탐색: 장면 안 컷백 슛·헤더는 어느 시드에도 없음(크로스 경기당 0~2), 이 시드는 25 m 슛 2·25 m 안 슛 골 8
         /// <summary>
@@ -60,8 +67,10 @@ namespace RoadToPro.Verification.Samples.Highlight
 
         static void PlayFeelSeed(ulong seed)
         {
-            if (_matchSeed != seed) { _matchSeed = seed; _match = null; }
+            if (_matchSeed != seed || _matchFormerClub != _formerClub) { _matchSeed = seed; _match = null; }
         }
+
+        static bool _matchFormerClub;
 
         static ulong _matchSeed = Seed;
         const int LoopCount = 10, WaitFrames = 60;
@@ -221,7 +230,10 @@ namespace RoadToPro.Verification.Samples.Highlight
             var work = new DecisionBenchWorkloads(DataDir); // specs/010 T16: 전술(009)·GK(011)·판단(010) 경로 — 이전엔 006 대체 단계(전원 전력질주)였다
             _tuning = LiveMatchFixture.Tuning(work.Tuning, DataDir); // 058: E2E 경기만 저득점
             // specs/058: 실경기 하이라이트 고정 경기 (퇴장 주입 — 파울 장면 대체, 내 선수 지정)
-            _match = new MatchSim(LiveMatchFixture.Prepare(MatchBenchWorkloads.Setup(seed)), _tuning, LiveMatchFixture.Options());
+            var setup = LiveMatchFixture.Prepare(MatchBenchWorkloads.Setup(seed));
+            if (_formerClub) setup.FormerClubPlayerIds = new[] { LiveMatchFixture.MyPlayerId }; // 060 AC-13 전 소속팀 상황 (내 선수가 전 소속팀 상대로 넣는 골)
+            _match = new MatchSim(setup, _tuning, LiveMatchFixture.Options());
+            _matchFormerClub = _formerClub;
             _match.RunToEnd();
             return _match;
         }
@@ -305,7 +317,18 @@ namespace RoadToPro.Verification.Samples.Highlight
             FarmContext.Screens["livePlay"] = () => { HighlightCastStage.NightRequested = false; Play(false); };
             FarmContext.Screens["livePlay070"] = () => { HighlightCastStage.NightRequested = false; if (_matchSeed != Seed070) { _matchSeed = Seed070; _match = null; } Play(false); }; // 070 결투 장면 경기
 
-            FarmContext.Screens["livePlay060"] = () => StartCoroutine(PlayFresh(Seed060)); // 060 AC-12: 포옹 합류 2명 이상 골이 있는 경기 (고정 시드 묶음). 다시 재생 캡처는 앞 무대를 내린 뒤 — 그냥 Play하면 앞 무대 선수·공·경기장이 남아 정점 캡처가 달라졌다 (2026-11-27)
+            FarmContext.Screens["livePlay060"] = () => { _formerClub = false; StartCoroutine(PlayFresh(Seed060)); };
+            // 060 AC-13 (T23): 상황 골 6개 — 장면 k = FeelSceneCoverage.CelSituations[k]. 전 소속팀(k = 5)은 내 선수를 전 소속팀 선수로 지정한 경기의 내 선수 첫 골
+            for (int k = 0; k < Seed060Situations.Length; k++)
+            {
+                int kk = k;
+                FarmContext.Screens["livePlay060sit." + k] = () => { _sitKind = FeelSceneCoverage.CelSituations[kk]; _formerClub = kk == FormerClubSituation; StartCoroutine(PlayFresh(Seed060Situations[kk])); };
+            }
+            for (int i = 0; i < SituationFrames; i++)
+            {
+                int ii = i;
+                FarmContext.Screens["live.freeze.sit." + i] = () => FreezeSituation(ii);
+            } // 060 AC-12: 포옹 합류 2명 이상 골이 있는 경기 (고정 시드 묶음). 다시 재생 캡처는 앞 무대를 내린 뒤 — 그냥 Play하면 앞 무대 선수·공·경기장이 남아 정점 캡처가 달라졌다 (2026-11-27)
             FarmContext.Screens["live.freeze.net"] = () => FreezeGoal(0, b => double.IsNaN(b.NetContactTime) ? b.EventTime + 0.3d : b.NetContactTime + 0.1d);
             FarmContext.Screens["live.freeze.closeup"] = () => FreezeGoal(0, b => CloseupStart(b) + 1.0d);
             FarmContext.Screens["live.freeze.celebration"] = () => FreezeGoal(0, b => CloseupStart(b) + 2.5d + 1.5d);
@@ -447,6 +470,17 @@ namespace RoadToPro.Verification.Samples.Highlight
             Debug.Log($"[highlight] 073 탐색: GK 돌진 {S(kRush)} · 크로스 잡기 {S(kClaim)} · 스마더 {S(kSm)} · 셋 다 {S(kAll)}");
             Debug.Log($"[highlight] 073 기존 시드 확인: 082 {At(Seed082)} · 082s {At(Seed082Slide)} · 083 {At(Seed083)} · 085 {At(Seed085)} · 085h {At(Seed085Header)} · 085s {At(Seed085Slide)} · 086 {At(Seed086)} · 086s {At(Seed086Slide)} · 081 {At(Seed081)} · 081s {At(Seed081Slide)} · 081c {At(Seed081Cutback)}");
             Debug.Log($"[highlight] 081 탐색: A {S(best)} · 늦은 슬라이딩 {S(slide)} · 헤딩슛 {S(head)} · 컷백 슛 골 {S(cut)} · 082 점프 헤딩슛 {S(jump)} · 083 놓친 경합 {S(missed)} · 이긴 슬라이딩 {S(slideWin)} · 둘 다 {S(both)}");
+            // 060 T19·T23: 포옹 2명 골 · 상황 골 6종 첫 시드 (플레이어 빌드 경기 기준)
+            var cel = new System.Text.StringBuilder("[highlight] 060 탐색:");
+            int FirstWith(int bit) { for (int i = 0; i < masks.Length; i++) if ((masks[i] & bit) != 0) return i; return -1; }
+            int hug = FirstWith(FeelSceneCoverage.CelHug);
+            cel.Append($" 포옹 2명 {(hug < 0 ? "없음" : (FeelSceneCoverage.FirstSeed + (ulong)hug).ToString())}");
+            foreach (var bit in FeelSceneCoverage.CelSituations)
+            {
+                int i = FirstWith(bit);
+                cel.Append($" · {FeelSceneCoverage.Describe(bit)} {(i < 0 ? "없음" : (FeelSceneCoverage.FirstSeed + (ulong)i).ToString())}");
+            }
+            Debug.Log(cel.ToString());
         }
 
         /// <summary>081 AC-07: 헤더 접촉 프레임에서 공과 가장 가까운 머리 뼈까지 거리 (054 접촉 동기화 허용치와 비교 — 로그만).</summary>
@@ -544,6 +578,44 @@ namespace RoadToPro.Verification.Samples.Highlight
                     if (q.Role == RoadToPro.MatchEngine.Match.Celebration.CelebrationRole.Scorer) { t = q.Apex; break; }
             if (double.IsNaN(t)) { Debug.LogError("[highlight] 060 세리머니 지시 없음"); return; }
             player.Sequencer.SeekAndPause(i, System.Math.Min(System.Math.Max(t, scenes[i].Scene.Start), scenes[i].Scene.End));
+        }
+
+        /// <summary>
+        /// 060 AC-13: 상황 골(<see cref="_sitKind"/>, <see cref="FeelSceneCoverage.CelebrationGoal"/>)의 연속 프레임 i —
+        /// 0 ~ <see cref="SituationMainFrames"/>−1은 골 메인 장면의 골 2 s 전 ~ 끝을 같은 간격으로, 나머지는 같은 골 묶음의 실점 팀 반응 와이드(GoalTail).
+        /// </summary>
+        void FreezeSituation(int i)
+        {
+            long tick = FeelSceneCoverage.CelebrationGoal(Match().Result.EventLog, _sitKind);
+            if (tick < 0) { Debug.LogError($"[highlight] 060 상황 골 없음 ({FeelSceneCoverage.Describe(_sitKind)}, 시드 {_matchSeed})"); return; }
+            var scenes = player.Scenes;
+            for (int g = 0; g < scenes.Count; g++)
+            {
+                var info = _liveBriefs?.InfoOf(scenes[g].Scene.Id);
+                if (info == null || info.Role != SceneRole.GoalMain || info.EventTick != tick) continue;
+                if (i < SituationMainFrames)
+                {
+                    var sc = scenes[g].Scene;
+                    double from = System.Math.Max(sc.Start, info.EventTime - 2d); // 슛 직전부터 — 빌드업 와이드는 빼고 그물 → 클로즈업 → 세리머니에 프레임을 모은다
+                    player.Sequencer.SeekAndPause(g, from + (sc.End - from) * i / (SituationMainFrames - 1));
+                    return;
+                }
+                int group = scenes[g].Scene.Id;
+                for (int k = g; k < scenes.Count; k++)
+                {
+                    var ti = _liveBriefs.InfoOf(scenes[k].Scene.Id);
+                    if (ti == null || scenes[k].Scene.GroupId != group || ti.Role != SceneRole.GoalTail) continue;
+                    var sc = scenes[k].Scene;
+                    int n = SituationFrames - SituationMainFrames;
+                    player.Sequencer.SeekAndPause(k, sc.Start + (sc.End - sc.Start) * (i - SituationMainFrames) / System.Math.Max(1, n - 1));
+                    return;
+                }
+                // 반응 와이드가 없는 골(바로 다음 골 등)은 메인 장면 끝에 머문다
+                player.Sequencer.SeekAndPause(g, scenes[g].Scene.End);
+                Debug.LogWarning($"[highlight] 060 상황 골 GoalTail 없음 ({FeelSceneCoverage.Describe(_sitKind)})");
+                return;
+            }
+            Debug.LogError($"[highlight] 060 상황 골 장면 없음 ({FeelSceneCoverage.Describe(_sitKind)}, 틱 {tick})");
         }
 
         /// <summary>포옹 골 묶음 안에서 역할이 role인 첫 장면.</summary>

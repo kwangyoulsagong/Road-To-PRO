@@ -1,0 +1,1156 @@
+{
+  "schemaVersion": 1,
+  "id": "060-situations",
+  "spec": "060",
+  "description": "상황이 다른 골 6개(일반·늦은 동점·큰 점수 차 추가골·만회골·자책골·전 소속팀)를 골 메인 장면 16장 + 실점 팀 반응 와이드 4장 연속 프레임으로 캡처 — 1.5x 재생 GIF로 묶어 사용자 육안 승인 (AC-13). 골은 플레이어 빌드 경기에서 FeelSceneCoverage.CelebrationGoal로 고른다",
+  "scene": "Highlight041",
+  "fixture": {
+    "save": null,
+    "seed": 20261247
+  },
+  "profiles": [
+    "mac-m1-1600p"
+  ],
+  "acs": [
+    "AC-13"
+  ],
+  "defaults": {
+    "timeoutSec": 60
+  },
+  "steps": [
+    {
+      "type": "goto",
+      "screen": "livePlay060sit.0"
+    },
+    {
+      "type": "waitFor",
+      "highlightScene": 0,
+      "timeoutSec": 240
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.0"
+    },
+    {
+      "type": "capture",
+      "name": "sit-0-normal-00",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.1"
+    },
+    {
+      "type": "capture",
+      "name": "sit-0-normal-01",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.2"
+    },
+    {
+      "type": "capture",
+      "name": "sit-0-normal-02",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.3"
+    },
+    {
+      "type": "capture",
+      "name": "sit-0-normal-03",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.4"
+    },
+    {
+      "type": "capture",
+      "name": "sit-0-normal-04",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.5"
+    },
+    {
+      "type": "capture",
+      "name": "sit-0-normal-05",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.6"
+    },
+    {
+      "type": "capture",
+      "name": "sit-0-normal-06",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.7"
+    },
+    {
+      "type": "capture",
+      "name": "sit-0-normal-07",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.8"
+    },
+    {
+      "type": "capture",
+      "name": "sit-0-normal-08",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.9"
+    },
+    {
+      "type": "capture",
+      "name": "sit-0-normal-09",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.10"
+    },
+    {
+      "type": "capture",
+      "name": "sit-0-normal-10",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.11"
+    },
+    {
+      "type": "capture",
+      "name": "sit-0-normal-11",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.12"
+    },
+    {
+      "type": "capture",
+      "name": "sit-0-normal-12",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.13"
+    },
+    {
+      "type": "capture",
+      "name": "sit-0-normal-13",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.14"
+    },
+    {
+      "type": "capture",
+      "name": "sit-0-normal-14",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.15"
+    },
+    {
+      "type": "capture",
+      "name": "sit-0-normal-15",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.16"
+    },
+    {
+      "type": "capture",
+      "name": "sit-0-normal-16",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.17"
+    },
+    {
+      "type": "capture",
+      "name": "sit-0-normal-17",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.18"
+    },
+    {
+      "type": "capture",
+      "name": "sit-0-normal-18",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.19"
+    },
+    {
+      "type": "capture",
+      "name": "sit-0-normal-19",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "livePlay060sit.1"
+    },
+    {
+      "type": "waitFor",
+      "highlightScene": 0,
+      "timeoutSec": 240
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.0"
+    },
+    {
+      "type": "capture",
+      "name": "sit-1-late-level-00",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.1"
+    },
+    {
+      "type": "capture",
+      "name": "sit-1-late-level-01",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.2"
+    },
+    {
+      "type": "capture",
+      "name": "sit-1-late-level-02",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.3"
+    },
+    {
+      "type": "capture",
+      "name": "sit-1-late-level-03",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.4"
+    },
+    {
+      "type": "capture",
+      "name": "sit-1-late-level-04",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.5"
+    },
+    {
+      "type": "capture",
+      "name": "sit-1-late-level-05",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.6"
+    },
+    {
+      "type": "capture",
+      "name": "sit-1-late-level-06",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.7"
+    },
+    {
+      "type": "capture",
+      "name": "sit-1-late-level-07",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.8"
+    },
+    {
+      "type": "capture",
+      "name": "sit-1-late-level-08",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.9"
+    },
+    {
+      "type": "capture",
+      "name": "sit-1-late-level-09",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.10"
+    },
+    {
+      "type": "capture",
+      "name": "sit-1-late-level-10",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.11"
+    },
+    {
+      "type": "capture",
+      "name": "sit-1-late-level-11",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.12"
+    },
+    {
+      "type": "capture",
+      "name": "sit-1-late-level-12",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.13"
+    },
+    {
+      "type": "capture",
+      "name": "sit-1-late-level-13",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.14"
+    },
+    {
+      "type": "capture",
+      "name": "sit-1-late-level-14",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.15"
+    },
+    {
+      "type": "capture",
+      "name": "sit-1-late-level-15",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.16"
+    },
+    {
+      "type": "capture",
+      "name": "sit-1-late-level-16",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.17"
+    },
+    {
+      "type": "capture",
+      "name": "sit-1-late-level-17",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.18"
+    },
+    {
+      "type": "capture",
+      "name": "sit-1-late-level-18",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.19"
+    },
+    {
+      "type": "capture",
+      "name": "sit-1-late-level-19",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "livePlay060sit.2"
+    },
+    {
+      "type": "waitFor",
+      "highlightScene": 0,
+      "timeoutSec": 240
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.0"
+    },
+    {
+      "type": "capture",
+      "name": "sit-2-big-lead-00",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.1"
+    },
+    {
+      "type": "capture",
+      "name": "sit-2-big-lead-01",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.2"
+    },
+    {
+      "type": "capture",
+      "name": "sit-2-big-lead-02",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.3"
+    },
+    {
+      "type": "capture",
+      "name": "sit-2-big-lead-03",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.4"
+    },
+    {
+      "type": "capture",
+      "name": "sit-2-big-lead-04",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.5"
+    },
+    {
+      "type": "capture",
+      "name": "sit-2-big-lead-05",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.6"
+    },
+    {
+      "type": "capture",
+      "name": "sit-2-big-lead-06",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.7"
+    },
+    {
+      "type": "capture",
+      "name": "sit-2-big-lead-07",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.8"
+    },
+    {
+      "type": "capture",
+      "name": "sit-2-big-lead-08",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.9"
+    },
+    {
+      "type": "capture",
+      "name": "sit-2-big-lead-09",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.10"
+    },
+    {
+      "type": "capture",
+      "name": "sit-2-big-lead-10",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.11"
+    },
+    {
+      "type": "capture",
+      "name": "sit-2-big-lead-11",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.12"
+    },
+    {
+      "type": "capture",
+      "name": "sit-2-big-lead-12",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.13"
+    },
+    {
+      "type": "capture",
+      "name": "sit-2-big-lead-13",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.14"
+    },
+    {
+      "type": "capture",
+      "name": "sit-2-big-lead-14",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.15"
+    },
+    {
+      "type": "capture",
+      "name": "sit-2-big-lead-15",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.16"
+    },
+    {
+      "type": "capture",
+      "name": "sit-2-big-lead-16",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.17"
+    },
+    {
+      "type": "capture",
+      "name": "sit-2-big-lead-17",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.18"
+    },
+    {
+      "type": "capture",
+      "name": "sit-2-big-lead-18",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.19"
+    },
+    {
+      "type": "capture",
+      "name": "sit-2-big-lead-19",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "livePlay060sit.3"
+    },
+    {
+      "type": "waitFor",
+      "highlightScene": 0,
+      "timeoutSec": 240
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.0"
+    },
+    {
+      "type": "capture",
+      "name": "sit-3-consolation-00",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.1"
+    },
+    {
+      "type": "capture",
+      "name": "sit-3-consolation-01",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.2"
+    },
+    {
+      "type": "capture",
+      "name": "sit-3-consolation-02",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.3"
+    },
+    {
+      "type": "capture",
+      "name": "sit-3-consolation-03",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.4"
+    },
+    {
+      "type": "capture",
+      "name": "sit-3-consolation-04",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.5"
+    },
+    {
+      "type": "capture",
+      "name": "sit-3-consolation-05",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.6"
+    },
+    {
+      "type": "capture",
+      "name": "sit-3-consolation-06",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.7"
+    },
+    {
+      "type": "capture",
+      "name": "sit-3-consolation-07",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.8"
+    },
+    {
+      "type": "capture",
+      "name": "sit-3-consolation-08",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.9"
+    },
+    {
+      "type": "capture",
+      "name": "sit-3-consolation-09",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.10"
+    },
+    {
+      "type": "capture",
+      "name": "sit-3-consolation-10",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.11"
+    },
+    {
+      "type": "capture",
+      "name": "sit-3-consolation-11",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.12"
+    },
+    {
+      "type": "capture",
+      "name": "sit-3-consolation-12",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.13"
+    },
+    {
+      "type": "capture",
+      "name": "sit-3-consolation-13",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.14"
+    },
+    {
+      "type": "capture",
+      "name": "sit-3-consolation-14",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.15"
+    },
+    {
+      "type": "capture",
+      "name": "sit-3-consolation-15",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.16"
+    },
+    {
+      "type": "capture",
+      "name": "sit-3-consolation-16",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.17"
+    },
+    {
+      "type": "capture",
+      "name": "sit-3-consolation-17",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.18"
+    },
+    {
+      "type": "capture",
+      "name": "sit-3-consolation-18",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.19"
+    },
+    {
+      "type": "capture",
+      "name": "sit-3-consolation-19",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "livePlay060sit.4"
+    },
+    {
+      "type": "waitFor",
+      "highlightScene": 0,
+      "timeoutSec": 240
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.0"
+    },
+    {
+      "type": "capture",
+      "name": "sit-4-own-goal-00",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.1"
+    },
+    {
+      "type": "capture",
+      "name": "sit-4-own-goal-01",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.2"
+    },
+    {
+      "type": "capture",
+      "name": "sit-4-own-goal-02",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.3"
+    },
+    {
+      "type": "capture",
+      "name": "sit-4-own-goal-03",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.4"
+    },
+    {
+      "type": "capture",
+      "name": "sit-4-own-goal-04",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.5"
+    },
+    {
+      "type": "capture",
+      "name": "sit-4-own-goal-05",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.6"
+    },
+    {
+      "type": "capture",
+      "name": "sit-4-own-goal-06",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.7"
+    },
+    {
+      "type": "capture",
+      "name": "sit-4-own-goal-07",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.8"
+    },
+    {
+      "type": "capture",
+      "name": "sit-4-own-goal-08",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.9"
+    },
+    {
+      "type": "capture",
+      "name": "sit-4-own-goal-09",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.10"
+    },
+    {
+      "type": "capture",
+      "name": "sit-4-own-goal-10",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.11"
+    },
+    {
+      "type": "capture",
+      "name": "sit-4-own-goal-11",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.12"
+    },
+    {
+      "type": "capture",
+      "name": "sit-4-own-goal-12",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.13"
+    },
+    {
+      "type": "capture",
+      "name": "sit-4-own-goal-13",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.14"
+    },
+    {
+      "type": "capture",
+      "name": "sit-4-own-goal-14",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.15"
+    },
+    {
+      "type": "capture",
+      "name": "sit-4-own-goal-15",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.16"
+    },
+    {
+      "type": "capture",
+      "name": "sit-4-own-goal-16",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.17"
+    },
+    {
+      "type": "capture",
+      "name": "sit-4-own-goal-17",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.18"
+    },
+    {
+      "type": "capture",
+      "name": "sit-4-own-goal-18",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.19"
+    },
+    {
+      "type": "capture",
+      "name": "sit-4-own-goal-19",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "livePlay060sit.5"
+    },
+    {
+      "type": "waitFor",
+      "highlightScene": 0,
+      "timeoutSec": 240
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.0"
+    },
+    {
+      "type": "capture",
+      "name": "sit-5-former-club-00",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.1"
+    },
+    {
+      "type": "capture",
+      "name": "sit-5-former-club-01",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.2"
+    },
+    {
+      "type": "capture",
+      "name": "sit-5-former-club-02",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.3"
+    },
+    {
+      "type": "capture",
+      "name": "sit-5-former-club-03",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.4"
+    },
+    {
+      "type": "capture",
+      "name": "sit-5-former-club-04",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.5"
+    },
+    {
+      "type": "capture",
+      "name": "sit-5-former-club-05",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.6"
+    },
+    {
+      "type": "capture",
+      "name": "sit-5-former-club-06",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.7"
+    },
+    {
+      "type": "capture",
+      "name": "sit-5-former-club-07",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.8"
+    },
+    {
+      "type": "capture",
+      "name": "sit-5-former-club-08",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.9"
+    },
+    {
+      "type": "capture",
+      "name": "sit-5-former-club-09",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.10"
+    },
+    {
+      "type": "capture",
+      "name": "sit-5-former-club-10",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.11"
+    },
+    {
+      "type": "capture",
+      "name": "sit-5-former-club-11",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.12"
+    },
+    {
+      "type": "capture",
+      "name": "sit-5-former-club-12",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.13"
+    },
+    {
+      "type": "capture",
+      "name": "sit-5-former-club-13",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.14"
+    },
+    {
+      "type": "capture",
+      "name": "sit-5-former-club-14",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.15"
+    },
+    {
+      "type": "capture",
+      "name": "sit-5-former-club-15",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.16"
+    },
+    {
+      "type": "capture",
+      "name": "sit-5-former-club-16",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.17"
+    },
+    {
+      "type": "capture",
+      "name": "sit-5-former-club-17",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.18"
+    },
+    {
+      "type": "capture",
+      "name": "sit-5-former-club-18",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze.sit.19"
+    },
+    {
+      "type": "capture",
+      "name": "sit-5-former-club-19",
+      "kind": "3d"
+    }
+  ]
+}
