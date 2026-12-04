@@ -117,6 +117,10 @@ def _summary(name, R, use_cache=True):
     path = os.path.join(CACHE, f"{name}-{_key(name, R)}.npz")
     if use_cache and os.path.exists(path) and not os.environ.get("GROOM_NO_CACHE"):
         z = np.load(path, allow_pickle=False)
+        try:
+            os.utime(path)  # 마지막 사용 시각 — farm 자동 정리가 오래 안 쓴 항목만 지운다 (specs/089 FR-05)
+        except OSError:
+            pass
         return {k: z[k] for k in z.files}
     s = summarize(name, R)
     np.savez_compressed(path, **s)

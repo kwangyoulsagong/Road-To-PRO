@@ -136,6 +136,23 @@ class ReportTests(unittest.TestCase):
         self.assertIn("data-layout", html)
         self.assertIn('name="viewport"', html)
 
+    def test_rewrite_keeps_copied_asset_when_source_cleaned(self):
+        """specs/089 T06: logic --png 원본이 있던 실행 폴더가 자동 정리된 뒤 리포트를 다시 써도 로직 PNG가 남는다."""
+        src = img(self.tmp.name, "logic-src.png", (10, 120, 60))
+        ev = evidence(self.tmp.name)
+        ev["logic"] = {"ok": True, "total": 1, "passed": 1, "failed": 0, "png": src}
+        self.assertIn("assets/logic.png", self.render(ev))
+        os.remove(src)
+        html = self.render(ev)
+        self.assertIn("assets/logic.png", html)
+        self.assertTrue(os.path.exists(os.path.join(self.out, "assets", "logic.png")))
+        self.assertEqual(sorted(os.listdir(self.out)), ["assets", "report.html", "run.json"])
+        # 원본도 이전 복사본도 없으면 이미지 없이 쓴다 (기존 동작)
+        ev["logic"]["png"] = os.path.join(self.tmp.name, "none.png")
+        import shutil
+        shutil.rmtree(os.path.join(self.out, "assets"))
+        self.assertNotIn("assets/logic.png", self.render(ev))
+
 
 if __name__ == "__main__":
     unittest.main()
