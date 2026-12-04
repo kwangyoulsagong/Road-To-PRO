@@ -33,7 +33,7 @@ namespace RoadToPro.Tests.EditMode.MatchEngine.Actions
             foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(actionValues, "\"([^\"]+)\"\\s*:\\s*(-?[0-9.]+)"))
                 items.Add($"{{\"id\":\"{m.Groups[1].Value}\",\"value\":{m.Groups[2].Value}}}");
             var json = "{\"version\":1,\"values\":[" + string.Join(",", items) + "]}";
-            return new MatchTuning(t.Ball, t.Kinematics, t.Match, goalkeeper: t.Goalkeeper, decision: t.Decision, action: TuningLoader.ParseBundle(reg, json));
+            return new MatchTuning(t.Ball, t.Kinematics, t.Match, goalkeeper: t.Goalkeeper, decision: t.Decision, action: TuningLoader.ParseBundle(reg, json), celebration: t.Celebration);
         }
 
         public DuelFixture(ulong seed = 7070UL, string actionValues = null)

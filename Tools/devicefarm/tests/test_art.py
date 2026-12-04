@@ -105,3 +105,20 @@ class ArtMerge(unittest.TestCase):
             ev2 = {"acEvidence": {}}
             commands.merge_previous(ev2, d, "045")
             self.assertNotIn("logic", ev2)
+
+
+class ArtDocAcs(unittest.TestCase):
+    """060 T24e: docstring AC는 앞의 스펙 번호가 이 스펙일 때만 증거로 붙는다."""
+
+    def test_other_spec_ac_excluded(self):
+        self.assertEqual(art.doc_acs("088 AC-05: 같은 입력 2회", "060"), [])
+        self.assertEqual(art.doc_acs("043 AC-03 + 056 AC-02·FR-60", "056"), ["AC-02"])
+
+    def test_own_spec_ac_kept(self):
+        self.assertEqual(art.doc_acs("specs/060 T24b (AC-14 클립 메모리 +15%)", "060"), ["AC-14"])
+        self.assertEqual(art.doc_acs("specs/060 AC-09 에셋 부분", "060"), ["AC-09"])
+
+    def test_untagged_only_for_stadium(self):
+        self.assertEqual(art.doc_acs("AC-02: 키 최소·최대", "060"), [])
+        self.assertEqual(art.doc_acs("AC-02: 라인", "044"), ["AC-02"])
+        self.assertEqual(art.doc_acs("AC-02: 라인", None), ["AC-02"])

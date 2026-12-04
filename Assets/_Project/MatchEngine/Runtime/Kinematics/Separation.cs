@@ -8,8 +8,24 @@ namespace RoadToPro.MatchEngine.Kinematics
     /// 위치 투영은 <see cref="Push"/>가 모은 후보 쌍(서브스텝 시작 거리 &lt; <see cref="CandidateRadius"/>)만 본다 —
     /// 한 서브스텝 이동(≤ 0.1 m) + 투영 총량(≤ 0.35 m)으로 그보다 먼 쌍은 겹칠 수 없다. 후보도 사전순이라 전체 검사와 결과가 같다.
     /// </summary>
+    /// <summary>
+    /// 060 FR-41: 포옹 무리 쌍(득점자·합류자)은 밀어내지 않고 최소 간격을 <see cref="Contact"/>로 둔다.
+    /// 쌍 판정은 슬롯(= 운동학 인덱스)과 현재 운동 상태만으로 정해야 한다(새 상태 없음 — 결정론·스냅샷).
+    /// T10b: 쌍 단위 — 둘 다 달리는 쌍은 보통 몸 분리를 받는다.
+    /// </summary>
+    public interface ISeparationGroups
+    {
+        /// <summary>i·j(i &lt; j)가 포옹 무리 쌍이다.</summary>
+        bool Together(int i, int j);
+        /// <summary>무리 쌍의 겹침 보정 중 i가 받는 몫(0~1, j는 나머지). 서 있는 선수는 다가오는 동료에게 밀리지 않게 (T10b).</summary>
+        float ShareOf(int i, int j);
+        float Contact { get; }
+    }
+
     public sealed class Separation
     {
+        /// <summary>060: 포옹 무리 (없으면 null — 기존 동작).</summary>
+        public ISeparationGroups Groups;
         const float SamePosSq = 1e-8f;
         /// <summary>서브스텝당 위치 투영 상한 (발산 방지, plan 버그 방지).</summary>
         public const float MaxProjection = 0.2f;
@@ -71,6 +87,7 @@ namespace RoadToPro.MatchEngine.Kinematics
                     var dSq = dx * dx + dy * dy;
                     if (dSq < candSq) { _pi[pairs] = i; _pj[pairs] = j; pairs++; }
                     if (dSq >= rSq) continue;
+                    if (Groups != null && SameGroup(i, j)) continue; // 060: 포옹 무리끼리 밀어내기 없음
                     float ux, uy, d;
                     if (dSq < SamePosSq) { ux = -1f; uy = 0f; d = 0f; } // i(작은 id)는 −x, j는 +x
                     else { d = DMath.Sqrt(dSq); ux = dx / d; uy = dy / d; }
@@ -91,6 +108,8 @@ namespace RoadToPro.MatchEngine.Kinematics
             }
         }
 
+        bool SameGroup(int i, int j) => Groups.Together(i, j);
+
         /// <summary>
         /// 겹침 위치 투영 (후보 쌍만). 상태 배열의 위치만 고친다 (속도 불변 → 운동 한계 검사 제외, plan [제안] ⑦).
         /// corrections[i]에 선수별 투영량을 더한다.
@@ -100,7 +119,6 @@ namespace RoadToPro.MatchEngine.Kinematics
             if (_pairs == 0) return;
             // 목표 간격 = 몸 지름 + 여유: 반복 수가 유한해 남는 압축이 0.8 m 아래로 내려가지 않게 (22명 한 점 Arrive 혼잡, T08)
             var contact = 2f * p.BodyRadius + ProjectionSlop;
-            var cSq = contact * contact;
             for (int it = 0; it < ProjectionIterations; it++)
             {
                 var any = false;
@@ -113,11 +131,34 @@ namespace RoadToPro.MatchEngine.Kinematics
                     var dx = a.X - b.X;
                     var dy = a.Y - b.Y;
                     var dSq = dx * dx + dy * dy;
-                    if (dSq >= cSq) continue;
+                    var pc = contact;
+                    var grouped = Groups != null && SameGroup(i, j);
+                    if (grouped) pc = Groups.Contact; // 060: 포옹 간격
+                    if (dSq >= pc * pc) continue;
                     float ux, uy, d;
                     if (dSq < SamePosSq) { ux = -1f; uy = 0f; d = 0f; }
                     else { d = DMath.Sqrt(dSq); ux = dx / d; uy = dy / d; }
-                    var half = 0.5f * (contact - d);
+                    if (grouped)
+                    {
+                        // 060 T10b: 무리 쌍은 몫대로 (서 있는 쪽 0) — 세리머니 밖은 아래 반반 그대로
+                        var wi = Groups.ShareOf(i, j);
+                        var mi = wi * (pc - d);
+                        var mj = (pc - d) - mi;
+                        if (mi > MaxProjection) mi = MaxProjection;
+                        if (mj > MaxProjection) mj = MaxProjection;
+                        var gi = MaxTotalProjection - corrections[i];
+                        var gj = MaxTotalProjection - corrections[j];
+                        if (mi > gi) mi = gi > 0f ? gi : 0f;
+                        if (mj > gj) mj = gj > 0f ? gj : 0f;
+                        if (mi <= 0f && mj <= 0f) continue;
+                        s[i].Position = new Vec2(a.X + ux * mi, a.Y + uy * mi);
+                        s[j].Position = new Vec2(b.X - ux * mj, b.Y - uy * mj);
+                        corrections[i] += mi;
+                        corrections[j] += mj;
+                        any = true;
+                        continue;
+                    }
+                    var half = 0.5f * (pc - d);
                     if (half > MaxProjection) half = MaxProjection;
                     var ri = MaxTotalProjection - corrections[i];
                     var rj = MaxTotalProjection - corrections[j];

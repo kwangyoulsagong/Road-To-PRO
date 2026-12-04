@@ -28,11 +28,15 @@ SPREAD = {"open": {"Thumb": 0, "Index": 4, "Middle": 0, "Ring": -4, "Little": -8
 
 # 클립 → 손 포즈 (062 FR-11). 앞에서부터 처음 맞는 규칙. (접두사 또는 그룹, 포즈)
 HAND_RULES = (
-    ("gk_punch", "fist"), ("celebrate_knee", "fist"),
+    ("gk_punch", "fist"),
+    # 060 세리머니: 주먹·편 손 (가리키기 손 모양은 따로 없어 반쯤 쥔 손)
+    ("cel_jump_fist", "fist"), ("cel_roar_fist", "fist"), ("cel_chest_beat", "fist"), ("cel_small_fist", "fist"), ("cel_gk_fist", "fist"),
+    ("cel_point_teammate", "half"), ("cel_finger_sky", "half"),
+    ("group:celebration", "open"),
     ("sprint_l", "open"), ("shot_curl_r", "open"), ("run_f_r6", "open"), ("shot_power_r", "open"),  # 팔 궤적이 허벅지 1~2 cm 옆 — 굽히면 닿는다 (T09·T10 관통 측정)
     ("gk_throw", "half"), ("gk_roll", "half"), ("gk_goalkick", "half"), ("gk_punt", "half"), ("gk_kick", "half"),
     ("gk_getup", "open"), ("group:keeper", "open"),          # 잡기·막기·펼치기·대기 = 편 손
-    ("celebrate_arms", "open"), ("dejected", "open"), ("throw_in", "open"), ("ref_advantage", "open"),
+    ("throw_in", "open"), ("ref_advantage", "open"),
     ("group:fall", "open"),
     ("idle", "open"), ("walk", "open"), ("exit_walk", "open"),
     ("group:locomotion", "relax"), ("group:flow", "relax"), ("group:duel", "relax"),

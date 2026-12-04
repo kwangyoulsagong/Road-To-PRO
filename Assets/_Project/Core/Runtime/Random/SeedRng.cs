@@ -16,7 +16,12 @@ namespace RoadToPro.Core.Random
 
         ulong _s0, _s1, _s2, _s3;
 
-        public SeedRng(ulong seed)
+        public SeedRng(ulong seed) => Reseed(seed);
+
+        public SeedRng(RngState state) => RestoreState(state);
+
+        /// <summary>시드로 다시 초기화 — <c>new SeedRng(seed)</c>와 같은 상태, 할당 없음 (specs/060 골당 세리머니 흐름).</summary>
+        public void Reseed(ulong seed)
         {
             var sm = seed;
             _s0 = SplitMix64.Next(ref sm);
@@ -25,8 +30,6 @@ namespace RoadToPro.Core.Random
             _s3 = SplitMix64.Next(ref sm);
             if ((_s0 | _s1 | _s2 | _s3) == 0) _s0 = 1; // 전부 0이면 고정점 — SplitMix에서는 사실상 불가능
         }
-
-        public SeedRng(RngState state) => RestoreState(state);
 
         public RngState SaveState() => new RngState(_s0, _s1, _s2, _s3);
 

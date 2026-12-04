@@ -29,7 +29,8 @@ namespace RoadToPro.Verification.Bench
             _tuning = new MatchTuning(
                 TuningBundle.Defaults(TuningLoader.LoadDefinitionsFile(P("ball.json"))),
                 TuningBundle.Defaults(TuningLoader.LoadDefinitionsFile(P("kinematics.json"))),
-                TuningBundle.Defaults(TuningLoader.LoadDefinitionsFile(P("match.json"))));
+                TuningBundle.Defaults(TuningLoader.LoadDefinitionsFile(P("match.json"))),
+                celebration: RoadToPro.MatchEngine.Match.Celebration.CelebrationCatalog.LoadFile(Path.Combine(dataDir, "celebration", "060-celebrations.json")));
         }
 
         public MatchTuning Tuning => _tuning;

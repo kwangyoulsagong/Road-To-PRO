@@ -1,0 +1,211 @@
+{
+  "schemaVersion": 1,
+  "id": "060-celebration-set",
+  "spec": "060",
+  "description": "합성 골 장면 12개 — 마무리 동작 12종(FR-12, 060-celebrations.json 순서) 각각의 정점 프레임. 득점자가 화면 안(여백 5 %), 캡처를 직접 열어 동작이 표의 형태와 맞는지 확인 (AC-11). 기준 이미지 비교 없음(05-sdd)",
+  "scene": "Highlight041",
+  "fixture": {
+    "save": null,
+    "seed": 20261109
+  },
+  "profiles": [
+    "mac-m1-1600p"
+  ],
+  "acs": [
+    "AC-11"
+  ],
+  "defaults": {
+    "timeoutSec": 60
+  },
+  "steps": [
+    {
+      "type": "goto",
+      "screen": "celebrationSetPlay"
+    },
+    {
+      "type": "waitFor",
+      "highlightScene": 0,
+      "timeoutSec": 240
+    },
+    {
+      "type": "goto",
+      "screen": "cel.set.0"
+    },
+    {
+      "type": "capture",
+      "name": "set-00-knee_slide",
+      "kind": "3d"
+    },
+    {
+      "type": "assertText",
+      "element": "framingLabel",
+      "text": "ok",
+      "ac": "AC-11"
+    },
+    {
+      "type": "goto",
+      "screen": "cel.set.1"
+    },
+    {
+      "type": "capture",
+      "name": "set-01-airplane",
+      "kind": "3d"
+    },
+    {
+      "type": "assertText",
+      "element": "framingLabel",
+      "text": "ok",
+      "ac": "AC-11"
+    },
+    {
+      "type": "goto",
+      "screen": "cel.set.2"
+    },
+    {
+      "type": "capture",
+      "name": "set-02-jump_fist",
+      "kind": "3d"
+    },
+    {
+      "type": "assertText",
+      "element": "framingLabel",
+      "text": "ok",
+      "ac": "AC-11"
+    },
+    {
+      "type": "goto",
+      "screen": "cel.set.3"
+    },
+    {
+      "type": "capture",
+      "name": "set-03-roar_fist",
+      "kind": "3d"
+    },
+    {
+      "type": "assertText",
+      "element": "framingLabel",
+      "text": "ok",
+      "ac": "AC-11"
+    },
+    {
+      "type": "goto",
+      "screen": "cel.set.4"
+    },
+    {
+      "type": "capture",
+      "name": "set-04-arms_wide",
+      "kind": "3d"
+    },
+    {
+      "type": "assertText",
+      "element": "framingLabel",
+      "text": "ok",
+      "ac": "AC-11"
+    },
+    {
+      "type": "goto",
+      "screen": "cel.set.5"
+    },
+    {
+      "type": "capture",
+      "name": "set-05-finger_sky",
+      "kind": "3d"
+    },
+    {
+      "type": "assertText",
+      "element": "framingLabel",
+      "text": "ok",
+      "ac": "AC-11"
+    },
+    {
+      "type": "goto",
+      "screen": "cel.set.6"
+    },
+    {
+      "type": "capture",
+      "name": "set-06-chest_beat",
+      "kind": "3d"
+    },
+    {
+      "type": "assertText",
+      "element": "framingLabel",
+      "text": "ok",
+      "ac": "AC-11"
+    },
+    {
+      "type": "goto",
+      "screen": "cel.set.7"
+    },
+    {
+      "type": "capture",
+      "name": "set-07-point_teammate",
+      "kind": "3d"
+    },
+    {
+      "type": "assertText",
+      "element": "framingLabel",
+      "text": "ok",
+      "ac": "AC-11"
+    },
+    {
+      "type": "goto",
+      "screen": "cel.set.8"
+    },
+    {
+      "type": "capture",
+      "name": "set-08-small_fist",
+      "kind": "3d"
+    },
+    {
+      "type": "assertText",
+      "element": "framingLabel",
+      "text": "ok",
+      "ac": "AC-11"
+    },
+    {
+      "type": "goto",
+      "screen": "cel.set.9"
+    },
+    {
+      "type": "capture",
+      "name": "set-09-high_five",
+      "kind": "3d"
+    },
+    {
+      "type": "assertText",
+      "element": "framingLabel",
+      "text": "ok",
+      "ac": "AC-11"
+    },
+    {
+      "type": "goto",
+      "screen": "cel.set.10"
+    },
+    {
+      "type": "capture",
+      "name": "set-10-clap_return",
+      "kind": "3d"
+    },
+    {
+      "type": "assertText",
+      "element": "framingLabel",
+      "text": "ok",
+      "ac": "AC-11"
+    },
+    {
+      "type": "goto",
+      "screen": "cel.set.11"
+    },
+    {
+      "type": "capture",
+      "name": "set-11-humble",
+      "kind": "3d"
+    },
+    {
+      "type": "assertText",
+      "element": "framingLabel",
+      "text": "ok",
+      "ac": "AC-11"
+    }
+  ]
+}

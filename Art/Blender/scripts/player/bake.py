@@ -147,6 +147,15 @@ def clip_tags(c):
                 # 080 FR-04: 손 IK 도달 한계 — 접촉 프레임 어깨(위팔 머리) 2점 + 팔 길이(위팔 + 아래팔, 기준 키)
                 t["contact"]["shoulders"] = [_fmt(head["LeftUpperArm"]), _fmt(head["RightUpperArm"])]
                 t["contact"]["armLength"] = round(arm_length(head), 4)
+        elif k == "celebration" and v is not None and v.get("touch"):
+            # 060 FR-41·82: 접촉 프레임의 손바닥 위치(선수 좌표, 루트 기준) — 3D가 상대 몸 표면에 손을 맞춘다 (손–몸 ≤ 5 cm)
+            cel = dict(v)
+            _, head, tail = PO.fk(c.sample(cel["touch"]["frame"] / CB.FPS))
+            palms = []
+            for n in ("LeftHand", "RightHand"):
+                palms.append(_fmt(head[n].lerp(tail[n], 0.6)))
+            cel["touch"] = dict(cel["touch"], palms=palms)
+            t[k] = cel
         else:
             t[k] = v
     return t

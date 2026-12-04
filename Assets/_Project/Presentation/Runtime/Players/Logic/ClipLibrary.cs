@@ -112,6 +112,12 @@ namespace RoadToPro.Presentation.Players.Logic
         public int HandPoseIndex = -1;
         /// <summary>062 FR-21: 프레임별(30 Hz, 0..Frames) 골반 가속도 m/s² (선수 = Unity 좌표). 옛 파일이면 null.</summary>
         public Vec3[] PelvisAccel;
+        /// <summary>060 FR-82 세리머니 태그: 정점 프레임(없으면 −1), 달리며 하는 동작(055 보법 내장), 접촉 프레임(없으면 −1)·접촉 손바닥(루트 기준), 무릎 지지 구간(프레임, 없으면 −1).</summary>
+        public int CelApex = -1, CelTouchFrame = -1, CelKneeFrom = -1, CelKneeTo = -1;
+        public bool CelRunning;
+        public Vec3 CelPalmL, CelPalmR;
+        public Vec2 CelRootMove;
+        public bool IsCelebration => CelApex >= 0;
         public float ApproachMin = -180, ApproachMax = 180, BallHeightMin, BallHeightMax = 3, BallSpeedMin, BallSpeedMax = 40;
 
         public float Length => Frames / Fps;
@@ -239,6 +245,29 @@ namespace RoadToPro.Presentation.Players.Logic
                     var l = L(so, "Left");
                     var r = L(so, "Right");
                     c.StanceL0 = F(l[0]); c.StanceL1 = F(l[1]); c.StanceR0 = F(r[0]); c.StanceR1 = F(r[1]);
+                }
+                if (o.TryGet("celebration", out var ce) && ce is JsonObject cel)
+                {
+                    cel.TryGet("apex", out var ax);
+                    c.CelApex = (int)(double)ax;
+                    c.CelRunning = cel.TryGet("running", out var rn) && rn is bool rb && rb;
+                    var rm = L(cel, "rootMove");
+                    if (rm != null) c.CelRootMove = new Vec2(F(rm[0]), F(rm[1]));
+                    var kn = L(cel, "kneeSupport");
+                    if (kn != null) { c.CelKneeFrom = (int)F(kn[0]); c.CelKneeTo = (int)F(kn[1]); }
+                    if (cel.TryGet("touch", out var tc) && tc is JsonObject to)
+                    {
+                        to.TryGet("frame", out var tf);
+                        c.CelTouchFrame = (int)(double)tf;
+                        var palms = L(to, "palms");
+                        if (palms != null)
+                        {
+                            var a = (List<object>)palms[0];
+                            var b2 = (List<object>)palms[1];
+                            c.CelPalmL = new Vec3(F(a[0]), F(a[1]), F(a[2]));
+                            c.CelPalmR = new Vec3(F(b2[0]), F(b2[1]), F(b2[2]));
+                        }
+                    }
                 }
                 if (o.TryGet("contact", out var ct) && ct is JsonObject co)
                 {

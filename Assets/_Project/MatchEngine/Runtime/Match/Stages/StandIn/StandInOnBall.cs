@@ -239,6 +239,7 @@ namespace RoadToPro.MatchEngine.Match.Stages.StandIn
             var me = ctx.SlotState(s);
             if (db.Phase == DeadBallPhase.Celebration)
             {
+                if (ctx.Celebration != null && ctx.Celebration.TryDecide(s, db.GoalTick, out var cd)) return cd; // 060 FR-63: 시뮬 계획대로
                 if (s != db.Scorer) return Stand();
                 var jog = ctx.Kinematics.Profile(s).MaxSpeed * ctx.Params.ReturnSpeedMax;
                 return new Decision { Kind = DecisionKind.MoveTo, Point = db.CelebrationTarget(s), TargetSlot = -1, MaxSpeed = jog };

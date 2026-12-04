@@ -147,6 +147,7 @@ def ac_evidence(info, logic_dict, res, perf_judgement, bench_judgement=None, ben
 
 LATEST_LOGIC = os.path.join(paths.FARM_DIR, "latest-logic.json")
 NO_DET = "결정론 테스트 없음"
+ART_LABEL = "Blender 생성 테스트"
 
 
 def merge_art(ev, ev_dir):
@@ -161,6 +162,11 @@ def merge_art(ev, ev_dir):
                  "failed": art["result"]["failed"], "png": os.path.join(ev_dir, art["png"]) if art.get("png") else None,
                  "blender": art.get("meta", {}).get("blender")}
     acev = ev.setdefault("acEvidence", {})
+    # 060 T24e: 앞선 art 실행 증거(같은 리포트에 합쳐 둔 것)를 버리고 지금 art.json 것만 — 재실행마다 옛 실패가 남았다
+    for ac in list(acev):
+        acev[ac] = [i for i in acev[ac] if not i["label"].startswith(ART_LABEL)]
+        if not acev[ac]:
+            del acev[ac]
     for ac, items in art.get("acEvidence", {}).items():
         cur = [i for i in acev.get(ac, []) if not i["label"].startswith(NO_DET)]
         acev[ac] = cur + items
@@ -360,6 +366,8 @@ def cmd_shot(args, argv):
               "acEvidence": ac_ev}
         if args.spec:
             merge_previous(ev, evidence_dir(args.spec, run_dir), args.spec)
+            ev["art"] = None  # 060 T24e: 앞선 logic 리포트에 남은 art 값이 아니라 지금 evidence/art.json으로
+            merge_art(ev, evidence_dir(args.spec, run_dir))
             ev["acEvidence"].update(manual_acs(perf.load_spec_config(args.spec), info))
         # 스펙 증거 폴더에는 --spec으로 돌렸을 때만 쓴다 (--scenario 단독 실행이 완료 증거를 덮어쓰지 않게)
         path = report.write(ev, evidence_dir(args.spec, run_dir))

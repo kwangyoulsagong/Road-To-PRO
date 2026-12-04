@@ -58,11 +58,14 @@ namespace RoadToPro.MatchEngine.Match.Flow
             Relocated = false;
             _heldReported = false;
             SetPhase(DeadBallPhase.Celebration);
+            _ctx.Celebration?.BeginGoal(scorerSlot, scoringTeam, _ctx.Params.CelebrationTicks); // 060: 세리머니 계획 (골 틱 한 번)
         }
 
         /// <summary>재시작 데드볼 시작 (FR-07). 골 데드볼 도중이면 끊는다 (FR-06).</summary>
         internal void BeginRestart()
         {
+            _ctx.Celebration?.Cancel(); // 060 FR-96: 골 데드볼 도중이면 세리머니를 끊는다
+            _ctx.Celebration?.OnRestart();
             GoalTick = -1;
             Scorer = -1;
             Relocated = false;
@@ -73,6 +76,7 @@ namespace RoadToPro.MatchEngine.Match.Flow
         /// <summary>데드볼이 끝났다 (킥 적용·기간 끝·골 취소 뒤 재시작으로 전환).</summary>
         internal void End()
         {
+            _ctx.Celebration?.Cancel(); // 060 FR-96: 골 취소로 끝나면 끊는다 (세리머니 단계가 이미 끝났으면 변화 없음)
             Phase = DeadBallPhase.None;
             PhaseStartTick = -1;
             GoalTick = -1;
@@ -108,7 +112,7 @@ namespace RoadToPro.MatchEngine.Match.Flow
         public Vec2 KickoffTarget(int slot) => KickoffLayout.Target(_ctx, _ctx.Flow.RestartTeam, _ctx.Flow.RestartTaker, slot);
 
         /// <summary>
-        /// 세리머니 단계 득점자 목표 (FR-02 ①·FR-63): 가장 가까운 코너 플래그. 060이 세리머니 동선을 정하면 교체된다.
+        /// 세리머니 단계 득점자 목표 (FR-02 ①·FR-63): 가장 가까운 코너 플래그. 세리머니 데이터가 없는 경기(060 대체)에서만 쓴다 — 있으면 060 계획.
         /// 코너 플래그는 피치 경계 위라 피치 밖 3 m 제한 안이다.
         /// </summary>
         public Vec2 CelebrationTarget(int slot)
@@ -129,7 +133,11 @@ namespace RoadToPro.MatchEngine.Match.Flow
             switch (Phase)
             {
                 case DeadBallPhase.Celebration:
-                    if (_ctx.Tick - GoalTick + 1 >= _ctx.Params.CelebrationTicks) SetPhase(DeadBallPhase.Return);
+                    if (_ctx.Tick - GoalTick + 1 >= _ctx.Params.CelebrationTicks)
+                    {
+                        _ctx.Celebration?.End();
+                        SetPhase(DeadBallPhase.Return);
+                    }
                     break;
                 case DeadBallPhase.Return:
                     TryRelocateGoalBall();
@@ -262,16 +270,22 @@ namespace RoadToPro.MatchEngine.Match.Flow
         internal void Write(StateWriter w)
         {
             w.Write((byte)Phase); w.Write(PhaseStartTick); w.Write(GoalTick); w.Write(Scorer); w.Write(Relocated); w.Write(_heldReported);
+            w.Write(_ctx.Celebration != null);
+            _ctx.Celebration?.Write(w);
         }
 
         internal void Read(StateReader r)
         {
             Phase = (DeadBallPhase)r.ReadByte(); PhaseStartTick = r.ReadLong(); GoalTick = r.ReadLong(); Scorer = r.ReadInt(); Relocated = r.ReadBool(); _heldReported = r.ReadBool();
+            bool cel = r.ReadBool();
+            if (cel != (_ctx.Celebration != null)) throw new System.InvalidOperationException("스냅샷과 경기의 세리머니 데이터 유무가 다르다 (060)");
+            _ctx.Celebration?.Read(r);
         }
 
         internal void AddTo(ref StableHasher h)
         {
             h.Add((byte)Phase); h.Add(PhaseStartTick); h.Add(GoalTick); h.Add(Scorer); h.Add(Relocated); h.Add(_heldReported);
+            _ctx.Celebration?.AddTo(ref h);
         }
     }
 }

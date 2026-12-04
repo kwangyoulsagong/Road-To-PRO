@@ -4,8 +4,9 @@
   hips: (dx, dy, dz) m        hrot: (pitch, yaw, roll)°  — 골반
   spine: (pitch, yaw, roll)°  — Spine·Chest·UpperChest에 0.4·0.35·0.25로 나눔. pitch + = 앞으로 숙임, yaw + = 오른쪽으로 돎
   head: (pitch, yaw)°         — Neck 0.4 · Head 0.6
-  armL/armR: (down, flex, elbow[, cap])°  down = 레스트 A-포즈(45°)에서 몸쪽으로 내림(35 ≈ 차렷), flex + = 앞으로 듦, elbow + = 굽힘
+  armL/armR: (down, flex, elbow[, cap[, twist]])°  down = 레스트 A-포즈(45°)에서 몸쪽으로 내림(35 ≈ 차렷), flex + = 앞으로 듦, elbow + = 굽힘
              cap(055) = 내림 상한(기본 ARM_DOWN_MAX), cap이 있으면 elbow는 실제 굴곡 각(위팔 수직 경첩)
+             twist(060) = 위팔 자기 축 회전, + = 안쪽(팔뚝이 몸 앞을 가로지름). 없으면 0 — 보간하는 키는 모두 5값으로 맞춘다(zip)
   legL/legR FK: (flex, knee, ankle, abduct, rot)°  flex + = 허벅지 앞으로, knee + = 굽힘, ankle + = 발끝 내림, abduct + = 바깥, rot + = 발끝 바깥
   ikL/ikR IK: (x, z, lift, yaw)  발목 목표(선수 좌표, 바닥 기준 높이 lift), 발 방향 yaw°. ik가 있으면 FK leg 무시
   footL/footR: (pitch, roll)°  IK 발의 추가 기울기
@@ -115,6 +116,9 @@ def to_pose(k):
         # 055: 4번째 값이 있으면 그 값이 내림 상한이고, 팔꿈치는 위팔에 수직인 경첩 축으로 굽힌다(elbow = 실제 굴곡 각).
         down = min(down, arm[3] if len(arm) > 3 else ARM_DOWN_MAX)
         p.local[n + "UpperArm"] = q(X, -flex) @ q(Z, -side * down)
+        if len(arm) > 4 and arm[4]:  # 060: 위팔 자기 축(레스트 방향) 비틀림 — 가슴 두드리기처럼 팔뚝이 몸 앞을 가로지르는 자세
+            ax = (Vector(S.HEAD[n + "LowerArm"]) - Vector(S.HEAD[n + "UpperArm"])).normalized()
+            p.local[n + "UpperArm"] = p.local[n + "UpperArm"] @ q(ax, side * arm[4])
         p.local[n + "LowerArm"] = q(elbow_hinge(n), -elbow) if len(arm) > 3 else q(X, -elbow)
         p.local[n + "Hand"] = Quaternion()
     # 골반 회전 이후 엉덩이 관절 위치가 필요하다 (IK)

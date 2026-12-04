@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using NUnit.Framework;
+using RoadToPro.MatchEngine.Match;
 using RoadToPro.Presentation.Highlight.Broadcast.Logic;
 using RoadToPro.Presentation.Highlight.Logic;
 using RoadToPro.Presentation.Highlight.Selection;
@@ -15,7 +16,33 @@ namespace RoadToPro.Tests.EditMode.Presentation.Highlight.Broadcast
 
         static LiveHighlightKit.Built Built()
         {
-            lock (Gate) return _built ??= LiveHighlightKit.Build(Reference());
+            lock (Gate)
+            {
+                if (_built != null) return _built;
+                var (seed, sim) = BothTeamsScore();
+                GoalSeed = seed;
+                _goalSim = sim;
+                return _built = LiveHighlightKit.Build(sim);
+            }
+        }
+
+        /// <summary>
+        /// 양 팀이 모두 골을 넣는 첫 시드 (참조 시드부터 고정 순서로 찾는다 — 결정론). 060 세리머니 동선이 골 뒤 전개를 바꾸면서
+        /// 참조 시드 경기에 한 팀 골만 남을 수 있다 (060 Q2: 세리머니 끝 위치가 이후 경기에 주는 영향 허용).
+        /// </summary>
+        static ulong GoalSeed;
+        static MatchSim _goalSim;
+
+        static (ulong, MatchSim) BothTeamsScore()
+        {
+            for (ulong k = 0; k < 20; k++)
+            {
+                var sim = k == 0 ? Reference() : Sim(ReferenceSeed + k, WithCheckpoints(RoadToPro.MatchEngine.Match.Replay.CheckpointMode.All));
+                if (k > 0) sim.RunToEnd();
+                if (sim.Context.Flow.Goals(0) > 0 && sim.Context.Flow.Goals(1) > 0) return (ReferenceSeed + k, sim);
+            }
+            Assert.Fail("양 팀 골 경기를 20개 시드 안에서 못 찾음");
+            return (0, null);
         }
 
         static List<ShotKind> Order(CameraTrack t)
@@ -69,7 +96,8 @@ namespace RoadToPro.Tests.EditMode.Presentation.Highlight.Broadcast
         /// <summary>FR-62(킥오프 뒤 60 s 안 다음 골) 또는 FR-60(종료 와이드 2.5 s 미만)이면 꼬리 생략이 맞다.</summary>
         static bool TailSkipAllowed(long goalTick)
         {
-            var log = Reference().Log;
+            Built();
+            var log = _goalSim.Log;
             long kickoff = -1;
             for (int i = 0; i < log.Count; i++)
             {
@@ -112,11 +140,42 @@ namespace RoadToPro.Tests.EditMode.Presentation.Highlight.Broadcast
             Assert.That(report.Violations, Is.EqualTo(0), string.Join("\n", report.Samples));
         }
 
+        /// <summary>진단 (060 T24c): 카메라 한도 위반 프레임 앞뒤의 샷·공 위치·시선 각속도·이벤트 → `.farm/060-camera-dump.txt`. 명시 실행.</summary>
+        [Test, Explicit("진단")]
+        public void Dump_CameraViolation()
+        {
+            var b = Built();
+            var t = new CameraTuning();
+            var sb = new System.Text.StringBuilder($"seed {GoalSeed}\n");
+            foreach (var (scene, brief, data, track) in b.Tracks)
+            {
+                var r = CameraContinuity.Measure(track, t.ReplayBlendSeconds * PlaybackSettings.ReplayRate, t.MaxAngularSpeed + 0.5f, t.MaxAngularAccel + 2f, t.MaxFovSpeed + 0.1f);
+                if (r.Violations == 0) continue;
+                sb.AppendLine($"scene {scene.Id} [{scene.Start:0.00}-{scene.End:0.00}] replay {scene.IsReplay} event {brief.EventTime:0.00} net {brief.NetContactTime:0.00}");
+                foreach (var s in r.Samples) sb.AppendLine("  " + s);
+                float dt = 1f / RoadToPro.Presentation.Players.Logic.HighlightData.FrameRate;
+                for (int f = 1; f < track.Frames; f++)
+                {
+                    double tt = track.StartTime + f * dt;
+                    if (System.Math.Abs(tt - 2880.07) > 0.4) continue;
+                    var a = track.Poses[f - 1].Forward; var c = track.Poses[f].Forward;
+                    float dot = System.Math.Min(1f, RoadToPro.Core.Math.Vec3.Dot(a, c));
+                    float sp = (float)(System.Math.Acos(dot) * 57.29578 / dt);
+                    var ball = data.BallAt((float)tt);
+                    sb.AppendLine($"  f{f} t {tt:0.000} shot {track.Shots[f]} cut {track.CutAt[f]} speed {sp:0.0} ball ({ball.X:0.00},{ball.Y:0.00},{ball.Z:0.00})");
+                }
+            }
+            var sim = _goalSim;
+            for (int i = 0; i < sim.Log.Count; i++)
+                if (System.Math.Abs(sim.Log[i].Tick * 0.1 - 2880.07) < 3.0) sb.AppendLine($"ev {sim.Log[i].Tick * 0.1:0.0} {sim.Log[i].Kind} p{sim.Log[i].PlayerId}");
+            System.IO.File.WriteAllText(".farm/060-camera-dump.txt", sb.ToString());
+        }
+
         [Test, Category("Determinism")]
         public void SameSeed_SceneListAndCameraHash_Equal()
         {
             var a = Built();
-            var s2 = Sim(ReferenceSeed, WithCheckpoints(RoadToPro.MatchEngine.Match.Replay.CheckpointMode.All));
+            var s2 = Sim(GoalSeed, WithCheckpoints(RoadToPro.MatchEngine.Match.Replay.CheckpointMode.All));
             s2.RunToEnd();
             var c = LiveHighlightKit.Build(s2);
             Assert.That(c.Tracks.Count, Is.EqualTo(a.Tracks.Count));

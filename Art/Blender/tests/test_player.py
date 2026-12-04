@@ -68,6 +68,18 @@ class Gen:
         assert kind == 0x4E4F534A
         return json.loads(data[20:20 + ln])
 
+    def accessor_floats(self, index):
+        """glb accessor 하나의 float 값 (060 T24b 키 시각 확인용)."""
+        with open(self.path("player.glb"), "rb") as f:
+            data = f.read()
+        ln, _ = struct.unpack_from("<II", data, 12)
+        js = json.loads(data[20:20 + ln])
+        binbuf = data[20 + ln + 8:]
+        a = js["accessors"][index]
+        bv = js["bufferViews"][a["bufferView"]]
+        n = {"SCALAR": 1, "VEC3": 3, "VEC4": 4}[a["type"]] * a["count"]
+        return struct.unpack_from("<%df" % n, binbuf, bv.get("byteOffset", 0) + a.get("byteOffset", 0))
+
 
 def generated(name, preview=True, extra=()):
     key = (name, preview, tuple(extra))
@@ -395,6 +407,39 @@ class ClipList_CoversFr31(unittest.TestCase):
         self.assertEqual(anims, sorted(t["id"] for t in g.clips), "glb 애니메이션 = 클립 목록")
 
 
+class CelebrationKeys_Reduced(unittest.TestCase):
+    """specs/060 T24b (AC-14 클립 메모리 +15%): 세리머니 클립은 채널마다 키를 오차 한도 안에서 줄인다 —
+    전체 키가 매 프레임 샘플링의 30% 이하, 채널마다 처음·끝과 정점·접촉 프레임 키는 남는다. 다른 클립은 매 프레임 그대로."""
+
+    def test_celebration_keys_reduced_and_marks_kept(self):
+        g = generated("default")
+        gj = g.glb_json()
+        acc = gj["accessors"]
+        tags = {t["id"]: t for t in g.clips}
+        full = kept = 0
+        for a in gj["animations"]:
+            t = tags[a["name"]]
+            n = t["frames"] + 1
+            counts = [acc[s["input"]]["count"] for s in a["samplers"]]
+            cel = t.get("celebration")
+            if not cel:
+                self.assertTrue(all(c == n for c in counts), a["name"])
+                continue
+            full += n * len(counts)
+            kept += sum(counts)
+            marks = {0.0, t["frames"] / 30.0}
+            if "apex" in cel:
+                marks.add(cel["apex"] / 30.0)
+            if "touch" in cel:
+                marks.add(cel["touch"]["frame"] / 30.0)
+            for s in a["samplers"]:
+                times = g.accessor_floats(s["input"])
+                for m in marks:
+                    self.assertTrue(any(abs(x - m) < 1e-4 for x in times), f"{a['name']} {m:.3f}s 키 없음")
+        self.assertGreater(full, 0)
+        self.assertLessEqual(kept, full * 0.3, f"세리머니 키 {kept}/{full}")
+
+
 class ClipTags_Complete(unittest.TestCase):
     """FR-32·45: 클립 태그(접촉 프레임·부위·접근 각도·공 높이·속도·루트 이동), 접촉점이 공 높이 범위 안, 지면 관통 0."""
 
@@ -423,6 +468,53 @@ class ClipTags_Complete(unittest.TestCase):
             c = t.get("contact")
             if c and t["ballHeight"] == [0.0, 0.3] and c["part"].endswith("Foot"):
                 self.assertAlmostEqual(c["point"][1], 0.11, delta=0.012, msg=t["id"])
+
+
+# specs/060 FR-81 최소 클립 목록 (기존 celebrate_arms·celebrate_knee·dejected는 흡수)
+CEL_SCORER = ("cel_knee_slide", "cel_airplane", "cel_jump_fist", "cel_roar_fist", "cel_arms_wide", "cel_finger_sky",
+              "cel_chest_beat", "cel_point_teammate", "cel_small_fist", "cel_humble")
+CEL_TEAM = ("cel_hug_receive", "cel_hug_give", "cel_high_five", "cel_clap_walk", "cel_gk_fist")
+CEL_CONCEDE = ("con_dejected", "con_hands_hips", "con_kneel", "con_head_hands", "con_encourage_clap", "con_gk_retrieve")
+CEL_TOUCH = {"cel_hug_receive", "cel_hug_give", "cel_high_five", "con_gk_retrieve"}
+CEL_RUNNING = {"cel_airplane", "cel_point_teammate", "cel_clap_walk"}
+
+
+class CelebrationClips_Fr81(unittest.TestCase):
+    """specs/060 AC-09 에셋 부분: FR-81 클립 21개, 태그(강도·정점·루트 이동·접촉·상체 전용·검토 표시), 슬라이드 2~4 m, 셔츠 벗기 없음."""
+
+    def test_list_and_tags(self):
+        clips = {t["id"]: t for t in generated("default").clips}
+        for cid in CEL_SCORER + CEL_TEAM + CEL_CONCEDE:
+            self.assertIn(cid, clips, "FR-81 클립 없음: " + cid)
+            t = clips[cid]
+            self.assertEqual(t["group"], "celebration", cid)
+            cel = t.get("celebration")
+            self.assertIsNotNone(cel, cid)
+            for k in ("intensity", "apex", "rootMove", "upperBody", "running", "reviewedGeneric"):
+                self.assertIn(k, cel, cid)
+            self.assertTrue(cel["reviewedGeneric"], cid + " 일반 동작 검토 표시 (FR-70)")
+            self.assertTrue(0 <= cel["apex"] <= t["frames"], cid + " 정점 프레임")
+            self.assertIn("running", cel, cid)
+            self.assertEqual(bool(cel["running"]), cid in CEL_RUNNING, cid + " 달리며 하는 동작 (055 보법 내장 전신 클립)")
+            self.assertFalse(cel["upperBody"], cid + " 상체 레이어 없음 — 전신 클립 (060 T17 플랜 위험)")
+            if cid in CEL_TOUCH:
+                self.assertIn("touch", cel, cid + " 접촉 프레임 필수")
+                self.assertTrue(0 <= cel["touch"]["frame"] <= t["frames"], cid)
+                self.assertIn(cel["touch"]["part"], ("LeftHand", "RightHand", "Hands"), cid)
+        for old in ("celebrate_arms", "celebrate_knee", "dejected"):
+            self.assertNotIn(old, clips, "흡수된 기존 클립이 남음: " + old)
+        self.assertFalse(any("shirt" in c for c in clips), "셔츠 벗기 클립 없음 (FR-71)")
+
+    def test_knee_slide_root_move(self):
+        t = {c["id"]: c for c in generated("default").clips}["cel_knee_slide"]
+        dx, dz = t["celebration"]["rootMove"]
+        self.assertTrue(2.0 <= (dx * dx + dz * dz) ** 0.5 <= 4.0, f"슬라이드 루트 이동 {dx:.2f}, {dz:.2f}")
+        self.assertIn("kneeSupport", t["celebration"], "무릎 지지 구간 (FR-83 발 지지 측정 제외)")
+
+    def test_layout_checks(self):
+        c = generated("default").layout["summary"].get("celebration")
+        self.assertIsNotNone(c, "layout 요약에 세리머니 검사")
+        self.assertTrue(c["ok"], c)
 
 
 class SameArgs_SameBytes(unittest.TestCase):

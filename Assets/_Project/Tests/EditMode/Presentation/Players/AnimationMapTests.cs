@@ -31,6 +31,30 @@ namespace RoadToPro.Tests.EditMode.Presentation.Players
             CollectionAssert.IsEmpty(map.Missing, "매핑 표 누락");
         }
 
+        /// <summary>060 AC-09: 세리머니 데이터가 쓰는 동작(득점자 동작·보조·실점 반응)이 전부 매핑 표 celebration 구획과 클립 라이브러리에 있다.</summary>
+        [Test]
+        public void Celebration_AllCatalogClips_InMapAndLibrary()
+        {
+            var map = AnimTestKit.Map;
+            var lib = AnimTestKit.Lib;
+            var cat = RoadToPro.MatchEngine.Match.Celebration.CelebrationCatalog.LoadFile(
+                System.IO.Path.Combine(System.IO.Directory.GetCurrentDirectory(), "Data", "celebration", "060-celebrations.json"));
+            var names = new System.Collections.Generic.List<string>();
+            foreach (var a in cat.Actions) names.Add(a.Clip);
+            names.AddRange(new[] { cat.ClipJoinerHug, cat.ClipScorerHug, cat.ClipHighFive, cat.ClipWalkClap, cat.ClipTeamKeeper, cat.ClipEncourage, cat.ClipKeeperRetrieve });
+            names.AddRange(cat.ReactionClips);
+            var inMap = new System.Collections.Generic.HashSet<int>(map.CelebrationClips);
+            Assert.That(map.CelebrationClips.Length, Is.EqualTo(21), "FR-81 21종");
+            foreach (var n in names)
+            {
+                int i = lib.IndexOf(n);
+                Assert.That(i, Is.GreaterThanOrEqualTo(0), "클립 라이브러리에 없음: " + n);
+                Assert.That(inMap.Contains(i), Is.True, "매핑 표 celebration 구획에 없음: " + n);
+                Assert.That(lib.Get(i).Group, Is.EqualTo("celebration"), n);
+            }
+            foreach (var old in new[] { "celebrate_arms", "celebrate_knee", "dejected" }) Assert.That(lib.IndexOf(old), Is.LessThan(0), "흡수된 기존 클립: " + old);
+        }
+
         [Test]
         public void Unknown_LogsAndDefault()
         {

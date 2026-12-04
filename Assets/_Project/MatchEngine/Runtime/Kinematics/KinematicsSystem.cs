@@ -40,6 +40,8 @@ namespace RoadToPro.MatchEngine.Kinematics
         readonly SolveInfo[] _info;
         readonly int[] _targetIdx;
         readonly Separation _sep;
+        /// <summary>060 FR-41: 포옹 무리 (Separation 예외). null이면 기존 동작.</summary>
+        public ISeparationGroups SeparationGroups { get => _sep.Groups; set => _sep.Groups = value; }
 
         public long Substep { get; private set; }
         /// <summary>이동 불가 중 무시한 명령 수 (FR-29 진단, 상태 아님).</summary>

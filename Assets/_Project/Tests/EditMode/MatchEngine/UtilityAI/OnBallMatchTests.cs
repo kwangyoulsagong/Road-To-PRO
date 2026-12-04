@@ -76,7 +76,7 @@ namespace RoadToPro.Tests.EditMode.MatchEngine.UtilityAI
                 if (vm.Success)
                 {
                     var dec = RoadToPro.Core.Tuning.TuningLoader.ParseBundle(MatchTestKit.DecisionTuning().Registry, "{\"version\":1,\"values\":" + vm.Groups[1].Value + "}");
-                    tu = new MatchTuning(tu.Ball, tu.Kinematics, tu.Match, tu.Shape, tu.Scenario, tu.Goalkeeper, dec, tu.Action);
+                    tu = new MatchTuning(tu.Ball, tu.Kinematics, tu.Match, tu.Shape, tu.Scenario, tu.Goalkeeper, dec, tu.Action, celebration: tu.Celebration);
                 }
                 TestContext.WriteLine($"튜닝 덮어쓰기: n={n} {raw}");
             }

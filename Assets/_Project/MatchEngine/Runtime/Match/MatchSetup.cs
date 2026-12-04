@@ -122,6 +122,12 @@ namespace RoadToPro.MatchEngine.Match
         /// <summary>경기 중요도 (002 FR-61).</summary>
         public float Importance { get; set; } = 1f;
         public int MyPlayerId { get; set; } = -1;
+        /// <summary>내 선수 개인 세리머니 (specs/060 FR-30). null이면 자동. 커리어 세이브(022) 연결 전 경기 입력으로만 받는다.</summary>
+        public Celebration.PersonalCelebration PersonalCelebration { get; set; }
+        /// <summary>이 경기 상대가 전 소속 클럽인 선수 id (060 FR-20 우선순위 2). 024·029 이적 기록 연결 전 대체 입력.</summary>
+        public int[] FormerClubPlayerIds { get; set; }
+        /// <summary>중요 경기 (060 FR-21 빅매치 체질). 024·025 판정 연결 전 대체 입력.</summary>
+        public bool ImportantMatch { get; set; }
 
         public TeamSetup Team(int team) => team == 0 ? Home : Away;
 
@@ -130,6 +136,7 @@ namespace RoadToPro.MatchEngine.Match
         {
             Seed = Seed, Home = Home?.Clone(), Away = Away?.Clone(), Pitch = Pitch, Condition = Condition,
             Rules = Rules == null ? null : (CompetitionRules)Rules.MemberwiseCopy(), RefereeLeniency = RefereeLeniency, Referee = Referee, RuleSet = RuleSet, VarEnabled = VarEnabled, Importance = Importance, MyPlayerId = MyPlayerId,
+            PersonalCelebration = PersonalCelebration?.Clone(), FormerClubPlayerIds = (int[])FormerClubPlayerIds?.Clone(), ImportantMatch = ImportantMatch,
         };
 
         public SurfaceCondition Surface => Condition switch

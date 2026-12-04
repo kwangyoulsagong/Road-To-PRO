@@ -36,7 +36,11 @@ REQUIRED_GROUPS = {
     "duel": ["shoulder_duel"],
     "fall": ["fall_n", "fall_e", "fall_s", "fall_w", "hit_stumble"],
     "keeper": ["gk_ready"] + [f"gk_dive_{h}_{r}_{s}" for h in ("low", "mid", "high") for r in ("short", "long") for s in "lr"],
-    "emotion": ["celebrate_arms", "dejected"],
+    # 060 FR-81: 세리머니 21종 (기존 emotion celebrate_arms·celebrate_knee·dejected 흡수)
+    "celebration": ["cel_knee_slide", "cel_airplane", "cel_jump_fist", "cel_roar_fist", "cel_arms_wide", "cel_finger_sky",
+                    "cel_chest_beat", "cel_point_teammate", "cel_small_fist", "cel_humble",
+                    "cel_hug_receive", "cel_hug_give", "cel_high_five", "cel_clap_walk", "cel_gk_fist",
+                    "con_dejected", "con_hands_hips", "con_kneel", "con_head_hands", "con_encourage_clap", "con_gk_retrieve"],
     "restart": ["throw_in"],
     "referee": ["ref_whistle", "ref_card", "ref_advantage"],
     "flow": ["enter_jog_on", "exit_walk_off"],
@@ -512,6 +516,36 @@ def licenses(used, assets_json, licenses_csv):
     out["csvRows"] = len(rows)
     out["ok"] = not out["missing"] and not out["hashMismatch"] and bool(rows) and all("CC0" in r for r in rows)
     return out, files
+
+
+def celebration(tags):
+    """060 FR-81·82·70·71: 세리머니 클립 21종·태그·슬라이드 루트 이동 2~4 m·셔츠 벗기 없음."""
+    need = REQUIRED_GROUPS["celebration"]
+    by = {t["id"]: t for t in tags}
+    missing = [n for n in need if n not in by]
+    bad = []
+    for n in need:
+        t = by.get(n)
+        if t is None:
+            continue
+        c = t.get("celebration") or {}
+        for k in ("intensity", "apex", "rootMove", "running", "upperBody", "reviewedGeneric"):
+            if k not in c:
+                bad.append(f"{n}: 태그 {k} 없음")
+        if not c.get("reviewedGeneric"):
+            bad.append(f"{n}: 일반 동작 검토 표시 없음")
+        if not (0 <= c.get("apex", -1) <= t["frames"]):
+            bad.append(f"{n}: 정점 프레임 범위 밖")
+        tc = c.get("touch")
+        if tc and not (0 <= tc["frame"] <= t["frames"]):
+            bad.append(f"{n}: 접촉 프레임 범위 밖")
+    s = by.get("cel_knee_slide", {}).get("celebration", {}).get("rootMove", [0.0, 0.0])
+    slide = math.hypot(s[0], s[1])
+    if not (2.0 <= slide <= 4.0):
+        bad.append(f"cel_knee_slide: 루트 이동 {slide:.2f} m ∉ [2, 4]")
+    shirt = [t["id"] for t in tags if "shirt" in t["id"]]
+    return {"ok": not missing and not bad and not shirt, "count": sum(1 for n in need if n in by), "missing": missing, "bad": bad,
+            "shirtOff": shirt, "slideM": round(slide, 3)}
 
 
 def clip_list(tags):

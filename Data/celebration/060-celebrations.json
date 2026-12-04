@@ -1,0 +1,154 @@
+{
+  "version": 1,
+  "source": "specs/060 — 수치는 전부 스펙 [제안] (2026-11-11 채택, 측정 후 조정). 가중치 크기는 [미정](방향만 고정, FR-21)",
+  "timing": {
+    "stageBase": 7.0,
+    "reactMax": 0.6,
+    "preCutMoveMax": 4.0,
+    "netHold": 1.0,
+    "noNetCut": 0.5,
+    "closeup": 2.5,
+    "apexEndMargin": 0.5,
+    "firstJoinAfterShot": 1.0,
+    "lastJoinEndMargin": 0.5,
+    "blendOut": 0.5,
+    "netContactMax": 0.3,
+    "apexAfterShot": 0.6,
+    "getUp": 1.0,
+    "joinLead": 0.8
+  },
+  "movement": {
+    "runCap": 25.0,
+    "runSpeed": 5.4,
+    "jogSpeed": 3.2,
+    "walkSpeed": 1.5,
+    "finishEntry": 1.0,
+    "slideRunUp": 5.0,
+    "planAccel": 3.0,
+    "planDecel": 4.0,
+    "speedMargin": 1.25
+  },
+  "geometry": {
+    "source": "specs/044 boards.py: 벤치 Bench_Home x −16~−6 · Bench_Away 6~16 (센터 기준), 벤치는 시뮬 y = 0 쪽 터치라인 밖 [제안 — T19 캡처로 방향 확인]",
+    "benchSideY": 0.0,
+    "benchCenterX": [-11.0, 11.0],
+    "goalHalfWidth": 3.66,
+    "penaltyDepth": 16.5,
+    "penaltyHalfWidth": 20.16
+  },
+  "motion": {
+    "source": "specs/060 시뮬 동선 보조 값 [제안] (T09 실경기 30골 측정으로 정함, 결정론 리뷰 M3로 데이터화)",
+    "ringAngles": [0.0, 70.0, -70.0, 140.0, -140.0, 180.0],
+    "defaultLeadership": 50.0,
+    "stopMargin": 0.2,
+    "joinStandExtra": 0.05,
+    "joinPartnerStill": 0.5,
+    "followGap": 1.1,
+    "brakeShare": 0.8,
+    "interceptMinSpeed": 2.0,
+    "interceptMaxLead": 1.5,
+    "minTimeLeft": 0.3,
+    "viaRadius": 0.6,
+    "arriveRadius": 0.25,
+    "awayStep": 1.0,
+    "keepOutBuffer": 0.5,
+    "keepOutRingExtra": 0.3,
+    "assisterMeet": 0.5,
+    "inGoalDepth": 1.0,
+    "goalExit": 1.5,
+    "postMargin": 0.5,
+    "joinGap": 0.3,
+    "consoleDistance": 0.8,
+    "helperDistance": 1.2,
+    "keeperJogDistance": 3.0,
+    "applaudStopExtra": 1.5,
+    "embraceContact": 0.85,
+    "besideStep": 0.35
+  },
+  "destinations": [
+    { "id": "corner", "inset": 3.0 },
+    { "id": "stand", "inset": 2.0 },
+    { "id": "bench", "inset": 2.0 },
+    { "id": "assister" },
+    { "id": "spot", "maxMove": 3.0 }
+  ],
+  "destinationWeights": {
+    "explosive": { "corner": 3.0, "stand": 1.0, "bench": 1.0, "assister": 1.0, "spot": 0.0 },
+    "normal": { "corner": 3.0, "stand": 1.0, "bench": 1.0, "assister": 1.0, "spot": 0.5 },
+    "restrained": { "corner": 0.0, "stand": 0.0, "bench": 0.0, "assister": 0.5, "spot": 1.0 },
+    "humble": { "corner": 0.0, "stand": 0.0, "bench": 0.0, "assister": 0.0, "spot": 1.0 }
+  },
+  "actions": [
+    { "id": "knee_slide", "intensities": ["explosive"], "clip": "cel_knee_slide", "slide": [2.0, 4.0], "personal": true, "reviewedGeneric": true },
+    { "id": "airplane", "intensities": ["explosive"], "clip": "cel_airplane", "running": true, "personal": true, "reviewedGeneric": true },
+    { "id": "jump_fist", "intensities": ["explosive"], "clip": "cel_jump_fist", "personal": true, "reviewedGeneric": true },
+    { "id": "roar_fist", "intensities": ["normal", "explosive"], "clip": "cel_roar_fist", "personal": true, "reviewedGeneric": true },
+    { "id": "arms_wide", "intensities": ["normal"], "clip": "cel_arms_wide", "personal": true, "reviewedGeneric": true },
+    { "id": "finger_sky", "intensities": ["normal"], "clip": "cel_finger_sky", "personal": true, "reviewedGeneric": true },
+    { "id": "chest_beat", "intensities": ["normal"], "clip": "cel_chest_beat", "personal": true, "reviewedGeneric": true },
+    { "id": "point_teammate", "intensities": ["normal"], "clip": "cel_point_teammate", "running": true, "needsAssist": true, "personal": true, "reviewedGeneric": true },
+    { "id": "small_fist", "intensities": ["restrained"], "clip": "cel_small_fist", "reviewedGeneric": true },
+    { "id": "high_five", "intensities": ["restrained"], "clip": "cel_high_five", "reviewedGeneric": true },
+    { "id": "clap_return", "intensities": ["restrained"], "clip": "cel_clap_walk", "running": true, "reviewedGeneric": true },
+    { "id": "humble", "intensities": ["humble"], "clip": "cel_humble", "reviewedGeneric": true }
+  ],
+  "forbiddenIds": ["shirt_off"],
+  "situations": {
+    "bigLead": 3,
+    "bigDeficit": 2,
+    "lateMinute": 80,
+    "levelerExplosiveShare": 0.5,
+    "otherIntensityWeights": { "explosive": 1.0, "normal": 3.0, "restrained": 1.0 },
+    "bigDeficitPreferred": "clap_return",
+    "bigDeficitPreferredFactor": 4.0
+  },
+  "personality": {
+    "highAttribute": 70.0,
+    "lowAttribute": 40.0,
+    "inputs": [
+      { "id": "showman", "more": { "knee_slide": 2.0, "airplane": 2.0, "stand": 2.0, "explosive": 2.0 }, "less": { "small_fist": 0.5, "spot": 0.5, "restrained": 0.5 } },
+      { "id": "temperament", "more": { "roar_fist": 2.0, "jump_fist": 2.0, "explosive": 1.5 }, "less": { "finger_sky": 0.5 } },
+      { "id": "composed", "more": { "finger_sky": 2.0, "arms_wide": 2.0, "high_five": 2.0, "restrained": 1.5 }, "less": { "knee_slide": 0.5 } },
+      { "id": "leader", "more": { "chest_beat": 2.0, "bench": 2.0 }, "less": {} },
+      { "id": "altruist", "more": { "point_teammate": 2.0, "assister": 2.0 }, "less": { "stand": 0.5 } },
+      { "id": "egoist", "more": { "stand": 2.0, "arms_wide": 2.0 }, "less": { "assister": 0.5 } }
+    ]
+  },
+  "repeatFactor": 0.3,
+  "teammates": {
+    "joiners": { "explosive": [3, 4], "normal": [2, 3], "restrained": [1, 2], "humble": [0, 1] },
+    "reach": 25.0,
+    "ring": [0.6, 0.9],
+    "handContact": 0.05,
+    "approachWalk": [3.0, 8.0],
+    "deepDefenderX": 0.3
+  },
+  "conceding": {
+    "near": [2, 3],
+    "captainCheer": 0.5,
+    "keepOut": 3.0,
+    "reactions": {
+      "explosive": { "dejected": 1.0, "hands_hips": 1.0, "kneel": 2.0, "head_hands": 1.5 },
+      "normal": { "dejected": 1.0, "hands_hips": 1.0, "kneel": 1.0, "head_hands": 1.0 },
+      "restrained": { "dejected": 1.0, "hands_hips": 1.5, "kneel": 0.5, "head_hands": 0.5 },
+      "humble": { "dejected": 1.0, "hands_hips": 1.5, "kneel": 0.5, "head_hands": 0.5 }
+    },
+    "keeper": { "kneel": 1.0, "hands_hips": 1.0 },
+    "ownGoalConsolers": 1
+  },
+  "injury": { "helpers": [1, 2] },
+  "bounds": { "outside": 3.0, "structure": 1.5, "postClearance": 0.05 },
+  "clips": {
+    "joinerHug": "cel_hug_give",
+    "scorerHug": "cel_hug_receive",
+    "highFive": "cel_high_five",
+    "walkClap": "cel_clap_walk",
+    "teamKeeper": "cel_gk_fist",
+    "dejected": "con_dejected",
+    "hands_hips": "con_hands_hips",
+    "kneel": "con_kneel",
+    "head_hands": "con_head_hands",
+    "encourage": "con_encourage_clap",
+    "keeperRetrieve": "con_gk_retrieve"
+  }
+}

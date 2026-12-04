@@ -57,7 +57,7 @@ namespace RoadToPro.Tests.EditMode.MatchEngine.Scenarios
         public static MatchTuning MatchTuningOf(ScenarioData d)
         {
             var t = ShapeTestKit.TuningWithShape();
-            return new MatchTuning(t.Ball, t.Kinematics, t.Match, t.Shape, d, t.Goalkeeper, t.Decision);
+            return new MatchTuning(t.Ball, t.Kinematics, t.Match, t.Shape, d, t.Goalkeeper, t.Decision, celebration: t.Celebration);
         }
 
         public static MatchSim Sim(ScenarioData d, MatchSimOptions o = null, ulong seed = 20261109UL, MatchTuning tuning = null) =>
@@ -70,7 +70,7 @@ namespace RoadToPro.Tests.EditMode.MatchEngine.Scenarios
         {
             var t = MatchTuningOf(d);
             var dec = RoadToPro.Core.Tuning.TuningLoader.ParseBundle(MatchTestKit.DecisionTuning().Registry, MatchTestKit.Values(("dec.intent.thetaOpp", 3f)));
-            return new MatchTuning(t.Ball, t.Kinematics, t.Match, t.Shape, t.Scenario, t.Goalkeeper, dec);
+            return new MatchTuning(t.Ball, t.Kinematics, t.Match, t.Shape, t.Scenario, t.Goalkeeper, dec, celebration: t.Celebration);
         }
 
         /// <summary>배역이 의도를 항상 따른다 (준수 1, 기회주의 없음) — 072 이후 배역 공 소유자도 판단 AI가 정하므로 013 단계 규칙만 시험할 때.</summary>
@@ -79,7 +79,7 @@ namespace RoadToPro.Tests.EditMode.MatchEngine.Scenarios
             var t = MatchTuningOf(d);
             var dec = RoadToPro.Core.Tuning.TuningLoader.ParseBundle(MatchTestKit.DecisionTuning().Registry, MatchTestKit.Values(
                 ("dec.intent.thetaOpp", 3f), ("dec.comply.base", 1f), ("dec.comply.max", 1f), ("dec.comply.min", 1f)));
-            return new MatchTuning(t.Ball, t.Kinematics, t.Match, t.Shape, t.Scenario, t.Goalkeeper, dec);
+            return new MatchTuning(t.Ball, t.Kinematics, t.Match, t.Shape, t.Scenario, t.Goalkeeper, dec, celebration: t.Celebration);
         }
 
         public static ScenarioRuntime Runtime(MatchSim sim) => ((ScenarioStage)sim.Stage(StageId.ScenarioOrUtility)).Runtime;

@@ -138,6 +138,7 @@ namespace RoadToPro.Presentation.Highlight
                 _closeups = stage.gameObject.AddComponent<Players.CloseupHeads>();
                 _closeups.Init(_camera, stage.Rigs);
                 _closeups.Cinematic = _cinematic;
+                _closeups.Anim = _system; // 060 FR-84
                 // 059: 골망 출렁임 — 무대 씬의 glb 그물을 동적 그물로 바꾼다 (못 하면 정적 그물 유지)
                 _nets = stage.gameObject.AddComponent<Stadium.Net.GoalNetView>();
                 var netTuning = _ports.NetTuning ?? Stadium.Net.NetRippleTuning.ForGoal(_goal);

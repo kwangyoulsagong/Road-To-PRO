@@ -2,10 +2,16 @@
  "schemaVersion": 1,
  "_doc": "specs/043 FR-40 매핑 표 (011: GK 접촉은 Catch·Parry·Punch가 클립을 정하고 Save는 집계라 none, DiveStart는 접촉 없는 다이빙(실점)만 변환기가 예정 접촉 시각으로 옮겨 넣는다. 080: GK 동작 종류·높이 구간별 후보는 keeper 구획 — events의 GK 후보는 합성 장면·해석 불가 이벤트용 대체. 055: 킥 원형 클립 shot_power_r·shot_inside_r·gk_goalkick_r·gk_punt_r 추가 — 같은 상황 안에서 선수 킥 원형으로 고른다). events: SimEventKind 이름 → {clips: 후보} 또는 {none: 이유}. who: player(PlayerId) | other(OtherId) | referee | scorer. outcome별 후보는 outcomes. 코드 수정 없이 바꿀 수 있다.",
  "default": "idle",
+ "celebration": {
+  "_doc": "specs/060 FR-81·82: 세리머니 동작 21종 (043 매핑 표 세리머니 항목, 누락 0 검사). 역할·코드별 선택 규칙은 Data/celebration/060-celebrations.json",
+  "clips": ["cel_knee_slide", "cel_airplane", "cel_jump_fist", "cel_roar_fist", "cel_arms_wide", "cel_finger_sky", "cel_chest_beat",
+            "cel_point_teammate", "cel_small_fist", "cel_humble", "cel_hug_receive", "cel_hug_give", "cel_high_five", "cel_clap_walk",
+            "cel_gk_fist", "con_dejected", "con_hands_hips", "con_kneel", "con_head_hands", "con_encourage_clap", "con_gk_retrieve"]
+ },
  "motionHints": {
   "Idle": ["idle"], "Walk": ["walk_f"], "Jog": ["jog_f"], "Run": ["run_f"], "Sprint": ["sprint_f"],
   "Kick": ["pass_inside_r", "shot_instep_r"], "Tackle": ["tackle_stand_r", "tackle_slide_r"], "Fall": ["fall_n"],
-  "Celebrate": ["celebrate_arms"], "Absent": ["idle"]
+  "Celebrate": ["cel_arms_wide"], "Absent": ["idle"]
  },
  "ballActions": {
   "Pass": ["pass_inside_r", "pass_inside_l", "pass_outside_r", "pass_lofted_r", "onetouch_pass_r"],
@@ -156,8 +162,10 @@
   "Interception": {"who": "player", "clips": ["trap_foot_r", "trap_foot_l", "tackle_stand_r"]},
   "Clearance": {"who": "player", "clips": ["clearance_r", "header_jump", "header_stand"]},
   "Duel": {"who": "player", "clips": ["shoulder_duel"]},
-  "Goal": {"who": "scorer", "clips": ["celebrate_arms", "celebrate_knee"]},
-  "WoodworkHit": {"who": "player", "clips": ["dejected"]},
+  "Goal": {"none": "060 FR-63: 골 세리머니 동작은 CelebrationAssign(시뮬 계획)이 정한다 — celebration 구획"},
+  "CelebrationAssign": {"none": "060: 역할·코드 → 동작은 060-celebrations.json(동작 clip·보조 clips)이 정하고 CelebrationMotion이 고른다. 쓰는 동작은 celebration 구획"},
+  "CelebrationFallback": {"none": "060 FR-32 진단 — 동작 없음"},
+  "WoodworkHit": {"who": "player", "clips": ["con_dejected"]},
   "BallRecovered": {"who": "player", "clips": ["trap_foot_r", "trap_foot_l"]},
   "Save": {"none": "011 FR-80 선방 집계 이벤트 — 동작은 접촉 이벤트(Catch·Parry·Punch)가 정한다"},
   "Catch": {"who": "player", "clips": ["gk_catch_chest", "gk_dive_mid_long_l", "gk_dive_mid_long_r"]},

@@ -25,6 +25,14 @@ namespace RoadToPro.Verification.Samples.Highlight
         public const int KeeperRush = 1024, KeeperClaim = 2048, KeeperSmother = 4096;
         /// <summary>specs/074 AC-06: PK 조기 다이빙 후 반대편 실점 · 캐치 직후(2.5 s 안) 오버암 던지기.</summary>
         public const int PenaltyDiveGoal = 8192, KeeperQuickThrow = 16384;
+        /// <summary>
+        /// specs/060 AC-12·13: 포옹 합류 2명 이상 골 · 상황 골 6종(일반·늦은 동점·큰 점수 차 추가골·만회골·자책골·내 선수 첫 골 = 전 소속팀 장면용).
+        /// 판정은 <see cref="CelebrationGoal"/> — 장면 재생 쪽도 같은 함수로 골을 고른다.
+        /// </summary>
+        public const int CelHug = 1 << 15, CelNormal = 1 << 16, CelLateLevel = 1 << 17, CelBigLead = 1 << 18, CelConsolation = 1 << 19, CelOwnGoal = 1 << 20, CelMyFirst = 1 << 21;
+        /// <summary>060 상황 순서 (e2e/060-situations 장면 번호 = 이 배열 순번).</summary>
+        public static readonly int[] CelSituations = { CelNormal, CelLateLevel, CelBigLead, CelConsolation, CelOwnGoal, CelMyFirst };
+        const int LateMinute = 80, BigLead = 3; // 060 plan "situations" (lateMinute 80, bigLead 3)
 
         /// <summary>074: 캐치 직후 오버암 던지기 — 손 배급(B = 보유 서브스텝 ≥ 0)이 던지기이고 보유 ≤ 2.5 s.</summary>
         public static bool IsQuickThrow(in SimEvent e) => e.Kind == SimEventKind.Distribution && e.A == 1 && e.B >= 0 && e.B <= 250;
@@ -114,6 +122,13 @@ namespace RoadToPro.Verification.Samples.Highlight
             if ((mask & KeeperSmother) != 0) parts.Add("스마더");
             if ((mask & PenaltyDiveGoal) != 0) parts.Add("PK 조기 다이빙 반대편 실점");
             if ((mask & KeeperQuickThrow) != 0) parts.Add("캐치 직후 던지기");
+            if ((mask & CelHug) != 0) parts.Add("포옹 2명 골");
+            if ((mask & CelNormal) != 0) parts.Add("일반 골");
+            if ((mask & CelLateLevel) != 0) parts.Add("늦은 동점");
+            if ((mask & CelBigLead) != 0) parts.Add("큰 점수 차 추가골");
+            if ((mask & CelConsolation) != 0) parts.Add("만회골");
+            if ((mask & CelOwnGoal) != 0) parts.Add("자책골");
+            if ((mask & CelMyFirst) != 0) parts.Add("내 선수 첫 골");
             return string.Join("·", parts);
         }
 
@@ -130,6 +145,8 @@ namespace RoadToPro.Verification.Samples.Highlight
         {
             var m = 0;
             foreach (var kv in sel.Info) if (kv.Value.Kind == LiveSceneKind.Defensive) m |= Defensive;
+            foreach (var kind in CelSituations) if (CelebrationGoal(log, kind) >= 0) m |= kind;
+            if (CelebrationGoal(log, CelHug) >= 0) m |= CelHug;
             for (int k = 0; k < log.Length; k++)
             {
                 var e = log[k];
@@ -161,6 +178,54 @@ namespace RoadToPro.Verification.Samples.Highlight
                     }
             }
             return m;
+        }
+
+        /// <summary>
+        /// 060: 종류 kind(Cel* 하나)에 맞는 첫 골의 틱 (없으면 −1). VAR 취소 골은 뺀다. 점수는 로그의 골 순서로 센다.
+        /// 일반 = 자책 아님·80분 전·강도 보통·포옹 합류 1명 이상·골 뒤 점수 차 1 이하. 늦은 동점 = 80분 이후 동점이 되는 골.
+        /// 큰 점수 차 = 골 뒤 3골 이상 앞섬. 만회골 = 골 뒤에도 뒤짐. 내 선수 첫 골 = 내 선수(<see cref="LiveMatchFixture.MyPlayerId"/>)의 첫 골(자책 아님).
+        /// </summary>
+        public static long CelebrationGoal(SimEvent[] log, int kind)
+        {
+            int g0 = 0, g1 = 0;
+            bool mineSeen = false;
+            for (int i = 0; i < log.Length; i++)
+            {
+                if (log[i].Kind != SimEventKind.Goal) continue;
+                long tick = log[i].Tick;
+                int team = log[i].Team;
+                bool overturned = false, own = false;
+                int intensity = -1, hugs = 0;
+                for (int j = i + 1; j < log.Length && log[j].Tick <= tick + 80; j++)
+                {
+                    if (log[j].Kind == SimEventKind.VarOverturn) overturned = true;
+                    if (log[j].Kind != SimEventKind.CelebrationAssign || log[j].Tick != tick) continue;
+                    var role = (RoadToPro.MatchEngine.Match.Celebration.CelebrationRole)(log[j].A & 0xFF);
+                    if (role == RoadToPro.MatchEngine.Match.Celebration.CelebrationRole.OwnGoalPlayer) own = true;
+                    if (role == RoadToPro.MatchEngine.Match.Celebration.CelebrationRole.Joiner && ((log[j].A >> 8) & 0xFFFF) == 1) hugs++;
+                    if (intensity < 0) intensity = log[j].B & 0xF;
+                }
+                if (overturned) continue;
+                if (team == 0) g0++; else g1++;
+                int mine = team == 0 ? g0 : g1, theirs = team == 0 ? g1 : g0;
+                long minute = tick / 600;
+                bool hit = false;
+                switch (kind)
+                {
+                    case CelHug: hit = hugs >= 2; break;
+                    case CelNormal: hit = !own && minute < LateMinute && intensity == 2 && hugs >= 1 && System.Math.Abs(mine - theirs) <= 1; break;
+                    case CelLateLevel: hit = !own && minute >= LateMinute && mine == theirs; break;
+                    case CelBigLead: hit = !own && mine - theirs >= BigLead; break;
+                    case CelConsolation: hit = !own && mine < theirs; break;
+                    case CelOwnGoal: hit = own; break;
+                    case CelMyFirst:
+                        if (!own && log[i].PlayerId == LiveMatchFixture.MyPlayerId && !mineSeen) hit = true;
+                        if (log[i].PlayerId == LiveMatchFixture.MyPlayerId) mineSeen = true;
+                        break;
+                }
+                if (hit) return tick;
+            }
+            return -1;
         }
 
         /// <summary>시드 n개 탐색 (병렬, 결과는 시드 순서). 경기는 시뮬 코어만 — 결정론은 경기 하나 안에서 유지.</summary>

@@ -30,6 +30,124 @@ def write_glb(path):
     )
 
 
+REDUCE_ROT_DEG = 0.25   # 060 T24b: 키를 지워도 되는 회전 오차 (도, slerp 기준)
+REDUCE_POS = 0.001      # 060 T24b: 위치·크기 오차 (m)
+
+
+def _slerp(a, b, u):
+    dot = sum(x * y for x, y in zip(a, b))
+    if dot < 0.0:
+        b = tuple(-x for x in b)
+        dot = -dot
+    if dot > 0.9995:
+        r = tuple(x + (y - x) * u for x, y in zip(a, b))
+    else:
+        th = math.acos(min(1.0, dot))
+        s = math.sin(th)
+        r = tuple((math.sin((1.0 - u) * th) * x + math.sin(u * th) * y) / s for x, y in zip(a, b))
+    ln = math.sqrt(sum(x * x for x in r)) or 1.0
+    return tuple(x / ln for x in r)
+
+
+def _key_error(path, a, b, u, v):
+    if path == "rotation":
+        q = _slerp(a, b, u)
+        dot = abs(sum(x * y for x, y in zip(q, v)))
+        return math.degrees(2.0 * math.acos(min(1.0, dot)))
+    r = tuple(x + (y - x) * u for x, y in zip(a, b))
+    return math.sqrt(sum((x - y) ** 2 for x, y in zip(r, v)))
+
+
+def _reduce_keys(t, v, path, keep):
+    """직선 보간(회전은 glTF LINEAR = slerp)으로 원래 값을 오차 한도 안에서 되살리는 키만 지운다 (Ramer–Douglas–Peucker).
+    처음·끝과 keep 프레임은 남긴다. 결정론: 동률은 앞 키, 순서는 시간 순."""
+    n = len(t)
+    keepset = {0, n - 1} | {k for k in keep if 0 <= k < n}
+    out = set(keepset)
+    ks = sorted(keepset)
+    stack = [(ks[i], ks[i + 1]) for i in range(len(ks) - 1)]
+    eps = REDUCE_ROT_DEG if path == "rotation" else REDUCE_POS
+    while stack:
+        i, j = stack.pop()
+        if j - i < 2:
+            continue
+        worst, wk = -1.0, -1
+        for k in range(i + 1, j):
+            e = _key_error(path, v[i], v[j], (t[k] - t[i]) / (t[j] - t[i]), v[k])
+            if e > worst:
+                worst, wk = e, k
+        if worst > eps:
+            out.add(wk)
+            stack.append((i, wk))
+            stack.append((wk, j))
+    return sorted(out)
+
+
+def reduce_animation_keys(path, keep_frames):
+    """060 T24b (AC-14 클립 메모리 +15%): glb에서 keep_frames에 이름이 있는 애니메이션의 채널마다 키를 오차 한도
+    (REDUCE_ROT_DEG·REDUCE_POS) 안에서 줄인다. keep_frames = {애니메이션 이름: 남길 프레임 번호들(정점·접촉 등)}.
+    export_force_sampling이 매 프레임 샘플링해 정점 정지 구간·움직이지 않는 뼈의 키가 그대로 남던 것을 덜어 낸다.
+    새 accessor를 버퍼 뒤에 붙이고, 안 쓰게 된 것은 strip_animation_channels(path, [])로 정리한다."""
+    import struct
+    with open(path, "rb") as f:
+        data = f.read()
+    ln, _ = struct.unpack_from("<II", data, 12)
+    js = json.loads(data[20:20 + ln])
+    off = 20 + ln
+    bln, _ = struct.unpack_from("<II", data, off)
+    binbuf = bytearray(data[off + 8:off + 8 + bln])
+    width = {"SCALAR": 1, "VEC3": 3, "VEC4": 4}
+
+    def read(ai):
+        a = js["accessors"][ai]
+        bv = js["bufferViews"][a["bufferView"]]
+        n = width[a["type"]]
+        start = bv.get("byteOffset", 0) + a.get("byteOffset", 0)
+        vals = struct.unpack_from("<%df" % (a["count"] * n), binbuf, start)
+        return [tuple(vals[i * n:(i + 1) * n]) for i in range(a["count"])]
+
+    def append(values, typ, minmax):
+        while len(binbuf) % 4:
+            binbuf.append(0)
+        flat = [x for v in values for x in v]
+        js["bufferViews"].append({"buffer": 0, "byteOffset": len(binbuf), "byteLength": 4 * len(flat)})
+        binbuf.extend(struct.pack("<%df" % len(flat), *flat))
+        acc = {"bufferView": len(js["bufferViews"]) - 1, "componentType": 5126, "count": len(values), "type": typ}
+        if minmax:
+            acc["min"] = [min(v[i] for v in values) for i in range(width[typ])]
+            acc["max"] = [max(v[i] for v in values) for i in range(width[typ])]
+        js["accessors"].append(acc)
+        return len(js["accessors"]) - 1
+
+    for anim in js.get("animations", []):
+        if anim.get("name") not in keep_frames:
+            continue
+        keep = keep_frames[anim["name"]]
+        new_samplers = []
+        for ch in anim["channels"]:
+            smp = anim["samplers"][ch["sampler"]]
+            t = [x[0] for x in read(smp["input"])]
+            v = read(smp["output"])
+            kept = _reduce_keys(t, v, ch["target"]["path"], keep)
+            typ = js["accessors"][smp["output"]]["type"]
+            new_samplers.append({"input": append([(t[k],) for k in kept], "SCALAR", True),
+                                 "interpolation": smp.get("interpolation", "LINEAR"),
+                                 "output": append([v[k] for k in kept], typ, False)})
+            ch["sampler"] = len(new_samplers) - 1
+        anim["samplers"] = new_samplers
+    js["buffers"][0]["byteLength"] = len(binbuf)
+    jb = json.dumps(js, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    while len(jb) % 4:
+        jb += b" "
+    while len(binbuf) % 4:
+        binbuf.append(0)
+    out = struct.pack("<III", 0x46546C67, 2, 12 + 8 + len(jb) + 8 + len(binbuf))
+    out += struct.pack("<II", len(jb), 0x4E4F534A) + jb + struct.pack("<II", len(binbuf), 0x004E4942) + bytes(binbuf)
+    with open(path, "wb") as f:
+        f.write(out)
+    strip_animation_channels(path, [])
+
+
 def strip_animation_channels(path, node_names):
     """062: glb에서 지정 노드(손가락 뼈)를 가리키는 애니메이션 채널·샘플러를 지우고, 안 쓰게 된 accessor·bufferView를
     빼서 버퍼를 다시 묶는다. export_force_sampling은 키 없는 뼈까지 매 프레임 샘플링해 클립 메모리가 2배가 된다(T11 측정).
