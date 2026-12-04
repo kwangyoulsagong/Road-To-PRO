@@ -1,8 +1,8 @@
 {
   "matches": 200,
-  "avgGoals": 3.005,
-  "avgGoalDeadBallSeconds": 24.31,
-  "avgRestartWaitSeconds": 2.68,
-  "goalDeadBalls": 599,
-  "restarts": 19580
+  "avgGoals": 2.740,
+  "avgGoalDeadBallSeconds": 24.40,
+  "avgRestartWaitSeconds": 2.67,
+  "goalDeadBalls": 548,
+  "restarts": 19621
 }
