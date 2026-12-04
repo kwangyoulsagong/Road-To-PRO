@@ -62,7 +62,8 @@
     "helperDistance": 1.2,
     "keeperJogDistance": 3.0,
     "applaudStopExtra": 1.5,
-    "embraceContact": 0.85
+    "embraceContact": 0.85,
+    "besideStep": 0.35
   },
   "destinations": [
     { "id": "corner", "inset": 3.0 },

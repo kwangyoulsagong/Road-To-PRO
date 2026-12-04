@@ -423,7 +423,7 @@ namespace RoadToPro.MatchEngine.Match.Celebration
             float fl = facing.Length();
             facing = fl > 1e-3f ? facing / fl : new Vec2(w.GoalX <= 0f ? 1f : -1f, 0f);
             bool hug = plan.Intensity >= CelebrationIntensity.Normal;
-            float ring = 0.5f * (_c.RingMin + _c.RingMax);
+            float ring = _c.JoinRing;
             float firstBy = plan.ShotStart + (_c.FirstJoinAfterShot - _c.JoinLead) * k;
 
             // 고른 합류자(어시스트 우선 + 가까운 순)를 도착 가능 시각 순으로 다시 세운다: 먼저 닿는 선수가 정면 자리 (FR-04·41)

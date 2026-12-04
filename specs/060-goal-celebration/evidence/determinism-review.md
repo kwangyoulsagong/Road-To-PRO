@@ -98,3 +98,57 @@
 - **L1** 주석만(방출 순서 기준 명시, 015 연결 때 결정). **L2**·**L8** 그대로(결정론 유지, 1틱 차이·대칭 문제). **L10** → 022 스펙 메모로 남긴다(T21).
 - 참고 항목(도착 시각 재정렬 동률): 의도대로 둔다 — 어시스트 동료는 "포함" 우선, 정면 자리는 먼저 닿는 선수.
 - 확인: Celebration 테스트 + `LiveGoalSequenceTests`·`GoalNetSequenceTests` 94/94 통과.
+
+## T10b 재리뷰 (2026-12-04)
+
+- 리뷰 대상: 커밋 안 된 작업 트리 `git diff` — `CelebrationRuntime.cs`(합류자 상태 `_phase`, `SideOf`·`FreeSide`·`CrowdedBeside`·`StandingJoinerAheadCap`, `TooClose` 합산), `CelebrationCatalog.cs`(`BesideStep`), `StateCheckpoints.cs`(FormatVersion 10), `Data/celebration/060-celebrations.json`(`motion.besideStep`)
+- 기준: `.claude/rules/20-match-engine.md`, `.claude/rules/10-csharp.md`, plan.md "개정 — 합류 배치 단순화"
+- 리뷰어: determinism-reviewer. 코드는 수정하지 않았다.
+
+### 결론
+
+**H(비결정) 발견 없음.** 금지 API(Unity·`System.Random`·시간·`Parallel`/`Task`·`Dictionary` 순회)는 새 코드에 없다. `_phase`는 Write/Read/AddTo 세 곳에 같은 순서로 들어가고, FormatVersion 10 검사(`MatchSim.cs:414`)가 옛 스냅샷을 막는다. 같은 틱 안에서 다른 슬롯의 `_phase`를 읽는 순서 의존은 있지만 순서 자체가 고정(슬롯 오름차순 + 결정 LOD 스케줄)이라 두 실행은 같다. 틱 경로 새 할당 없음. 아래는 정합성(L)과 보완 항목이다.
+
+### 요청 항목별 답
+
+1. **같은 틱 판정 순서 의존**: 결정론적이다. `_phase`를 바꾸는 곳은 `TryDecide`(`CelebrationRuntime.cs:298-309`), `BeginGoal`(118), `Read`(602)뿐이다. `TryDecide`의 호출 경로는 `UtilityDecisionStage.cs:186` 슬롯 0→21 루프 → `StandInOnBall.cs:139/242` 하나뿐이다(평가기·프레젠테이션에서 미리보기 호출 없음). 그래서 한 틱 안에서 슬롯 o의 `_phase`는 "o < s이고 이번 틱 판단 대상(`_due`)이면 이번 틱 값, 아니면 마지막으로 판단한 틱의 값"으로 언제나 같은 규칙으로 정해진다. 위치·속도는 판단 단계 중에 바뀌지 않는 지난 틱 상태(`SlotState`)를 읽는다. 순서 비대칭은 L1에 적었다.
+2. **스냅샷·해시**: 빠진 것 없음. `_phase`(22바이트)가 `_viaDone`과 짝으로 직렬화·해시된다(595/602/609). `BesideStep`은 `Pos()` 필수 로드 + `ComputeHash`에 들어간다(Catalog 304·479). 새 함수들은 상태를 갖지 않는다(지역 변수만). `Add(bool)`과 `Add(byte)`는 같은 바이트(0/1)를 넣으므로 골 없는 경기의 StateHash는 그대로고, 세리머니가 있는 경기만 바뀐다(Beside=2, 의미 변경). 버전 상향이 맞다 — 바이트 길이는 같아서 버전을 안 올렸으면 v9 스냅샷이 오류 없이 다른 의미로 읽혔을 것이다.
+3. **틱당 할당**: 없음. `Vec2`·`Decision`은 값 타입, `ref readonly` 접근, LINQ·람다·boxing·문자열 없음. `Kinematics.Profile(s)`도 기존 경로와 같다.
+4. **부동소수 합산 순서**: `TooClose`의 `push` 합(416-426)은 고정 배열 슬롯 오름차순 단일 스레드 합이라 순서가 고정이다. `FreeSide`의 회전 반복(474-489)도 반복 횟수·순서가 고정이다. `float`만 쓰고 `double` 섞임 없음(`DMath.Sqrt`·`DMath.Abs`는 기존 래퍼).
+5. **금지 API**: 런타임 코드에는 없음. `CelebrationDumpTests.cs`의 `Environment.GetEnvironmentVariable`은 `[Explicit("진단")]` 테스트 안이라 규칙 대상이 아니다.
+
+### 발견
+
+#### L1 — `FreeSide`는 앞 슬롯은 이번 틱, 뒤 슬롯은 지난 판단 값을 본다 (결정론 유지)
+- `CelebrationRuntime.cs:480`(`FreeSide`, 모든 슬롯의 `_phase` 조회), `505`(`CrowdedBeside`, `o < s`만)
+- 이유: 같은 득점자의 합류자 A(슬롯 3)·B(슬롯 7)가 같은 틱에 득점자 곁에 닿으면, A가 Beside로 바뀐 것을 B의 `FreeSide`는 바로 보지만 반대 경우(A가 B를 피할 때)는 한 결정 주기 늦게 본다. 결정 LOD로 o가 이번 틱 판단 대상이 아니면 더 오래된 값이다. 재현: 홈/원정만 바꾼 같은 상황에서 합류 자리가 1틱(0.1 s) 늦게 비켜진다. 같은 입력 두 실행은 같다. 기존 L2(`_viaDone`)와 같은 종류다.
+- `CrowdedBeside`는 "슬롯 큰 쪽이 비킨다"로 의도적으로 `o < s`만 보므로 이번 틱 값과 섞이지 않고 일관된다(좋음). 다만 o가 이번 틱에 Approach/Alongside→Beside로 막 바뀌었으면 s가 같은 틱에 바로 비키고, o가 이번 틱 판단 대상이 아니면 다음 판단까지 기다린다 — 역시 결정론적.
+- 고칠 방향: 지금 그대로 두어도 된다. 대칭이 필요하면 판단 루프 전에 `_phase` 사본(지난 틱 값)을 한 번 찍어 `FreeSide`·`CrowdedBeside`가 사본만 읽게 한다(사본은 틱 시작에 다시 만들 수 있어 스냅샷 불필요).
+
+#### L2 — `Read`가 `_phase` 값 범위를 검사하지 않는다
+- `CelebrationRuntime.cs:602`
+- 이유: 손상된 스냅샷에서 3 이상이 들어오면 `switch`(298)에 해당 case가 없어 영원히 전이하지 않고, ①의 목표 계산으로 떨어진다. 예외 없이 다른 궤적이 나온다. 정상 경로에서는 생기지 않는다.
+- 고칠 방향: `> Beside`이면 `FormatException`(기존 L9 `_prevCount` 검사와 같은 방식).
+
+#### L3 — 코드에 박힌 수치 2개
+- `CelebrationRuntime.cs:474` — `FreeSide` 최대 회전 횟수 `6`. 합류자 수 상한과 묶인 값인데 데이터 밖이다. 합류자가 7명 이상 한 득점자에 붙으면 빈자리를 못 찾고 마지막 방향을 그대로 쓴다(결정론은 유지).
+- `CelebrationRuntime.cs:291` — 합류 원 반지름 `0.5f * (RingMin + RingMax)`가 `CelebrationPlanner.cs:426`과 같은 식을 따로 계산한다. 한쪽만 고치면 계획 자리와 런타임 자리가 어긋난다.
+- epsilon(`1e-3f`·`1e-4f`)과 기존 `0.5f`(432·438, 무리 중심 거리 임계)는 수치 안정용이라 그대로 둬도 된다.
+- 고칠 방향: 반지름은 Catalog에 계산 속성(예: `JoinRing`) 하나로 두고 양쪽이 쓴다. 회전 상한은 `teammates` 합류자 최대 수에서 파생하거나 JSON으로 옮긴다.
+
+#### L4 — T10b 상태 전이를 덮는 결정론 테스트가 명시되지 않았다
+- `Tests/EditMode/MatchEngine/Celebration/CelebrationDeterminismTests.cs`(변경 없음)
+- 이유: 기존 `ResumeFromMidCelebrationSnapshot_SameLogAndState`가 세리머니 중 스냅샷 복원을 보지만, 그 스냅샷 시점에 `_phase`가 Alongside/Beside인 합류자가 있는지는 보장되지 않는다. `_phase` Write/Read 왕복 누락이 생기면 이 테스트로 잡힌다는 보장이 없다.
+- 고칠 방향: 복원 시점을 "어떤 합류자가 Beside인 틱"으로 고르거나(테스트에서 `Plan`·상태를 보고 선택), 여러 시점(cut 이후 0.5 s 간격)에서 복원해 StateHash·로그 해시를 대조한다.
+
+### 참고 (결정론 외, 의심)
+- `CelebrationRuntime.cs:308`: Beside → Alongside는 득점자 속도가 `JogSpeed`를 넘을 때만이다. 득점자가 `JoinPartnerStill`~`JogSpeed` 사이로 걸어서 멀어지면 Beside 합류자는 계속 서 있고 Approach로 돌아가지 않는다(옛 `_joined`도 같은 고정 동작). 의도 확인이 필요하다.
+- `CelebrationRuntime.cs:314-315` ↔ `524-541`: `CrowdedBeside`로 반걸음 걷는 합류자는 속도가 `JoinPartnerStill`을 넘을 수 있어, 그동안 득점자의 `StandingJoinerBeside`·`StandingJoinerAheadCap` 대상에서 빠진다. 득점자가 그 틱에 다시 걸어갈 수 있다. 판정 결과는 결정론적이지만 플랜 의도(득점자 정지)와 어긋나는지 확인할 것.
+- 이벤트 로그: `_phase` 전이는 이벤트로 남지 않는다. 스냅샷에 있고 결과 이동은 리플레이 프레임에 남으므로 재현에는 문제없다. 디버깅 편의만의 문제다.
+
+### T10b 재리뷰 조치 (2026-12-04)
+- L1 유지: `FreeSide`가 앞 슬롯의 이번 틱 상태와 뒤 슬롯의 지난 판단 상태를 섞어 읽는다 — 같은 입력이면 같은 결과(기존 L2와 같은 종류). 슬롯 배치 대칭은 요구 사항이 아니다.
+- L2 고침: `Read`에서 `_phase` > Beside이면 `FormatException`.
+- L3 고침: 합류 원 반지름은 `CelebrationCatalog.JoinRing` 한 곳(계획기·실행 공용). `FreeSide` 회전 횟수 상한은 `motion.ringAngles` 길이.
+- L4 보류: 세리머니 중 여러 시점 복원 해시 대조 테스트는 T24 전에 필요한지 판단 — 지금은 `CelebrationDeterminismTests`(재시뮬 같은 골 같은 계획)와 Replay·Flow 회귀 29/29로 확인.
+- 확인 후 재실행: Celebration·Kinematics·세리머니 모션 필터 185/185.

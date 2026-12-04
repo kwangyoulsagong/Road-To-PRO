@@ -169,6 +169,8 @@ namespace RoadToPro.MatchEngine.Match.Celebration
         public float ApplaudStopExtra { get; private set; }
         /// <summary>FR-41: 포옹 무리(득점자·합류자) 최소 중심 간격 (m) — 005 몸 분리(0.84 m) 대신.</summary>
         public float EmbraceContact { get; private set; }
+        /// <summary>T10b ③: 곁에 선 합류자끼리 무리 간격보다 좁으면 득점자 둘레로 비키는 반걸음 (m).</summary>
+        public float BesideStep { get; private set; }
 
         // 이동 — FR-11·40
         public float RunCap { get; private set; }
@@ -210,6 +212,8 @@ namespace RoadToPro.MatchEngine.Match.Celebration
         public float Reach { get; private set; }
         public float RingMin { get; private set; }
         public float RingMax { get; private set; }
+        /// <summary>합류 원 반지름 — 계획 자리(계획기)와 실행 중 자리(T10b)가 같은 값을 쓴다 (결정론 리뷰 T10b L3).</summary>
+        public float JoinRing => 0.5f * (RingMin + RingMax);
         public float HandContact { get; private set; }
         public float ApproachWalkMin { get; private set; }
         public float ApproachWalkMax { get; private set; }
@@ -301,7 +305,7 @@ namespace RoadToPro.MatchEngine.Match.Celebration
             InGoalDepth = NonNeg(mo, "inGoalDepth"); GoalExit = Pos(mo, "goalExit"); PostMargin = NonNeg(mo, "postMargin");
             JoinGap = NonNeg(mo, "joinGap"); ConsoleDistance = Pos(mo, "consoleDistance"); HelperDistance = Pos(mo, "helperDistance");
             KeeperJogDistance = NonNeg(mo, "keeperJogDistance"); ApplaudStopExtra = NonNeg(mo, "applaudStopExtra");
-            EmbraceContact = Pos(mo, "embraceContact");
+            EmbraceContact = Pos(mo, "embraceContact"); BesideStep = Pos(mo, "besideStep");
 
             var dests = Arr(Req(o, "destinations"), "destinations");
             var seen = new bool[DestinationCount];
@@ -474,7 +478,7 @@ namespace RoadToPro.MatchEngine.Match.Celebration
             h.Add(DefaultLeadership); h.Add(StopMargin); h.Add(JoinStandExtra); h.Add(JoinPartnerStill); h.Add(FollowGap); h.Add(BrakeShare); h.Add(InterceptMinSpeed); h.Add(InterceptMaxLead); h.Add(MinTimeLeft);
             h.Add(ViaRadius); h.Add(ArriveRadius); h.Add(AwayStep); h.Add(KeepOutBuffer); h.Add(KeepOutRingExtra); h.Add(AssisterMeet);
             h.Add(InGoalDepth); h.Add(GoalExit); h.Add(PostMargin); h.Add(JoinGap); h.Add(ConsoleDistance); h.Add(HelperDistance);
-            h.Add(KeeperJogDistance); h.Add(ApplaudStopExtra); h.Add(EmbraceContact);
+            h.Add(KeeperJogDistance); h.Add(ApplaudStopExtra); h.Add(EmbraceContact); h.Add(BesideStep);
             h.Add(RunCap); h.Add(RunSpeed); h.Add(JogSpeed); h.Add(WalkSpeed); h.Add(FinishEntry);
             for (int k = 0; k < DestinationCount; k++) h.Add(DestinationInset[k]);
             h.Add(SpotMaxMove);

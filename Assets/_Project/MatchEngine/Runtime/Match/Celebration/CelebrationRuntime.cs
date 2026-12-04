@@ -21,8 +21,9 @@ namespace RoadToPro.MatchEngine.Match.Celebration
         readonly CelebrationWorld _world = new CelebrationWorld();
         readonly SeedRng _rng = new SeedRng(1UL);
         readonly bool[] _viaDone = new bool[Squad.Slots];
-        /// <summary>합류자가 득점자 곁에 닿았다 — 단계 끝까지 서 있는다 (경계에서 섰다 움직였다 반복 방지).</summary>
-        readonly bool[] _joined = new bool[Squad.Slots];
+        /// <summary>T10b 합류자 상태 (플랜 "개정 — 합류 배치 단순화"): ① 다가가기 ② 나란히 ③ 곁에 섬. 슬롯 오름차순으로 판정한다.</summary>
+        readonly byte[] _phase = new byte[Squad.Slots];
+        const byte Approach = 0, Alongside = 1, Beside = 2;
 
         public readonly CelebrationCatalog Catalog;
         public readonly AssistTracker Memory = new AssistTracker();
@@ -114,7 +115,7 @@ namespace RoadToPro.MatchEngine.Match.Celebration
 
             _rng.Reseed(RngStreams.DeriveSeed(ctx.Setup.Seed, RngStreamId.Celebration, (ulong)goalIndex));
             _planner.Plan(w, facts, persona, personal, previous, goalIndex, _rng, Plan);
-            for (int s = 0; s < Squad.Slots; s++) { _viaDone[s] = false; _joined[s] = false; }
+            for (int s = 0; s < Squad.Slots; s++) { _viaDone[s] = false; _phase[s] = Approach; }
             if (scorerId >= 0) Memory.RememberAction(scorerId, Plan.Action);
             else Memory.NoActionThisGoal();
             Emit(personal);
@@ -284,42 +285,61 @@ namespace RoadToPro.MatchEngine.Match.Celebration
             if (a.Role == CelebrationRole.Joiner && a.Partner >= 0 && ctx.IsSlotActive(a.Partner) && t >= p.CutTime
                 && (!p.Slots[a.Partner].HasVia || _viaDone[a.Partner] || Catalog.Actions[p.Action].IsSlide))
             {
-                // 득점자가 골망을 벗어난 뒤에는 득점자가 갈 곳(속도 × 도달 시간, ≤ 1.5 s)을 예측해 같은 각도 자리로 맞으러 간다 —
-                // 득점자가 계획보다 늦거나 비켜 서도 모이고, 멀리 달려가는 득점자를 뒤쫓기만 하지 않는다 (FR-04·41·44)
+                // T10b: 득점자가 골망을 벗어난 뒤 합류자는 상태 3개로 움직인다 — 자리 오프셋은 계획 각도가 아니라 지금 내가 있는 쪽
                 ref readonly var ps = ref ctx.SlotState(a.Partner);
-                // 득점자 곁에 닿았으면 그 자리에 선다 — 계속 자리를 다시 잡으면 몸 분리로 무리 전체가 밀려 간다
                 float stand = Catalog.RingMax + Catalog.JoinStandExtra;
-                bool beside = Vec2.DistanceSq(me, ps.Position) <= stand * stand;
+                float ring = Catalog.JoinRing; // 합류 원 반지름 (계획기와 같은 값)
+                float dist = Vec2.Distance(me, ps.Position);
                 float partnerSpeed = ps.Velocity.Length();
-                // 득점자가 아직 달리면 서지 않고 나란히 따라간다 — 서 있는 합류자를 득점자가 무리 간격으로 밀고 가면 3D에서 발이 미끄러진다 (AC-08)
-                if (_joined[s] || (beside && partnerSpeed <= Catalog.JoinPartnerStill))
+                var side = SideOf(s, me, ps.Position, ps.Velocity, partnerSpeed, dist);
+                bool running = partnerSpeed > Catalog.JogSpeed;
+                bool still = partnerSpeed <= Catalog.JoinPartnerStill;
+                // 상태 전이
+                switch (_phase[s])
                 {
-                    _joined[s] = true;
-                    d = new Decision { Kind = DecisionKind.Stand, TargetSlot = -1 };
+                    case Approach:
+                        if (dist <= stand) _phase[s] = still ? Beside : Alongside;
+                        else if (running && dist <= Catalog.FollowGap + Catalog.JoinStandExtra) _phase[s] = Alongside;
+                        break;
+                    case Alongside:
+                        if (still && dist <= stand) _phase[s] = Beside;
+                        break;
+                    case Beside:
+                        if (running) _phase[s] = Alongside;
+                        break;
+                }
+                if (_phase[s] == Beside)
+                {
+                    // ③ 선다. 곁에 선 다른 합류자와 무리 간격보다 좁으면 득점자 둘레로 반걸음 비킨다
+                    if (CrowdedBeside(s, a.Partner, me, ps.Position, out var step))
+                        d = new Decision { Kind = DecisionKind.MoveTo, Point = step, TargetSlot = -1, MaxSpeed = Catalog.WalkSpeed };
+                    else
+                        d = new Decision { Kind = DecisionKind.Stand, TargetSlot = -1 };
                     return true;
                 }
-                if (beside)
+                if (_phase[s] == Alongside)
                 {
-                    var along = ps.Position + FollowOffset(a.Target - p.Slots[a.Partner].Target, partnerSpeed);
-                    float follow = partnerSpeed + Catalog.JoinStandExtra;
-                    d = new Decision { Kind = DecisionKind.MoveTo, Point = along + ps.Velocity * (1f / SimClock.DecisionHz), TargetSlot = -1, MaxSpeed = follow };
+                    // ② 득점자 옆(달리면 followGap, 느리면 합류 원)에서 득점자 속도로 같이 간다
+                    float gapAlong = running ? Catalog.FollowGap : ring;
+                    var along = ps.Position + side * gapAlong + ps.Velocity * (1f / SimClock.DecisionHz);
+                    d = new Decision { Kind = DecisionKind.MoveTo, Point = along, TargetSlot = -1, MaxSpeed = partnerSpeed + Catalog.JoinStandExtra };
                     return true;
                 }
-                // T10b: 멈춘 득점자 바로 곁(설 거리의 2배 안)이면 둘레를 돌아 제 각도 자리를 찾지 않고 지금 방향 그대로 다가간다 —
-                // 반지름 1 m 원을 달려 돌면 3D 몸이 안쪽으로 기울어 득점자 몸에 들어간다
-                if (partnerSpeed <= Catalog.JoinPartnerStill && Vec2.DistanceSq(me, ps.Position) <= 4f * stand * stand)
-                    target = ps.Position + (me - ps.Position).Normalized() * Catalog.RingMax;
-                else
+                // ① 득점자가 멈출 곳(달리는 중이면 남은 경로 위 예측 지점)의 내 쪽 옆으로 다가간다 — 경로 위가 아니라 옆이라 마주 달려와도 부딪히지 않고,
+                // 득점자가 조깅보다 빠르면 옆 간격을 followGap으로 둬 지나가는 팔이 몸에 닿지 않는다
+                var finish = p.Slots[a.Partner].Target;
+                var ahead = ps.Position;
+                if (partnerSpeed > Catalog.InterceptMinSpeed)
                 {
-                    float lead = ps.Velocity.LengthSq() > Catalog.InterceptMinSpeed * Catalog.InterceptMinSpeed ? Vec2.Distance(me, ps.Position) / Catalog.RunSpeed : 0f; // 거의 멈췄으면 예측하지 않는다
+                    float lead = dist / Catalog.RunSpeed;
                     if (lead > Catalog.InterceptMaxLead) lead = Catalog.InterceptMaxLead;
-                    var ahead = ps.Position + ps.Velocity * lead;
+                    ahead = ps.Position + ps.Velocity * lead;
                     // 득점자의 남은 길을 넘어 예측하지 않는다
-                    var toFinish = p.Slots[a.Partner].Target - ps.Position;
-                    var proj = ahead - ps.Position;
-                    if (proj.LengthSq() > toFinish.LengthSq()) ahead = p.Slots[a.Partner].Target;
-                    target = ahead + FollowOffset(a.Target - p.Slots[a.Partner].Target, partnerSpeed);
+                    var toFinish = finish - ps.Position;
+                    if ((ahead - ps.Position).LengthSq() > toFinish.LengthSq()) ahead = finish;
                 }
+                if (running) target = ahead + side * Catalog.FollowGap; // 달리는 득점자 옆은 달리기 간격 (② 와 같은 간격)
+                else target = ahead + FreeSide(s, a.Partner, ahead, side, ring) * ring; // 곁에 선 동료 자리는 피해 둘레의 가까운 빈 쪽으로
             }
             if (a.Role == CelebrationRole.Joiner)
             {
@@ -363,6 +383,12 @@ namespace RoadToPro.MatchEngine.Match.Celebration
                 if (need > speed) speed = need < Catalog.RunSpeed ? need : Catalog.RunSpeed;
                 // FR-02: 클로즈업 컷 전에는 조깅 상한 (컷 전 이동 ≤ 4 m)
                 if (t < p.CutTime && speed > Catalog.JogSpeed) speed = Catalog.JogSpeed;
+                // T10b R3: 골망을 벗어난 뒤 앞쪽 경로 옆에 서 있는 자기 합류자가 있으면 그 곁에서 멈추게 감속한다 — 달려와 한 번에 멈추면 팔이 합류자 몸에 들어간다
+                if (t >= p.CutTime && (!a.HasVia || _viaDone[s]))
+                {
+                    float cap = StandingJoinerAheadCap(s, me);
+                    if (speed > cap) speed = cap;
+                }
             }
             if (Vec2.DistanceSq(me, target) <= Catalog.ArriveRadius * Catalog.ArriveRadius && (!a.HasVia || _viaDone[s]))
             {
@@ -375,8 +401,9 @@ namespace RoadToPro.MatchEngine.Match.Celebration
 
 
         /// <summary>
-        /// FR-53: 득점자·합류자 중 하나라도 3 m + 여유 안이면 득점자 무리가 모일 마무리 지점에서 바깥쪽으로 비켜 간다.
-        /// 움직이는 선수 하나하나를 피하면 다른 선수 쪽으로 밀리므로 무리의 중심(마무리 지점) 기준으로 피한다.
+        /// FR-53: 득점자·합류자 중 하나라도 3 m + 여유 안이면 비켜 간다. 방향 = 안에 든 득점자·합류자 모두에게서 멀어지는 방향의 합
+        /// (가까울수록 크게, 슬롯 오름차순 합산)에서 무리 중심(마무리 지점) 쪽 성분을 뺀 것 — 한 선수만 피하면 반대쪽에서 오는 다른 선수 쪽으로 비킨다 (T10b).
+        /// 합이 0에 가까우면 무리 중심에서 바깥으로.
         /// </summary>
         bool TooClose(int s, Vec2 me, out Vec2 away)
         {
@@ -384,45 +411,114 @@ namespace RoadToPro.MatchEngine.Match.Celebration
             var p = Plan;
             float r = Catalog.KeepOut + Catalog.KeepOutBuffer;
             int s0 = p.ScoringTeam * Squad.SlotsPerTeam;
-            int near = -1;
-            for (int o = s0; o < s0 + Squad.SlotsPerTeam && near < 0; o++)
+            var push = new Vec2(0f, 0f);
+            bool any = false;
+            for (int o = s0; o < s0 + Squad.SlotsPerTeam; o++)
             {
                 var role = p.Slots[o].Role;
                 if (role != CelebrationRole.Scorer && role != CelebrationRole.Joiner) continue;
                 if (!_ctx.IsSlotActive(o)) continue;
-                if (Vec2.DistanceSq(me, _ctx.SlotState(o).Position) < r * r) near = o;
+                var dv = me - _ctx.SlotState(o).Position;
+                float d = dv.Length();
+                if (d >= r) continue;
+                any = true;
+                if (d > 1e-3f) push = push + dv * ((r - d) / (r * d));
             }
-            if (near < 0) return false;
+            if (!any) return false;
             var center = p.Slots[p.ScorerSlot].Target;
-            var dv = me - center;
-            float l = dv.Length();
-            var fromNear = (me - _ctx.SlotState(near).Position).Normalized();
-            var dir = l > 0.5f ? dv / l : fromNear;
-            // 무리 중심에서 멀어지는 쪽이 가까운 선수(마무리 지점으로 달려오는 득점자 등) 쪽이면 그 선수에게서 멀어진다 —
-            // 단 무리 중심 쪽 성분은 빼서 옆으로 비킨다
-            if (Vec2.Dot(dir, fromNear) < 0f && fromNear.LengthSq() > 0.5f)
+            var fromCenter = me - center;
+            float l = fromCenter.Length();
+            var dir = push;
+            if (l > 0.5f)
             {
-                dir = fromNear;
-                if (l > 0.5f)
-                {
-                    var toCenter = -dv / l;
-                    float c = Vec2.Dot(dir, toCenter);
-                    if (c > 0f) dir = (dir - toCenter * c).Normalized();
-                }
+                var toCenter = -fromCenter / l;
+                float c = Vec2.Dot(dir, toCenter);
+                if (c > 0f) dir = dir - toCenter * c;
             }
-            if (dir.LengthSq() < 0.5f) dir = new Vec2(s % 2 == 0 ? 1f : -1f, 0f);
+            if (dir.LengthSq() < 1e-4f) dir = l > 0.5f ? fromCenter / l : new Vec2(s % 2 == 0 ? 1f : -1f, 0f);
+            else dir = dir.Normalized();
             away = me + dir * (r + Catalog.AwayStep);
             return true;
         }
 
 
-        /// <summary>T10b R1: 득점자가 조깅보다 빠르게 달리는 동안에는 합류 자리 오프셋을 달리기 간격 이상으로 벌린다 (감속 중에는 붙어 들어간다).</summary>
-        Vec2 FollowOffset(Vec2 offset, float partnerSpeed)
+        /// <summary>
+        /// T10b ①②의 "지금 내가 있는 쪽": 득점자가 움직이면(> joinPartnerStill) 진행 방향의 왼쪽·오른쪽 중 내가 있는 쪽(경로 옆),
+        /// 서 있으면 득점자에서 나를 향한 방향. 경로 위(정확히 앞뒤)면 슬롯 짝·홀로 정한다.
+        /// </summary>
+        Vec2 SideOf(int s, Vec2 me, Vec2 partner, Vec2 partnerVel, float partnerSpeed, float dist)
         {
-            if (partnerSpeed <= Catalog.JogSpeed) return offset;
-            float l = offset.Length();
-            if (l >= Catalog.FollowGap) return offset;
-            return l > 1e-3f ? offset * (Catalog.FollowGap / l) : new Vec2(Catalog.FollowGap, 0f);
+            if (partnerSpeed > Catalog.JoinPartnerStill)
+            {
+                var f = partnerVel / partnerSpeed;
+                var left = new Vec2(-f.Y, f.X);
+                float l = Vec2.Dot(me - partner, left);
+                return l > 1e-3f ? left : l < -1e-3f ? -left : (s % 2 == 0 ? left : -left);
+            }
+            return dist > 1e-3f ? (me - partner) / dist : new Vec2(s % 2 == 0 ? 1f : -1f, 0f);
+        }
+
+        /// <summary>
+        /// T10b ①: 득점자 둘레 반지름 radius 위 방향 dir 자리에 곁에 선(③) 같은 득점자의 합류자가 무리 간격 안이면,
+        /// 그 동료와 반대쪽으로 무리 간격만큼 돌린다 (슬롯 오름차순, 최대 둘레 자리 수(ringAngles)번). 같은 각이면 슬롯 짝·홀.
+        /// </summary>
+        Vec2 FreeSide(int s, int partner, Vec2 center, Vec2 dir, float radius)
+        {
+            var p = Plan;
+            float gap = Catalog.EmbraceContact;
+            // 반지름 radius 원에서 현 길이 = 무리 간격인 회전 (cos = 1 − gap²/(2r²)), 반원을 넘지 않게
+            float cosStep = 1f - gap * gap / (2f * radius * radius);
+            if (cosStep < -1f) cosStep = -1f;
+            float sinStep = DMath.Sqrt(1f - cosStep * cosStep);
+            int s0 = p.ScoringTeam * Squad.SlotsPerTeam;
+            int tries = Catalog.RingAngles.Length; // 둘레 자리 수만큼만 돌린다 (데이터 motion.ringAngles)
+            for (int k = 0; k < tries; k++)
+            {
+                var spot = center + dir * radius;
+                int hit = -1;
+                for (int o = s0; o < s0 + Squad.SlotsPerTeam && hit < 0; o++)
+                {
+                    if (o == s || _phase[o] != Beside || p.Slots[o].Role != CelebrationRole.Joiner || p.Slots[o].Partner != partner || !_ctx.IsSlotActive(o)) continue;
+                    if (Vec2.DistanceSq(spot, _ctx.SlotState(o).Position) < gap * gap) hit = o;
+                }
+                if (hit < 0) return dir;
+                var tangent = new Vec2(-dir.Y, dir.X);
+                float sideOf = Vec2.Dot(_ctx.SlotState(hit).Position - center, tangent);
+                float sign = sideOf > 1e-4f ? -1f : sideOf < -1e-4f ? 1f : (s % 2 == 0 ? 1f : -1f);
+                float c = cosStep, sn = sinStep * sign;
+                dir = new Vec2(dir.X * c - dir.Y * sn, dir.X * sn + dir.Y * c);
+            }
+            return dir;
+        }
+
+        /// <summary>
+        /// T10b ③: 같은 득점자 곁에 선 다른 합류자가 무리 간격보다 가까우면, 쌍 중 슬롯 번호가 큰 쪽이 득점자 둘레로 상대와 반대쪽으로 반걸음 비킨다.
+        /// 같은 각이면 슬롯 짝·홀로 방향을 정한다.
+        /// </summary>
+        bool CrowdedBeside(int s, int partner, Vec2 me, Vec2 center, out Vec2 step)
+        {
+            step = default;
+            var p = Plan;
+            float gap = Catalog.EmbraceContact;
+            int s0 = p.ScoringTeam * Squad.SlotsPerTeam;
+            for (int o = s0; o < s; o++)
+            {
+                if (_phase[o] != Beside || p.Slots[o].Role != CelebrationRole.Joiner || p.Slots[o].Partner != partner || !_ctx.IsSlotActive(o)) continue;
+                var other = _ctx.SlotState(o).Position;
+                if (Vec2.DistanceSq(me, other) >= gap * gap) continue;
+                var r = me - center;
+                float rl = r.Length();
+                if (rl < 1e-3f) return false;
+                var radial = r / rl;
+                var tangent = new Vec2(-radial.Y, radial.X);
+                float sideOf = Vec2.Dot(other - center, tangent);
+                float sign = sideOf > 1e-4f ? -1f : sideOf < -1e-4f ? 1f : (s % 2 == 0 ? 1f : -1f);
+                var moved = me + tangent * (sign * Catalog.BesideStep) - center;
+                float ml = moved.Length();
+                step = center + (ml > 1e-3f ? moved / ml : radial) * rl;
+                return true;
+            }
+            return false;
         }
 
         /// <summary>T10b R3: 득점자 s 곁(합류 원 최대 + 여유 안)에 서 있는(≤ joinPartnerStill) 자기 합류자가 있다.</summary>
@@ -439,6 +535,40 @@ namespace RoadToPro.MatchEngine.Match.Celebration
                 if (Vec2.DistanceSq(me, st.Position) <= r * r && st.Velocity.LengthSq() <= v * v) return true;
             }
             return false;
+        }
+
+        /// <summary>
+        /// T10b R3: 득점자 s의 진행 방향 앞, 경로에서 옆으로 설 거리 안에 서 있는(≤ joinPartnerStill) 자기 합류자가 있으면
+        /// 그 곁(설 거리)까지 남은 거리로 멈출 수 있는 속도 상한 (선수 감속 × brakeShare, 판단 0.1 s 지연 반영). 없으면 +∞.
+        /// </summary>
+        float StandingJoinerAheadCap(int s, Vec2 me)
+        {
+            var p = Plan;
+            ref readonly var st = ref _ctx.SlotState(s);
+            float v = st.Velocity.Length();
+            if (v <= Catalog.JoinPartnerStill) return float.MaxValue;
+            var f = st.Velocity / v;
+            float stand = Catalog.RingMax + Catalog.JoinStandExtra;
+            float still = Catalog.JoinPartnerStill;
+            float brake = Catalog.BrakeShare * _ctx.Kinematics.Profile(s).MaxDecel;
+            float lag = v / SimClock.DecisionHz;
+            float best = float.MaxValue;
+            int s0 = p.ScoringTeam * Squad.SlotsPerTeam;
+            for (int o = s0; o < s0 + Squad.SlotsPerTeam; o++)
+            {
+                if (o == s || p.Slots[o].Role != CelebrationRole.Joiner || p.Slots[o].Partner != s || !_ctx.IsSlotActive(o)) continue;
+                ref readonly var jo = ref _ctx.SlotState(o);
+                if (jo.Velocity.LengthSq() > still * still) continue;
+                var to = jo.Position - me;
+                float along = Vec2.Dot(to, f);
+                if (along <= 0f) continue;
+                float lateral = DMath.Abs(Vec2.Dot(to, new Vec2(-f.Y, f.X)));
+                if (lateral > stand) continue;
+                float gap = to.Length() - stand - lag;
+                float cap = DMath.Sqrt(2f * brake * (gap > 0f ? gap : 0f)) + still;
+                if (cap < best) best = cap;
+            }
+            return best;
         }
 
         /// <summary>득점자·합류자 중 가장 가까운 선수까지 거리.</summary>
@@ -463,21 +593,26 @@ namespace RoadToPro.MatchEngine.Match.Celebration
         {
             Memory.Write(w);
             Plan.Write(w);
-            for (int s = 0; s < Squad.Slots; s++) { w.Write(_viaDone[s]); w.Write(_joined[s]); }
+            for (int s = 0; s < Squad.Slots; s++) { w.Write(_viaDone[s]); w.Write(_phase[s]); }
         }
 
         internal void Read(StateReader r)
         {
             Memory.Read(r);
             Plan.Read(r);
-            for (int s = 0; s < Squad.Slots; s++) { _viaDone[s] = r.ReadBool(); _joined[s] = r.ReadBool(); }
+            for (int s = 0; s < Squad.Slots; s++)
+            {
+                _viaDone[s] = r.ReadBool();
+                _phase[s] = r.ReadByte();
+                if (_phase[s] > Beside) throw new System.FormatException($"세리머니 합류 상태 {_phase[s]} (슬롯 {s})"); // 결정론 리뷰 T10b L2
+            }
         }
 
         internal void AddTo(ref StableHasher h)
         {
             Memory.AddTo(ref h);
             Plan.AddTo(ref h);
-            for (int s = 0; s < Squad.Slots; s++) { h.Add(_viaDone[s]); h.Add(_joined[s]); }
+            for (int s = 0; s < Squad.Slots; s++) { h.Add(_viaDone[s]); h.Add(_phase[s]); }
         }
     }
 }

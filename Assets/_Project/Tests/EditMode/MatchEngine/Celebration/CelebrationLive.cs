@@ -88,6 +88,8 @@ namespace RoadToPro.Tests.EditMode.MatchEngine.Celebration
                     for (int i = 0; i < log.Count && list.Count < MaxGoals; i++)
                     {
                         if (log[i].Kind != SimEventKind.Goal) continue;
+                        // VAR로 취소된 골은 세리머니가 끊긴다 (FR-96) — 세리머니 판정 표본에서 뺀다 (끊기 자체는 CelebrationLiveTests가 따로 본다)
+                        if (Overturned(log, i, (long)(stage * SimClock.TicksPerSecond))) continue;
                         var g = new Goal { Seed = seed, Sim = sim, Event = log[i], Tick = log[i].Tick, Stage = stage };
                         g.Clip = sim.ExtractClip(g.Tick, g.Tick + (long)(stage * SimClock.TicksPerSecond) + 2);
                         // 슬롯은 골 순간 기록 프레임의 선수 id로 맞춘다 (경기 끝 슬롯은 뒤 교체로 다를 수 있다)
@@ -103,6 +105,14 @@ namespace RoadToPro.Tests.EditMode.MatchEngine.Celebration
                 }
                 return _goals = list;
             }
+        }
+
+        static bool Overturned(SimEventLog log, int goal, long stageTicks)
+        {
+            long t0 = log[goal].Tick;
+            for (int j = goal + 1; j < log.Count && log[j].Tick <= t0 + stageTicks; j++)
+                if (log[j].Kind == SimEventKind.VarOverturn) return true;
+            return false;
         }
 
     }
