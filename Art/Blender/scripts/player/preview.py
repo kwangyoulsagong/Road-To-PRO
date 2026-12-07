@@ -115,6 +115,8 @@ def poses(rig, lod_obj, tags, ids, out_png, tmp):
         tiles.append(_render(os.path.join(tmp, f"_p{cid}.png")))
     _use_action(rig, None)
     rig.animation_data.use_nla = True
+    # 091 T05e: 마지막 줄이 6칸보다 적으면 빈 칸으로 채운다 (GK 클립 수가 6의 배수가 아니면 줄 폭이 달라 이어 붙이기 실패)
+    tiles += [np.zeros_like(tiles[0])] * (-len(tiles) % 6)
     rows = [np.concatenate(tiles[i:i + 6], axis=1) for i in range(0, len(tiles), 6)]
     T.write_png(out_png, np.concatenate(rows, axis=0)[:, :, :3])
 
