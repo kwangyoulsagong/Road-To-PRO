@@ -478,7 +478,7 @@ namespace RoadToPro.MatchEngine.Goalkeeper
             ref var plan = ref _plan[team];
             var rushing = plan.Flight == _flightSeq && plan.Rush;
             plan.RushOwned = false;
-            if (plan.OneOnOne == OneOnOneMode.Smother && hands)
+            if (EmitsSmother(plan.OneOnOne, hands, at.Z, _p.OneOnOneSmotherMaxHeight)) // 091: 높은 공(띄운 공) 손 받기는 스마더가 아니다 — 계획 해제·손 보유는 그대로
             {
                 var e = SimEvent.Make(SimEventKind.Smother, team, ctx.PlayerAtSlot(slot), plan.Carrier >= 0 ? ctx.PlayerAtSlot(plan.Carrier) : -1);
                 e.Substep = (sbyte)sub;
@@ -492,6 +492,10 @@ namespace RoadToPro.MatchEngine.Goalkeeper
             plan.Rush = false;
             if (hands) StartHold(ctx, team, abs); // 074 FR-14: 손으로 잡은 순간부터 (캐치 경로와 같은 서브스텝 기준 — 결정론 리뷰 L)
         }
+
+        /// <summary>091 FR-01: 1v1 덮치기 중 손으로 잡았고 공 높이(m) &lt; maxHeight일 때만 Smother 이벤트.</summary>
+        public static bool EmitsSmother(OneOnOneMode mode, bool hands, float ballHeight, float maxHeight) =>
+            mode == OneOnOneMode.Smother && hands && ballHeight < maxHeight;
 
         // ── 074 손 보유 시간 · 배급 ──
 

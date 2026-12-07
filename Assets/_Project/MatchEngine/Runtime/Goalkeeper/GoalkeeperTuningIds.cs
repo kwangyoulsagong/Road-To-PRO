@@ -138,6 +138,7 @@ namespace RoadToPro.MatchEngine.Goalkeeper
         public const string OneOnOneAdvance = "gk.oneOnOne.advance";
         public const string OneOnOneShootDist = "gk.oneOnOne.shootDist";
         public const string OneOnOneCommitTime = "gk.oneOnOne.commitTime";
+        public const string OneOnOneSmotherMaxHeight = "gk.oneOnOne.smotherMaxHeight";
         public const string OneOnOneSpreadDist = "gk.oneOnOne.spreadDist";
         public const string OneOnOneSpreadR0 = "gk.oneOnOne.spreadR0";
         public const string OneOnOneSpreadDive = "gk.oneOnOne.spreadDive";

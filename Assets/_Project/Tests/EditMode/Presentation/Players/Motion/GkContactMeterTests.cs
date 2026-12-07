@@ -154,7 +154,7 @@ namespace RoadToPro.Tests.EditMode.Presentation.Players.Motion
 
         /// <summary>
         /// 080 T13: 010 실경기(시드 7400~7403, 4-3-3 vs 4-4-2) GK 장면 — 073 스마더, GK 손 받기(크로스 클레임·느슨한 공), 074 굴리기·던지기.
-        /// 종류마다 최대 4장면(090 FR-03: 스마더는 개수 제한 없이 전부), 이벤트 앞뒤 1 s(30 틱) 클립. 경기 4개는 병렬로 한 번만.
+        /// 종류마다 최대 4장면(090 FR-03: 스마더, 091 FR-05: 공 ≥ 0.6 m 손 받기는 개수 제한 없이 전부), 이벤트 앞뒤 1 s(30 틱) 클립. 경기 4개는 병렬로 한 번만.
         /// </summary>
         static List<(string, MotionReport)> LiveKeeperScenes()
         {
@@ -181,7 +181,8 @@ namespace RoadToPro.Tests.EditMode.Presentation.Players.Motion
                         : e.Kind == SimEventKind.Distribution && e.A == (int)RoadToPro.MatchEngine.Goalkeeper.DistributionKind.Throw ? "throw" : null;
                     if (kind == null) continue;
                     count.TryGetValue(kind, out var n);
-                    if (n >= 4 && kind != "smother") continue;
+                    bool high = kind == "claim" && e.Z >= KeeperMotion.BandLowMax; // 091 FR-05
+                    if (n >= 4 && kind != "smother" && !high) continue;
                     count[kind] = n + 1;
                     var clip = sim.ExtractClip(System.Math.Max(0, e.Tick - 30), e.Tick + 30);
                     var data = ClipConverter.ToHighlight(clip, PitchSpec.Default);
@@ -195,7 +196,7 @@ namespace RoadToPro.Tests.EditMode.Presentation.Players.Motion
 
         /// <summary>
         /// 080 AC-04: 스마더·클레임·굴리기 손–공 ≤ 10 cm, 시각 차 ±33 ms. 던지기는 클립·시각 차만, 손–공 기록(FR-06, D31).
-        /// 090 AC-01: 공중 스마더(스마더와 짝인 손 받기, 공 ≥ 0.6 m)도 같은 기준 — 1건 이상.
+        /// 091 AC-03: 높은 GK 손 받기(공 ≥ 0.6 m, 스마더 짝 무관 — 090 "공중 스마더"였던 접촉 포함)도 같은 기준 — 1건 이상.
         /// </summary>
         [Test]
         public void SmotherClaimDistribution_HandBallWithin10cm()
@@ -209,13 +210,13 @@ namespace RoadToPro.Tests.EditMode.Presentation.Players.Motion
                     bool receive = c.Kind == SimEventKind.BallRecovered || c.Kind == SimEventKind.Interception || c.Kind == SimEventKind.PassReceived;
                     // 060 T24d: 땅볼 스마더 받기는 059 T20a부터 땅볼 잡기 클립도 후보라 클립 이름이 아니라 짝 이벤트(같은 순간 Smother · 공 낮음)로 고른다
                     var pair = receive ? SmotherPair(LiveScenes[r.Scene], c) : (paired: false, ballY: 0f, forward: 0f);
-                    bool aerial = kind == "smother" && pair.paired && pair.ballY >= KeeperMotion.BandLowMax; // 090 FR-01
-                    bool target = kind == "smother" ? c.Kind == SimEventKind.Smother || (pair.paired && !aerial) || aerial
+                    bool high = receive && pair.ballY >= KeeperMotion.BandLowMax; // 091 FR-05: 높은 손 받기
+                    bool target = high || (kind == "smother" ? c.Kind == SimEventKind.Smother || pair.paired
                         : kind == "claim" ? receive
-                        : c.Kind == SimEventKind.Pass;
-                    string tag = aerial ? "aerial-smother" : kind;
+                        : c.Kind == SimEventKind.Pass);
+                    string tag = high ? "high-receive" : kind;
                     TestContext.WriteLine($"{(target ? "" : "  (참고) ")}{tag} {r.Scene} {c.Kind} {c.Clip} 손–공 {c.Distance * 100:0.0} cm 시각 {c.TimeError * 1000:0} ms"
-                                          + (pair.paired ? $" 공 높이 {pair.ballY:0.00} 앞 {pair.forward:0.00} m" : ""));
+                                          + (receive ? $" 공 높이 {pair.ballY:0.00} 앞 {pair.forward:0.00} m{(pair.paired ? " (스마더 짝)" : "")}" : ""));
                     if (!target) continue;
                     seen.TryGetValue(tag, out var n);
                     seen[tag] = n + 1;
@@ -223,7 +224,7 @@ namespace RoadToPro.Tests.EditMode.Presentation.Players.Motion
                     if (c.TimeError > 0.0335f) fails.AppendLine($"{r.Scene} {c.Clip} 시각 차 {c.TimeError * 1000:0} ms");
                     if (kind != "throw" && c.Distance > 0.10f) fails.AppendLine($"{r.Scene} {c.Clip} 손–공 {c.Distance * 100:0.0} cm");
                 }
-            foreach (var k in new[] { "smother", "claim", "roll", "aerial-smother" })
+            foreach (var k in new[] { "smother", "claim", "roll", "high-receive" })
                 Assert.IsTrue(seen.ContainsKey(k), k + " 장면 없음");
             Assert.IsEmpty(fails.ToString());
         }

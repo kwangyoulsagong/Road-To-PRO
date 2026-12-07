@@ -147,6 +147,7 @@
     {"id": "gk.oneOnOne.advance", "default": 0.5, "min": 0, "max": 1, "unit": "", "tag": "[대체]", "source": "073: 신규 — specs/073 FR-20 세트 전진 비율(골–캐리어 이등분선 위, 011 깊이 상한 안)"},
     {"id": "gk.oneOnOne.shootDist", "default": 14, "min": 4, "max": 30, "unit": "m", "tag": "[대체]", "source": "073: 신규 — specs/073 FR-20 정지 시각 예측: 캐리어가 골에서 이 거리에 오면 슈팅으로 본다"},
     {"id": "gk.oneOnOne.commitTime", "default": 0.3, "min": 0, "max": 2, "unit": "s", "tag": "[대체]", "source": "073: 신규 — specs/073 경계: 스마더 취소 불가 구간(공까지 남은 시간)"},
+    {"id": "gk.oneOnOne.smotherMaxHeight", "default": 0.6, "min": 0, "max": 10, "unit": "m", "tag": "[제안]", "source": "091 FR-01: 1v1 덮치기 중 손 잡기 공 높이가 이 값 이상이면 Smother 이벤트를 내지 않는다(높은 공 받기) — 080 높이 구간 \"낮음\" 경계(0.6 m)와 같음. 10 = 옛 동작(GK 손 잡기 높이는 10 m 미만이라 사실상 높이 무관 — 테스트 비교 기준)"},
     {"id": "gk.oneOnOne.spreadDist", "default": 6, "min": 1, "max": 15, "unit": "m", "tag": "[대체]", "source": "073: 신규 — specs/073 FR-21 스프레드 거리"},
     {"id": "gk.oneOnOne.spreadR0", "default": 0.3, "min": 0, "max": 1.5, "unit": "m", "tag": "[대체]", "source": "073: 신규 — specs/073 FR-21 스프레드 r0 증가량 [미정]"},
     {"id": "gk.oneOnOne.spreadDive", "default": 0.3, "min": 0, "max": 0.9, "unit": "", "tag": "[대체]", "source": "073: 신규 — specs/073 FR-21 스프레드 v_dive 감소 비 [미정]"},
