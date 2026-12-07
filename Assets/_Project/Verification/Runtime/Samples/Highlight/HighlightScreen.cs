@@ -65,6 +65,8 @@ namespace RoadToPro.Verification.Samples.Highlight
         const ulong Seed073Rush = 20261307UL, Seed073Claim = 20261186UL, Seed073Smother = 20261215UL; // 2026-11-19 073 엔진(aca8c70) 뒤 플레이어 768시드 탐색: 보이는 돌진(첫 접촉점 골라인 8 m+)·크로스 잡기·보이는 스마더(4 m+) 각 첫 시드 (셋 다 있는 시드 없음)
         /// <summary>specs/090 AC-05: 공중 스마더 (090 플레이어 768시드 탐색 `tool-feel-search`). 0이면 화면이 에러를 낸다.</summary>
         const ulong Seed090AerialSmother = 20261191UL; // 2026-12-07 플레이어 768시드 탐색: 공중 스마더 52시드 중 첫 시드
+        /// <summary>091: 그 경기의 1v1 덮치기 중 높은 공 손 받기 틱 (090 E2E 장면 39 t = 5284.08 — 091 뒤엔 스마더 이벤트가 없어 틱으로 고정, 경기 흐름 불변 FR-02).</summary>
+        const long Tick090HighCatch = 52840;
         const ulong Seed086 = 20261264UL, Seed086Slide = 20261243UL; // 2026-11-18 086 엔진(재시작 잡기·GK 잡기 판정) 뒤 플레이어 768시드 탐색: 082 점프 헤딩슛 · 083 이긴 슬라이딩 첫 시드
 
         static void PlayFeelSeed(ulong seed)
@@ -490,12 +492,12 @@ namespace RoadToPro.Verification.Samples.Highlight
                 cel.Append($" · {FeelSceneCoverage.Describe(bit)} {(i < 0 ? "없음" : (FeelSceneCoverage.FirstSeed + (ulong)i).ToString())}");
             }
             Debug.Log(cel.ToString());
-            // 090 T06: 공중 스마더 첫 시드 + 앞 12개 (AC-05 장면)
+            // 090 T06 · 091 T06: GK 높은 손 받기 첫 시드 + 앞 12개
             var aer = new System.Text.StringBuilder();
-            for (int i = 0, n = 0; i < masks.Length && n < 12; i++) if ((masks[i] & FeelSceneCoverage.KeeperAerialSmother) != 0) { aer.Append(FeelSceneCoverage.FirstSeed + (ulong)i).Append(' '); n++; }
+            for (int i = 0, n = 0; i < masks.Length && n < 12; i++) if ((masks[i] & FeelSceneCoverage.KeeperHighCatch) != 0) { aer.Append(FeelSceneCoverage.FirstSeed + (ulong)i).Append(' '); n++; }
             int aerCount = 0;
-            for (int i = 0; i < masks.Length; i++) if ((masks[i] & FeelSceneCoverage.KeeperAerialSmother) != 0) aerCount++;
-            Debug.Log($"[highlight] 090 탐색: 공중 스마더 {aerCount}/{masks.Length}시드 — {(aerCount == 0 ? "없음" : aer.ToString())}");
+            for (int i = 0; i < masks.Length; i++) if ((masks[i] & FeelSceneCoverage.KeeperHighCatch) != 0) aerCount++;
+            Debug.Log($"[highlight] 091 탐색: GK 높은 손 받기 {aerCount}/{masks.Length}시드 — {(aerCount == 0 ? "없음" : aer.ToString())}");
         }
 
         /// <summary>081 AC-07: 헤더 접촉 프레임에서 공과 가장 가까운 머리 뼈까지 거리 (054 접촉 동기화 허용치와 비교 — 로그만).</summary>
@@ -856,12 +858,12 @@ namespace RoadToPro.Verification.Samples.Highlight
             Debug.LogError($"[highlight] 070 해당 이벤트 장면 없음 ({label}) 시드 {_matchSeed}{sb}");
         }
 
-        /// <summary>090 AC-05: 선정 장면 안 첫 공중 스마더 손 받기(<see cref="FeelSceneCoverage.IsAerialSmother"/>) 시각 + offset에 정지.</summary>
+        /// <summary>090 AC-05 · 091 AC-04: 1v1 덮치기 중 높은 공 손 받기(<see cref="Tick090HighCatch"/>의 <see cref="FeelSceneCoverage.IsKeeperHighCatch"/>) 시각 + offset에 정지.</summary>
         void FreezeAerialSmother(double offset)
         {
             var log = Match().Result.EventLog;
             var seqs = new HashSet<long>();
-            for (int k = 0; k < log.Length; k++) if (FeelSceneCoverage.IsAerialSmother(log, k)) seqs.Add(log[k].Seq);
+            for (int k = 0; k < log.Length; k++) if (log[k].Tick == Tick090HighCatch && FeelSceneCoverage.IsKeeperHighCatch(log, k)) seqs.Add(log[k].Seq);
             FreezeEvent(e => seqs.Contains(e.Seq), null, "gk_aerial_smother", offset);
         }
 
