@@ -262,6 +262,11 @@ namespace RoadToPro.Tests.EditMode.Presentation.Players
                 CollectionAssert.AreEqual(Band(y), c, "공 높이 " + y);
                 CollectionAssert.Contains(c, lunge, "공 높이 " + y);
                 CollectionAssert.AreEqual(c, Cands(HandReceive(y), SmotherAt()), "스마더 짝 무관 " + y);
+                // 091 FR-08: 몸 가까운 공 받기 — 머리 받기는 두 구간 모두, 허리·가슴 몸 가까이·허리 앞 받기는 1.5 m 미만 구간
+                CollectionAssert.Contains(c, AnimTestKit.Lib.IndexOf("gk_catch_head"), "공 높이 " + y);
+                if (y < KeeperMotion.BandMidMax)
+                    foreach (var id in new[] { "gk_catch_waist", "gk_catch_body", "gk_lunge_waist", "gk_lunge_waist_short" })
+                        CollectionAssert.Contains(c, AnimTestKit.Lib.IndexOf(id), id + " 공 높이 " + y);
             }
         }
 

@@ -121,7 +121,7 @@ def _core():
     return MS.CORE_BONES
 
 
-def _signature(body, rule, target, arms):
+def _signature(body, rule, target, arms, elbows=None):
     import hashlib
     import json
     from .. import skeleton as S
@@ -136,24 +136,26 @@ def _signature(body, rule, target, arms):
     src = norm({"body": body, "rule": rule, "target": list(target), "arms": list(arms), "fit": [HAND_GAP, GAP_WEIGHT, CLEAR_TORSO,
                CLEAR_THIGH, CLEAR_ARM, CLEAR_HEAD, CLEAR_WEIGHT, list(FIT_STARTS)],
                "bones": [[n, list(h)] for n, _p, h, _t in S.BONES[:_core()]]})  # 062: 손가락 뼈는 팔 맞춤과 무관 — 서명에서 뺀다
+    if elbows is not None:
+        src["elbows"] = list(elbows)  # 091: 팔꿈치 탐색을 넓힌 동작만 서명에 넣는다 (기존 동작 서명 그대로)
     return hashlib.sha256(json.dumps(src, sort_keys=True).encode()).hexdigest()[:16]
 
 
-def fit_cached(key, body, rule, target, arms=("R", "L")):
+def fit_cached(key, body, rule, target, arms=("R", "L"), elbows=None):
     import json
     import os
     global _CACHE, _CACHE_DIRTY
     if _CACHE is None:
         _CACHE = json.load(open(FITS_PATH, encoding="utf-8")) if os.path.exists(FITS_PATH) else {}
     name = key if isinstance(key, str) else "_".join(key)
-    sig = _signature(body, rule, target, arms)
+    sig = _signature(body, rule, target, arms, elbows)
     hit = _CACHE.get(name)
     if hit and hit["sig"] == sig:
         k = dict(body)
         for s in arms:
             k["arm" + s] = tuple(hit["arm" + s])
         return k, hit["err"]
-    k, e = fit_arms(body, rule, target, arms=arms)
+    k, e = fit_arms(body, rule, target, arms=arms, **({"elbows": tuple(elbows)} if elbows is not None else {}))
     _CACHE[name] = {"sig": sig, "err": round(e, 6), **{"arm" + s: [round(x, 6) for x in k["arm" + s]] for s in arms}}
     k = dict(k)
     for s in arms:
@@ -244,17 +246,17 @@ def _air(lift):
     return dict(ikL=(-0.14, 0.0, lift, -6.0), ikR=(0.14, 0.0, lift, 6.0))
 
 
-def _fit_once(key, body, rule, target, arms=("R", "L")):
+def _fit_once(key, body, rule, target, arms=("R", "L"), elbows=None):
     if key not in _FIT:
-        _FIT[key] = fit_cached(key, body, rule, target, arms=arms)
+        _FIT[key] = fit_cached(key, body, rule, target, arms=arms, elbows=elbows)
     return _FIT[key][0]
 
 
-def fitted(name, body, rule, target, frames, c, height, prep=None, arms=("R", "L"), s=1, part="Hand", hold=3, key=None, air=None):
+def fitted(name, body, rule, target, frames, c, height, prep=None, arms=("R", "L"), s=1, part="Hand", hold=3, key=None, air=None, elbows=None):
     """접촉 키 포즈를 맞춰 클립 하나를 만든다. s = −1이면 오른쪽(s = +1) 맞춤을 거울로 쓴다 (몸 키는 호출자가 s로 만든다)."""
     key = key or (name[:-2] if name.endswith(("_l", "_r")) else name)
     right_body = body(1)
-    fk_ = _fit_once(key, right_body, rule(1), target(1), arms)
+    fk_ = _fit_once(key, right_body, rule(1), target(1), arms, elbows)
     contact = _sided(body(s), fk_, s)
     start = GK_READY4
     keys = [(0, start)]
@@ -289,7 +291,8 @@ def gk_catch_ground(side):
 
 def gk_catch_chest():
     body = lambda k: M(GK_READY4, hips=(0.0, -0.12, 0.0), spine=(8.0, 0.0, 0.0), head=(-8.0, 0.0), **STEP)
-    return fitted("gk_catch_chest", body, lambda k: B.HANDS, lambda k: (0.0, 1.10, 0.45), 20, 8, (0.6, 1.6))  # 손이 공 뒤(HANDS 규칙) — 가슴 앞 공 중심
+    # 091: 높이 범위 0.6 → 0.8 m — 동작 선택 점수는 높이를 범위 밖 벌점으로만 보므로, 허리 높이(접촉 0.98 m보다 0.3 m 아래) 공은 허리 받기(gk_catch_waist)가 맡게
+    return fitted("gk_catch_chest", body, lambda k: B.HANDS, lambda k: (0.0, 1.10, 0.45), 20, 8, (0.8, 1.6))  # 손이 공 뒤(HANDS 규칙) — 가슴 앞 공 중심
 
 
 def gk_catch_high():
@@ -419,13 +422,62 @@ def gk_lunge_mid():
     """앞으로 크게 내디디며 가슴~머리 높이 공 잡기 (080 T13a)."""
     body = lambda k: M(GK_READY4, hips=(0.0, -0.25, 0.30), spine=(30.0, 0.0, 0.0), head=(-25.0, 0.0),
                        ikL=(-0.15, 0.75, 0.0, -5.0), ikR=(0.17, -0.35, 0.0, 15.0))
-    return fitted("gk_lunge_mid", body, lambda k: B.HANDS, lambda k: (0.0, 1.30, 1.00), 20, 9, (0.6, 1.8),
+    return fitted("gk_lunge_mid", body, lambda k: B.HANDS, lambda k: (0.0, 1.30, 1.00), 20, 9, (1.0, 1.8),  # 091: 0.6 → 1.0 m (허리 높이는 gk_lunge_waist)
                   prep=lambda k: _crouch(k, -0.20, 15.0))
+
+
+# ---------------------------------------------------------------- 091 높은 손 받기 보강 (FR-08)
+# 2026-12-07 측정: 공이 GK 몸 쪽에 붙어 오면(앞 0~0.2 m) 팔만으론 몸통 관통 여유(CLEAR_TORSO) 때문에 손이 앞 0.4 m 안으로 못 들어온다 →
+# 발을 뒤로 반 걸음 빼며(중간 키에서 발 듦 — 054 미끄러짐) 몸 전체를 물려 받는다. 허리 높이 앞 공은 앞으로 내디디며 받는다.
+STEP_BACK = dict(ikL=(-0.20, -0.30, 0.0, -10.0), ikR=(0.20, -0.22, 0.0, 10.0))
+STEP_BACK_LIFT = dict(ikL=(-0.19, -0.15, 0.07, -10.0), ikR=(0.19, -0.11, 0.07, 10.0))
+
+
+def _back_prep(depth, lean):
+    return lambda k: M(GK_READY4, hips=(0.0, depth, -0.15), spine=(lean, 0.0, 0.0), head=(-20.0, 0.0), **STEP_BACK_LIFT)
+
+
+def gk_catch_waist():
+    """허리 높이(0.6~0.9 m) 몸 가까운 공: 뒤로 반 걸음 빼며 무릎 굽혀 허리 앞에서 두 손 받기."""
+    body = lambda k: M(GK_READY4, hips=(0.0, -0.30, -0.30), spine=(35.0, 0.0, 0.0), head=(-30.0, 0.0), **STEP_BACK)
+    return fitted("gk_catch_waist", body, lambda k: B.HANDS, lambda k: (0.0, 0.75, 0.30), 20, 8, (0.5, 1.0), prep=_back_prep(-0.20, 20.0))
+
+
+def gk_catch_body():
+    """가슴 높이(1.0~1.4 m) 몸 가까운 공: 뒤로 물러 가슴 앞에서 받기 (가슴 받기 gk_catch_chest는 앞 0.6 m 공)."""
+    body = lambda k: M(GK_READY4, hips=(0.0, -0.06, -0.25), spine=(10.0, 0.0, 0.0), head=(-10.0, 0.0),
+                       ikL=(-0.17, -0.25, 0.0, -10.0), ikR=(0.17, -0.18, 0.0, 10.0))
+    return fitted("gk_catch_body", body, lambda k: B.HANDS, lambda k: (0.0, 1.20, 0.35), 20, 8, (0.9, 1.5), prep=_back_prep(-0.08, 8.0))
+
+
+def gk_catch_head():
+    """머리 높이(1.4~1.8 m) 몸 가까운 공: 뒤로 물러 얼굴 앞에서 받기 (팔꿈치를 크게 굽힘 — 탐색 범위 확대)."""
+    body = lambda k: M(GK_READY4, hips=(0.0, -0.12, -0.25), spine=(5.0, 0.0, 0.0), head=(-15.0, 0.0),
+                       ikL=(-0.17, -0.25, 0.0, -10.0), ikR=(0.17, -0.18, 0.0, 10.0))
+    return fitted("gk_catch_head", body, lambda k: B.HANDS, lambda k: (0.0, 1.55, 0.25), 20, 8, (1.3, 1.8), prep=_back_prep(-0.10, 5.0),
+                  elbows=(0, 20, 45, 70, 95, 120))
+
+
+def gk_lunge_waist():
+    """앞으로 크게 내디디며 허리 높이 공 잡기 (gk_lunge_mid 1.30 m · gk_lunge_low 0.12 m 사이)."""
+    # 091 T05c: 앞 1.25 → 1.33 (팔을 다 편 동작이라 손 IK가 앞으로 못 늘림) — 골반·앞발을 더 내밀어 팔꿈치에 여유(≈ 30°)
+    body = lambda k: M(GK_READY4, hips=(0.0, -0.42, 0.45), spine=(50.0, 0.0, 0.0), head=(-40.0, 0.0),
+                       ikL=(-0.15, 0.95, 0.0, -5.0), ikR=(0.17, -0.30, 0.0, 15.0))
+    return fitted("gk_lunge_waist", body, lambda k: B.HANDS, lambda k: (0.0, 0.68, 1.33), 20, 9, (0.4, 1.0),
+                  prep=lambda k: _crouch(k, -0.25, 25.0))
+
+
+def gk_lunge_waist_short():
+    """한 발 짧게 내디디며 허리 높이 공 잡기 (앞 ≈ 1.0 m — gk_catch_waist 0.39 · gk_lunge_waist 1.33 사이, 091 T05c)."""
+    body = lambda k: M(GK_READY4, hips=(0.0, -0.35, 0.22), spine=(40.0, 0.0, 0.0), head=(-35.0, 0.0),
+                       ikL=(-0.15, 0.60, 0.0, -5.0), ikR=(0.17, -0.30, 0.0, 15.0))
+    return fitted("gk_lunge_waist_short", body, lambda k: B.HANDS, lambda k: (0.0, 0.75, 1.00), 20, 9, (0.4, 1.0),
+                  prep=lambda k: _crouch(k, -0.22, 20.0))
 
 
 def moves():
     return [gk_smother(-1), gk_smother(1), gk_spread(), gk_shuffle(-1), gk_shuffle(1), gk_pk_move(-1), gk_pk_move(1),
-            gk_getup(), gk_roll(), gk_throw(), gk_lunge_low(), gk_lunge_mid()]
+            gk_getup(), gk_roll(), gk_throw(), gk_lunge_low(), gk_lunge_mid(), gk_lunge_waist(), gk_lunge_waist_short()]
 
 
 def dives(report=None):
@@ -434,7 +486,8 @@ def dives(report=None):
 
 def saves():
     return [gk_catch_ground(0), gk_catch_ground(-1), gk_catch_ground(1), gk_catch_chest(), gk_catch_high(), gk_claim_jump(),
-            gk_parry_front(), gk_parry_side(-1), gk_parry_side(1), gk_tip_over(-1), gk_tip_over(1), gk_punch(), gk_punch_two()]
+            gk_parry_front(), gk_parry_side(-1), gk_parry_side(1), gk_tip_over(-1), gk_tip_over(1), gk_punch(), gk_punch_two(),
+            gk_catch_waist(), gk_catch_body(), gk_catch_head()]
 
 
 def clips():
