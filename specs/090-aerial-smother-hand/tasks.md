@@ -1,6 +1,6 @@
 # 090 — 공중 스마더 손 받기 · 태스크
 
-상태: 승인됨 (2026-12-07 사용자 "네")
+상태: 완료 (2026-12-07) — 승인 2026-12-07 사용자 "네"
 플랜: ./plan.md
 
 규칙: 위에서부터 순서대로. 한 태스크 = 한 커밋 크기. 테스트 태스크를 구현보다 먼저 둔다(실행은 묶어도 됨 — 결과 줄에 적는다).
@@ -22,4 +22,4 @@
 - [x] T07 E2E 시나리오 — 파일: `Data/e2e/090-aerial-smother.json`(접촉 순간 정지 + 중계 화면, `mac-m1-1600p`, AC-05) — 검증: `farm.py shot --scenario 090-aerial-smother` 1회, 스크린샷 직접 확인 (AC-05) — 결과: candidate 2장(장면 39 t=5284.08), 직접 확인 — 접촉 순간 GK 두 손이 가슴 높이에서 공을 잡음(화면 공 (50.4, 1.3, 3.9) · GK (51.1, 4.1)). 콘솔 에러 0
 
 ## D. 마무리
-- [ ] T08 `/verify 090` — 커밋 후 1회씩: `farm.py logic --spec 090 --scope auto`(Presentation·Verification 변경 → presentation·verification 범위 예상), `farm.py shot --scenario 090-aerial-smother`(mac-m1-1600p) + 캡처 아티팩트로 사용자 육안 승인, T05를 했으면 `farm.py art --spec 090`(≈ 7분). 벤치는 "틱 경로 변경 없음"으로 기록. 콘솔 에러·경고 0. 리포트 아티팩트 발행 → 증거 커밋 1번, spec·plan·tasks 상태 `완료`, README 090 행·D33 갱신 (AC 전체)
+- [x] T08 `/verify 090` — 커밋 후 1회씩: `farm.py logic --spec 090 --scope auto`(Presentation·Verification 변경 → presentation·verification 범위 예상), `farm.py shot --scenario 090-aerial-smother`(mac-m1-1600p) + 캡처 아티팩트로 사용자 육안 승인, T05를 했으면 `farm.py art --spec 090`(≈ 7분). 벤치는 "틱 경로 변경 없음"으로 기록. 콘솔 에러·경고 0. 리포트 아티팩트 발행 → 증거 커밋 1번, spec·plan·tasks 상태 `완료`, README 090 행·D33 갱신 (AC 전체) — 결과: `farm.py logic --spec 090 --scope auto` → Architecture·Presentation·Verification 범위 975, 통과 964·Explicit 11·실패 0·컴파일 에러 0(결정론 16/16 포함 — 시뮬 코드 무변경: main 대비 diff에 MatchEngine·Core 없음). `farm.py shot --spec 090 --scenario 090-aerial-smother`(로직 뒤 리포트 합치기, 승인본과 같은 자세 — 화소 차이 1.2 %는 잔디 노이즈) · AC-05 육안 승인 사용자 "확인 완"(`evidence/approval.md`). art·벤치 해당 없음(Blender·틱 경로 변경 없음). 콘솔 에러 0. 리포트 https://claude.ai/artifact/D4yVfGNUrXGhwppqri6U6U
