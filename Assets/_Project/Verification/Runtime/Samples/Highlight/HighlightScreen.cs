@@ -63,6 +63,8 @@ namespace RoadToPro.Verification.Samples.Highlight
         /// <summary>specs/074 AC-06: PK 조기 다이빙 후 반대편 실점 · 캐치 직후 오버암 던지기 (074 엔진 뒤 플레이어 시드 탐색 `tool-feel-search`).</summary>
         const ulong Seed074Penalty = 20261217UL, Seed074Throw = 20261217UL; // 2026-11-19 074 엔진 뒤 플레이어 768시드 탐색: 두 장면이 다 있는 첫 시드 (PK 단독 첫 20261195, 던지기 단독 첫 20261181)
         const ulong Seed073Rush = 20261307UL, Seed073Claim = 20261186UL, Seed073Smother = 20261215UL; // 2026-11-19 073 엔진(aca8c70) 뒤 플레이어 768시드 탐색: 보이는 돌진(첫 접촉점 골라인 8 m+)·크로스 잡기·보이는 스마더(4 m+) 각 첫 시드 (셋 다 있는 시드 없음)
+        /// <summary>specs/090 AC-05: 공중 스마더 (090 플레이어 768시드 탐색 `tool-feel-search`). 0이면 화면이 에러를 낸다.</summary>
+        const ulong Seed090AerialSmother = 20261191UL; // 2026-12-07 플레이어 768시드 탐색: 공중 스마더 52시드 중 첫 시드
         const ulong Seed086 = 20261264UL, Seed086Slide = 20261243UL; // 2026-11-18 086 엔진(재시작 잡기·GK 잡기 판정) 뒤 플레이어 768시드 탐색: 082 점프 헤딩슛 · 083 이긴 슬라이딩 첫 시드
 
         static void PlayFeelSeed(ulong seed)
@@ -389,6 +391,13 @@ namespace RoadToPro.Verification.Samples.Highlight
             FarmContext.Screens["live.freeze074.throw"] = () => FreezeEvent(e => FeelSceneCoverage.IsQuickThrow(e), null, "gk_throw", 0.05d); // 던지기 직후 (공이 손을 떠남)
             FarmContext.Screens["live.freeze073.rush"] = () => FreezeEvent(e => FeelSceneCoverage.IsVisibleRush(e), e => e.Kind == SimEventKind.KeeperRush, "gk_rush", 1.0d); // 돌진 결정 + 1.0 s: 골문을 떠나 달리는 중 (첫 접촉점 골라인 8 m 이상)
             FarmContext.Screens["live.freeze073.claim"] = () => FreezeEvent(e => FeelSceneCoverage.IsKeeperClaim(e), null, "gk_claim", 0.9d); // 경합 판정 + 0.9 s: 잡기 직전 (착지 약 1 s 전 판정)
+            FarmContext.Screens["livePlay090"] = () =>
+            {
+                if (Seed090AerialSmother == 0UL) { Debug.LogError("[highlight] 090 공중 스마더 시드 없음 — tool-feel-search 먼저"); return; }
+                StartCoroutine(PlayFresh(Seed090AerialSmother)); // 090 AC-05 공중 스마더
+            };
+            FarmContext.Screens["live.freeze090.pre"] = () => FreezeAerialSmother(-0.3d); // 덮치기 0.3 s 전: 앞으로 내디디는 중
+            FarmContext.Screens["live.freeze090"] = () => FreezeAerialSmother(0d); // 손 받기 접촉 순간
             FarmContext.Screens["live.freeze073.smother"] = () => FreezeEvent(e => FeelSceneCoverage.IsVisibleSmother(e), e => e.Kind == SimEventKind.Smother, "gk_smother", -0.1d); // 덮치기 직전 (골라인 4 m 이상)
             FarmContext.Screens["live.freeze083.missed"] = () => FreezeMissedAerial("missed_jump"); // 놓친 경합 기록 정점
             FarmContext.Screens["live.freeze083.slide"] = () => FreezeEvent(e => FeelSceneCoverage.IsSlideWin(e), null, "slide_win", 0d); // 이긴 슬라이딩 접촉 순간
@@ -481,6 +490,12 @@ namespace RoadToPro.Verification.Samples.Highlight
                 cel.Append($" · {FeelSceneCoverage.Describe(bit)} {(i < 0 ? "없음" : (FeelSceneCoverage.FirstSeed + (ulong)i).ToString())}");
             }
             Debug.Log(cel.ToString());
+            // 090 T06: 공중 스마더 첫 시드 + 앞 12개 (AC-05 장면)
+            var aer = new System.Text.StringBuilder();
+            for (int i = 0, n = 0; i < masks.Length && n < 12; i++) if ((masks[i] & FeelSceneCoverage.KeeperAerialSmother) != 0) { aer.Append(FeelSceneCoverage.FirstSeed + (ulong)i).Append(' '); n++; }
+            int aerCount = 0;
+            for (int i = 0; i < masks.Length; i++) if ((masks[i] & FeelSceneCoverage.KeeperAerialSmother) != 0) aerCount++;
+            Debug.Log($"[highlight] 090 탐색: 공중 스마더 {aerCount}/{masks.Length}시드 — {(aerCount == 0 ? "없음" : aer.ToString())}");
         }
 
         /// <summary>081 AC-07: 헤더 접촉 프레임에서 공과 가장 가까운 머리 뼈까지 거리 (054 접촉 동기화 허용치와 비교 — 로그만).</summary>
@@ -839,6 +854,15 @@ namespace RoadToPro.Verification.Samples.Highlight
             sb.Append(" | 장면:");
             for (int i = 0; i < scenes.Count; i++) sb.Append($" {scenes[i].Scene.Start:0}-{scenes[i].Scene.End:0}{(scenes[i].Scene.IsReplay ? "r" : "")}");
             Debug.LogError($"[highlight] 070 해당 이벤트 장면 없음 ({label}) 시드 {_matchSeed}{sb}");
+        }
+
+        /// <summary>090 AC-05: 선정 장면 안 첫 공중 스마더 손 받기(<see cref="FeelSceneCoverage.IsAerialSmother"/>) 시각 + offset에 정지.</summary>
+        void FreezeAerialSmother(double offset)
+        {
+            var log = Match().Result.EventLog;
+            var seqs = new HashSet<long>();
+            for (int k = 0; k < log.Length; k++) if (FeelSceneCoverage.IsAerialSmother(log, k)) seqs.Add(log[k].Seq);
+            FreezeEvent(e => seqs.Contains(e.Seq), null, "gk_aerial_smother", offset);
         }
 
         /// <summary>073 T19 진단: 고정 화면의 이벤트(팀·선수·위치)와 그 순간 재생 데이터의 두 GK·공 위치 (피치 중심 기준 m).</summary>
