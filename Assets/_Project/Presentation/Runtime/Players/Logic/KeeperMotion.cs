@@ -98,10 +98,20 @@ namespace RoadToPro.Presentation.Players.Logic
             if (ev.Part == BodyPart.Hand && IsHandReceive(ev.Kind))
             {
                 // GK가 손으로 받기(느슨한 공·가로채기·크로스 클레임): 공 높이로 땅볼 · 가슴 · 머리 위/클레임 (080 T13 — 일반 받기 후보엔 손 클립이 없다)
-                bool smother = HasSmotherAt(events, ev) && ev.BallPos.Y < BandLowMax;
+                bool paired = HasSmotherAt(events, ev);
+                bool smother = paired && ev.BallPos.Y < BandLowMax;
                 var kind = smother ? KeeperMotionKind.Smother // 같은 순간 땅볼 스마더(073)면 그 동작으로 (이벤트 하나로 합침)
                     : ev.BallPos.Y < BandLowMax ? KeeperMotionKind.CatchGround : ev.BallPos.Y < BandMidMax ? KeeperMotionKind.CatchChest : KeeperMotionKind.ClaimJump;
                 var rc = map.KeeperCandidates(kind, DiveHeight.Mid);
+                if (paired && !smother && map.KeeperSmotherAerial.Length > 0)
+                {
+                    // 090 FR-01: 공중 스마더(튀어 오른 공, ≥ 0.6 m)는 GK 앞 1 m 넘게 떨어진 공을 덮친다 — 제자리 받기(가슴·머리 위)만으론 손이 공 뒤에 남는다.
+                    // 앞으로 내디디며 받기 후보를 합쳐 접촉 위치로 가장 맞는 클립을 고르게 한다(ActionClipSelector). 순서 = 높이 구간 후보 → SmotherAerial
+                    var merged = new List<int>(rc.Count + map.KeeperSmotherAerial.Length);
+                    for (int i = 0; i < rc.Count; i++) merged.Add(rc[i]);
+                    foreach (var i in map.KeeperSmotherAerial) if (!merged.Contains(i)) merged.Add(i);
+                    return merged;
+                }
                 if (smother)
                 {
                     // 059 T20a: 스마더 클립은 옆으로 몸을 던져 접촉점이 옆 0.37·앞 0.66 m — 공이 발 근처·정면이면 손이 30 cm 넘게 빗나간다.

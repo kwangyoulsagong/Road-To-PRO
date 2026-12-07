@@ -60,6 +60,9 @@ namespace RoadToPro.Presentation.Players.Logic
         /// <summary>060 FR-81·82: 세리머니 동작 목록 (매핑 표 celebration 구획). 없으면 빈 배열.</summary>
         public int[] CelebrationClips { get; private set; } = new int[0];
 
+        /// <summary>090 FR-01: 공중 스마더(스마더와 짝인 손 받기, 공 ≥ 0.6 m)에 높이 구간 후보와 합칠 후보 (keeper.SmotherAerial, 없으면 빈 배열).</summary>
+        public int[] KeeperSmotherAerial { get; private set; } = new int[0];
+
         /// <summary>080: GK 동작 종류·높이 구간 후보 (없으면 빈 목록).</summary>
         public IReadOnlyList<int> KeeperCandidates(KeeperMotionKind k, DiveHeight band) => _keeper.TryGetValue((k, band), out var c) ? c : Empty;
 
@@ -121,6 +124,11 @@ namespace RoadToPro.Presentation.Players.Logic
                 foreach (var kv in ((JsonObject)kp).Members)
                 {
                     if (kv.Key.StartsWith("_", StringComparison.Ordinal)) continue;
+                    if (kv.Key == "SmotherAerial")
+                    {
+                        m.KeeperSmotherAerial = Ids((List<object>)kv.Value, lib, kv.Key);
+                        continue;
+                    }
                     if (!Enum.TryParse(kv.Key, out KeeperMotionKind k) || k == KeeperMotionKind.None) throw new FormatException("모르는 KeeperMotionKind: " + kv.Key);
                     if (kv.Value is JsonObject bands)
                     {
