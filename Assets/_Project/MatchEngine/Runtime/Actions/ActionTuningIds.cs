@@ -66,6 +66,10 @@ namespace RoadToPro.MatchEngine.Actions
         public const string TouchControlDist = "act.touch.controlDist";
         public const string TouchHeavy = "act.touch.heavy";
         public const string TouchCooldown = "act.touch.cooldown";
+        /// <summary>092 FR-14: 다른 선수 접촉 뒤 느슨한 공 잠금 (s).</summary>
+        public const string LockTime = "act.touch.lockTime";
+        /// <summary>092 FR-17: 다른 선수 접촉(킥·헤더 포함) 뒤 공을 못 잡는 최소 간격 (s).</summary>
+        public const string MinGap = "act.touch.minGap";
         public const string KickReach = "act.kick.reach";
         public const string WindupInside = "act.kick.windupInside";
         public const string WindupInstep = "act.kick.windupInstep";

@@ -475,9 +475,20 @@ def gk_lunge_waist_short():
                   prep=lambda k: _crouch(k, -0.22, 20.0))
 
 
+def gk_lunge_mid_far():
+    """092 FR-19: 달려 나오며 몸 앞 ≈ 1.5 m 가슴~머리 높이 공 잡기 (gk_lunge_mid 앞 1.00 m로는 손 IK 30 cm를 더해도 못 닿음 — 28052: 높이 1.44·앞 1.60).
+    앞발을 크게 내딛고 골반을 앞으로 보내 상체를 숙이며 두 팔을 앞으로 뻗는다."""
+    # 092 T04l 2차: 1차(골반 앞 0.55·숙임 35°) 어깨가 높이 1.08·앞 0.74라 팔이 목표에 14.7 cm 못 미침 → 골반을 더 앞으로·덜 숙여 어깨를 앞·위로
+    body = lambda k: M(GK_READY4, hips=(0.0, -0.22, 0.75), spine=(22.0, 0.0, 0.0), head=(-20.0, 0.0),
+                       ikL=(-0.15, 1.35, 0.0, -5.0), ikR=(0.17, -0.25, 0.0, 15.0))
+    return fitted("gk_lunge_mid_far", body, lambda k: B.HANDS, lambda k: (0.0, 1.35, 1.50), 20, 9, (1.0, 1.8),
+                  prep=lambda k: _crouch(k, -0.22, 20.0))
+
+
 def moves():
     return [gk_smother(-1), gk_smother(1), gk_spread(), gk_shuffle(-1), gk_shuffle(1), gk_pk_move(-1), gk_pk_move(1),
-            gk_getup(), gk_roll(), gk_throw(), gk_lunge_low(), gk_lunge_mid(), gk_lunge_waist(), gk_lunge_waist_short()]
+            gk_getup(), gk_roll(), gk_throw(), gk_lunge_low(), gk_lunge_mid(), gk_lunge_waist(), gk_lunge_waist_short(),
+            gk_lunge_mid_far()]
 
 
 def dives(report=None):

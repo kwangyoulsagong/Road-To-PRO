@@ -211,7 +211,7 @@ namespace RoadToPro.Presentation.Players.Logic.Motion
             }
         }
 
-        internal static bool IsBallTouch(RoadToPro.MatchEngine.Match.Events.SimEventKind k)
+        public static bool IsBallTouch(RoadToPro.MatchEngine.Match.Events.SimEventKind k)
         {
             switch (k)
             {

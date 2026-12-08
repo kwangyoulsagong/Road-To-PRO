@@ -114,7 +114,7 @@ namespace RoadToPro.Presentation.Players.Logic
     /// 액션 클립 선택 (specs/043 FR-42·43·61, AC-08·11).
     /// ① 접촉 시각 정렬: 시작 = 시뮬 접촉 시각 − 클립 접촉 시각. 시간이 모자라면(원터치) 지금 시작해 빠르게 재생 — 접촉이 늦는 일은 없다.
     /// ② 접근 보정: 클립 접촉점이 시뮬 공 위치에 오도록 필요한 루트 이동을, 시작 전 마지막 2~3걸음 보폭 ±15%로 흡수. 넘으면 그 후보를 버린다.
-    /// ③ 점수 = 시간 압축 + 보정량 + 공 높이·속도·접근 각 범위 밖 정도. 가장 작은 후보, 같으면 클립 순서.
+    /// ③ 점수 = 시간 압축 + 보정량 + 공 높이·속도·접근 각 범위 밖 정도. 가장 작은 후보, 같으면 클립 순서. 공 높이가 범위 밖 0.25 m 넘으면 일반 후보 아님(092 T04a).
     /// 모든 후보가 보정 한계를 넘으면 점수 최소 후보 + 보폭은 한계로 자르고 나머지는 루트 보정(Snap).
     /// </summary>
     public static class ActionClipSelector
@@ -125,6 +125,8 @@ namespace RoadToPro.Presentation.Players.Logic
         /// <summary>접근 보정이 일어나는 시작 전 구간(초).</summary>
         public const float ApproachWindow = 0.9f;
         const float StandStep = 0.45f;
+        /// <summary>092 T04a [제안]: 일반 후보로 인정하는 공 높이 범위 밖 정도 상한 (m).</summary>
+        public const float MaxHeightOutside = 0.25f;
 
         public static ActionChoice Select(ClipLibrary lib, IReadOnlyList<int> candidates, in ActionRequest q)
         {
@@ -186,15 +188,18 @@ namespace RoadToPro.Presentation.Players.Logic
                     stride = 1f + Math.Max(-MaxStrideChange, Math.Min(MaxStrideChange, along));
                 }
                 float score = (rate - 1f) * 4f + offset.Length() + StylePenalty(q.KickStyle, c.KickStyle);
+                float heightOut = c.HasContact ? Outside(q.Ball.Y, c.BallHeightMin, c.BallHeightMax) : 0f;
                 if (c.HasContact)
                 {
-                    score += Outside(q.Ball.Y, c.BallHeightMin, c.BallHeightMax) * 5f;
+                    score += heightOut * 5f;
                     score += Outside(ballSpeed, c.BallSpeedMin, c.BallSpeedMax) * 0.05f;
                     score += Outside(approach, c.ApproachMin, c.ApproachMax) * 0.01f;
                 }
                 var choice = new ActionChoice(c.Index, start, rate, q.ContactTime > start ? q.ContactTime : start + lead / rate,
                     start + c.Length / rate, stride, offset, !fits);
-                bool ok = fits && rate <= MaxCompress;
+                // 092 T04a: 공 높이가 클립 범위를 크게 벗어난 후보는 접근 보정이 맞아도 일반 후보가 아니다(대체 경로로만) —
+                // 0.70 m 공에 수평만 맞는 머리 높이 받기가 뽑히던 경우(42475, 접촉 시각 10 ms 차로 허리 받기가 접근 한계를 살짝 넘음)
+                bool ok = fits && rate <= MaxCompress && heightOut <= MaxHeightOutside;
                 if (ok && score < bestScore - 1e-6f) { best = n; bestScore = score; bestC = choice; }
                 // 대체 경로: 원터치는 최단 리드 우선, 그 외 점수
                 float anyScore = rate > MaxCompress ? 1000f + lead : score;
@@ -289,6 +294,23 @@ namespace RoadToPro.Presentation.Players.Logic
                 float end = Math.Max(e.A.ContactAt + 1e-3f, Math.Min(newStart + AnimPlan.ActionFadeOut, newContact));
                 if (end < e.A.End) _e[i] = new Entry(e.A.WithEnd(end), e.Hit, e.Seq);
             }
+        }
+
+        /// <summary>092 FR-12: seq 액션을 바꾼다(짧은 간격 재배분 — 루트 보정·상한만 바뀌고 시각은 그대로라 순서 유지). 없으면 false.</summary>
+        public bool Replace(long seq, ActionChoice a)
+        {
+            for (int i = 0; i < _e.Count; i++)
+                if (_e[i].Seq == seq && !_e[i].Hit) { _e[i] = new Entry(a, false, seq); return true; }
+            return false;
+        }
+
+        /// <summary>seq 액션 (없으면 false).</summary>
+        public bool TryGet(long seq, out ActionChoice a)
+        {
+            for (int i = 0; i < _e.Count; i++)
+                if (_e[i].Seq == seq && !_e[i].Hit) { a = _e[i].A; return true; }
+            a = default;
+            return false;
         }
 
         public void Add(ActionChoice a, bool hit, long seq)

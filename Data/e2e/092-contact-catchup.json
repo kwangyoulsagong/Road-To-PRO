@@ -1,0 +1,85 @@
+{
+  "schemaVersion": 1,
+  "id": "092-contact-catchup",
+  "spec": "092",
+  "description": "092 AC-05: 091과 같은 경기(시드 20261191)의 1v1 높은 손 받기 — 고정 틱에 없으면(092 시뮬 개정) 그 경기 첫 장면. 접촉 −50·−33·−17·0·+17·+50 ms 정지 화면. 화면 공이 일정한 간격으로 다가와 손에 닿고 접촉 뒤 튀지 않는지 육안 승인",
+  "scene": "Highlight041",
+  "fixture": {
+    "save": null,
+    "seed": 20261191
+  },
+  "profiles": [
+    "mac-m1-1600p"
+  ],
+  "acs": [
+    "AC-05"
+  ],
+  "defaults": {
+    "timeoutSec": 60
+  },
+  "steps": [
+    {
+      "type": "goto",
+      "screen": "livePlay090"
+    },
+    {
+      "type": "waitFor",
+      "highlightScene": 0,
+      "timeoutSec": 240
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze092.m50"
+    },
+    {
+      "type": "capture",
+      "name": "contact_m50",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze092.m33"
+    },
+    {
+      "type": "capture",
+      "name": "contact_m33",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze092.m17"
+    },
+    {
+      "type": "capture",
+      "name": "contact_m17",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze092.p0"
+    },
+    {
+      "type": "capture",
+      "name": "contact_p0",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze092.p17"
+    },
+    {
+      "type": "capture",
+      "name": "contact_p17",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze092.p50"
+    },
+    {
+      "type": "capture",
+      "name": "contact_p50",
+      "kind": "3d"
+    }
+  ]
+}

@@ -198,6 +198,8 @@ namespace RoadToPro.MatchEngine.Match.Events
         public const int TackleWon = 2;
         /// <summary>태클 이벤트 A 비트 (specs/070): 공이 떠난 뒤 들어간 늦은 태클 (공 획득 없음).</summary>
         public const int TackleLate = 4;
+        /// <summary>092 FR-18 (개정 4): 태클 이벤트 A 비트 — 이겼지만 공이 한 걸음 거리 밖이라 공에 닿지 않았다(캐리어가 공을 놓침, 공은 느슨한 공).</summary>
+        public const int TackleNoBall = 8;
 
         // 교체 거부 사유
         public const int RejectLimit = 1;

@@ -126,28 +126,105 @@ namespace RoadToPro.Presentation.Players.Logic
     }
 
     /// <summary>
-    /// 화면 공 보정 (specs/043 FR-44): 접촉 직전 BallPullTime 동안 화면상의 공을 클립 접촉점 쪽으로 최대 BallPullMax만큼 당긴다.
-    /// 접촉 순간 이후에는 0 — 화면 공 = 시뮬 공(043 접촉 정확도). 그래서 082 FR-02는 접촉 프레임 거리를 시뮬 공 기준으로 판정한다(보정에 기대지 않음).
-    /// 시뮬 공 위치는 바꾸지 않는다.
+    /// 화면 공 보정 상수 (specs/043 FR-44, 054 FR-35, 092 FR-08·09). 보정 자체는 <see cref="BallPullTrack"/>.
     /// </summary>
     public static class BallVisualCorrection
     {
+        /// <summary>접촉 앞 끌기 창 (s).</summary>
         public const float BallPullTime = 0.15f;
+        /// <summary>092 FR-08 [제안]: 접촉 뒤 보정이 0으로 풀리는 시간 (s) — 끌기 창과 같은 길이.</summary>
+        public const float BallReleaseTime = 0.15f;
         /// <summary>054 FR-35 [제안] 15 cm.</summary>
         public const float BallPullMax = 0.15f;
 
-        public static Vec3 Offset(Vec3 residual, float contactAt, float t) => Offset(residual, contactAt, t, float.NegativeInfinity);
-
-        /// <summary>from = 앞 접촉 키 시각(082 T07b): 창 시작 = max(접촉 − BallPullTime, from). 앞 접촉 프레임에서는 0.</summary>
-        public static Vec3 Offset(Vec3 residual, float contactAt, float t, float from)
+        public static Vec3 Clamp(Vec3 r)
         {
-            float start = Math.Max(contactAt - BallPullTime, from);
-            if (t >= contactAt || t <= start) return Vec3.Zero;
-            float w = (t - start) / Math.Max(1e-4f, contactAt - start);
-            w = w * w * (3 - 2 * w);
-            float m = residual.Length();
-            var r = m > BallPullMax ? residual * (BallPullMax / m) : residual;
-            return r * w;
+            float m = r.Length();
+            return m > BallPullMax ? r * (BallPullMax / m) : r;
+        }
+
+        internal static float Smooth(float w)
+        {
+            w = w < 0f ? 0f : w > 1f ? 1f : w;
+            return w * w * (3 - 2 * w);
+        }
+    }
+
+    /// <summary>092 FR-12 (개정 2): 다른 선수 짧은 간격 연속 접촉의 보정 재배분 규칙.</summary>
+    public static class ShortGap
+    {
+        /// <summary>[제안] 0.05 s.</summary>
+        public const float Window = 0.05f;
+        /// <summary>[제안] 접촉 루트 상한 25 cm (054 FR-02 일반 이동 최대 30 cm 안).</summary>
+        public const float RootMax = 0.25f;
+        /// <summary>092 FR-01 [제안]: 화면 공 ≤ 키 속력 × 1.5 또는 + 2 m/s.</summary>
+        public const float KJump = 1.5f, VFloor = 2f;
+
+        /// <summary>보정 차 dp를 gap 동안 smoothstep으로 이으면(최고 속력 1.5 · |dp| / gap) FR-01 여유를 넘는가.</summary>
+        public static bool Exceeds(Vec3 dp, float gap, float keySpeed)
+        {
+            float extra = 1.5f * dp.Length() / Math.Max(1e-4f, gap);
+            return extra > Math.Max((KJump - 1f) * keySpeed, VFloor);
+        }
+
+        /// <summary>루트 보정 전체(수평) → (상한 RootMax 루트, 남는 화면 공 수평 보정).</summary>
+        public static (Vec3 root, Vec3 pull) Split(Vec3 rootFull)
+        {
+            var h = new Vec3(rootFull.X, 0, rootFull.Z);
+            float m = h.Length();
+            var root = m > RootMax ? h * (RootMax / m) : h;
+            return (root, (h - root) * -1f);
+        }
+    }
+
+    /// <summary>
+    /// 092 FR-08·09 (054 FR-35 개정): 화면 공 보정 마디 트랙. 마디 = 화면 공 접촉 시각과 그 접촉의 보정(보정 없는 접촉은 0).
+    /// 마디 사이 간격 ≤ 끌기 창 + 풀림 시간이면 앞 보정 → 다음 보정으로 바로 잇고(0으로 돌아가지 않음), 더 길면 앞 마디 뒤 풀림 시간 동안 0으로,
+    /// 다음 마디 앞 끌기 창 동안 0 → 보정. 모두 smoothstep이라 마디에서 보정 속도 0 — 접촉 순간 되돌림이 없다(접촉 순간 화면 공 = 키 + 보정).
+    /// 재생 시각만의 함수, 조회는 할당 없음. 시뮬 공 위치는 바꾸지 않는다.
+    /// </summary>
+    public sealed class BallPullTrack
+    {
+        const float SameTime = 1e-4f;
+        readonly float[] _t;
+        readonly Vec3[] _p;
+
+        public BallPullTrack(System.Collections.Generic.IList<(float t, Vec3 p)> nodes)
+        {
+            var list = new System.Collections.Generic.List<(float t, Vec3 p)>(nodes.Count);
+            for (int i = 0; i < nodes.Count; i++) list.Add((nodes[i].t, BallVisualCorrection.Clamp(nodes[i].p)));
+            list.Sort((a, b) => a.t.CompareTo(b.t));
+            var t = new System.Collections.Generic.List<float>();
+            var p = new System.Collections.Generic.List<Vec3>();
+            foreach (var n in list)
+            {
+                // 같은 시각 마디(같은 접촉의 여러 선수)는 합한다 — 접촉마다 보정을 더하던 것과 같다
+                if (t.Count > 0 && n.t - t[t.Count - 1] <= SameTime) p[p.Count - 1] += n.p;
+                else { t.Add(n.t); p.Add(n.p); }
+            }
+            _t = t.ToArray();
+            _p = p.ToArray();
+        }
+
+        public int Count => _t.Length;
+
+        public Vec3 Offset(float t)
+        {
+            int n = _t.Length;
+            if (n == 0) return Vec3.Zero;
+            // t 이하 마지막 마디 (이분 탐색)
+            int lo = 0, hi = n - 1, i = -1;
+            while (lo <= hi)
+            {
+                int mid = (lo + hi) >> 1;
+                if (_t[mid] <= t) { i = mid; lo = mid + 1; } else hi = mid - 1;
+            }
+            const float pull = BallVisualCorrection.BallPullTime, rel = BallVisualCorrection.BallReleaseTime;
+            if (i < 0) return _p[0] * BallVisualCorrection.Smooth((t - (_t[0] - pull)) / pull);
+            if (i == n - 1) return _p[i] * (1f - BallVisualCorrection.Smooth((t - _t[i]) / rel));
+            float t0 = _t[i], t1 = _t[i + 1], gap = t1 - t0;
+            if (gap <= pull + rel) return _p[i] + (_p[i + 1] - _p[i]) * BallVisualCorrection.Smooth((t - t0) / gap);
+            return _p[i] * (1f - BallVisualCorrection.Smooth((t - t0) / rel)) + _p[i + 1] * BallVisualCorrection.Smooth((t - (t1 - pull)) / pull);
         }
     }
 
@@ -167,10 +244,12 @@ namespace RoadToPro.Presentation.Players.Logic
         readonly ActionTimeline[] _tl;
         readonly LocoStyle[] _style;            // 엔티티별 정면 원형 로코모션 (055)
         readonly KickArchetype[] _kick;         // 엔티티별 킥 원형 (055)
-        readonly List<(float contactAt, Vec3 pull)> _ballPulls = new List<(float, Vec3)>();
+        readonly List<(float contactAt, Vec3 pull, long seq)> _ballPulls = new List<(float, Vec3, long)>();
+        /// <summary>092 FR-12: 재배분 가능한 보정 (루트로 옮길 수 있는 수평 몫) — 엔티티, 루트 보정 전체(상한 전), 손 IK 여부.</summary>
+        readonly List<(long seq, int entity, Vec3 rootFull, bool reach)> _pullSrc = new List<(long, int, Vec3, bool)>();
         /// <summary>080 FR-04·05: 엔티티별 GK 손 IK 키.</summary>
         readonly HandReachTrack[] _reach = NewReach();
-        float[] _pullFrom;
+        BallPullTrack _pullTrack;
         MotionTrack _track;
         YawTrack _yaw;
         PostureTrack _posture;
@@ -237,9 +316,8 @@ namespace RoadToPro.Presentation.Players.Logic
             foreach (var r in p._reach) r.Finish();
             p.BuildMissedJumps();
             p._keys = new ContactKeys(d);
-            // 082 T07b: 보정 창은 앞 접촉 키 뒤에서 시작 (다음 터치 보정이 앞 접촉 프레임 화면 공을 끌지 않게)
-            p._pullFrom = new float[p._ballPulls.Count];
-            for (int i = 0; i < p._pullFrom.Length; i++) p._pullFrom[i] = p._keys.PrevKeyBefore(p._ballPulls[i].contactAt);
+            p.RebalanceShortGaps();   // 092 FR-12: 다른 선수 짧은 간격 연속 접촉 — 수평 보정을 루트로
+            p._pullTrack = p.BuildPullTrack();
             p._track = new MotionTrack(d);
             p._fault = new FaultFollower(d, p._track);
             p._interact = new InteractionPlanner(d, GoalPosts);
@@ -480,7 +558,11 @@ namespace RoadToPro.Presentation.Players.Logic
                             _reach[e].Add(choice.ContactAt, reach, KeeperMotion.HandsOf(cc.Rule));
                             pull += reach;
                         }
-                        if (pull.LengthSq() > 1e-8f) _ballPulls.Add((choice.ContactAt, pull));
+                        if (pull.LengthSq() > 1e-8f)
+                        {
+                            _ballPulls.Add((choice.ContactAt, pull, ev.Seq));
+                            _pullSrc.Add((ev.Seq, e, offset, KeeperMotion.UsesReach(cc) || hd || slideWin));
+                        }
                         choice = choice.WithRootOffset(clamped);
                         if (hd || slideWin) choice = choice.WithRootCap(lift, cap);
                     }
@@ -730,13 +812,64 @@ namespace RoadToPro.Presentation.Players.Logic
             s.Normalize();
         }
 
-        /// <summary>화면 공 위치 = 시뮬 공 + 접촉 직전 보정 (FR-44).</summary>
-        public Vec3 BallVisual(float t)
+        /// <summary>화면 공 위치 = 시뮬 공(접촉 키) + 보정 마디 트랙 (043 FR-44, 054 FR-35, 092 FR-08·09).</summary>
+        public Vec3 BallVisual(float t) => _keys.Ball(t) + _pullTrack.Offset(t);
+
+        /// <summary>
+        /// 092 FR-08·09: 보정 마디 = 보정이 있는 접촉(클립 접촉 시각) + 보정 없는 화면 공 접촉 키(0, 그 접촉 순간 화면 공 = 키 — 082 T07b와 같은 목적).
+        /// </summary>
+        /// <summary>
+        /// 092 FR-12 (개정 2·4): 화면 공 접촉 두 개(개정 4부터 같은 선수 포함)가 <see cref="ShortGap.Window"/> 안에 이어지고 두 보정 차이로 그 사이 화면 공이
+        /// FR-01 여유를 넘으면, 두 접촉의 수평 보정을 그 선수 액션의 루트 보정으로 옮긴다(접촉 루트 상한 <see cref="ShortGap.RootMax"/>).
+        /// 손 IK(GK)·헤더·이긴 슬라이딩은 자기 상한 규칙이 있어 옮기지 않는다. 시각·Seq 순 고정 순회(결정론).
+        /// </summary>
+        void RebalanceShortGaps()
         {
-            var b = _keys.Ball(t);
-            for (int i = 0; i < _ballPulls.Count; i++)
-                b += BallVisualCorrection.Offset(_ballPulls[i].pull, _ballPulls[i].contactAt, t, _pullFrom[i]);
-            return b;
+            if (_ballPulls.Count == 0) return;
+            var pullAt = new Dictionary<long, int>();
+            for (int i = 0; i < _ballPulls.Count; i++) pullAt[_ballPulls[i].seq] = i;
+            var src = new Dictionary<long, int>();
+            for (int i = 0; i < _pullSrc.Count; i++) src[_pullSrc[i].seq] = i;
+            // 마디 = 화면 공 접촉 (시각, 엔티티, seq, 보정)
+            var nodes = new List<(float t, int e, long seq)>();
+            foreach (var ev in _d.Events)
+                if (ContactKeys.IsBallTouch(ev.Kind) && !MissesBall(ev))
+                    nodes.Add((pullAt.TryGetValue(ev.Seq, out var pi) ? _ballPulls[pi].contactAt : ev.Time, ev.Entity, ev.Seq));
+            nodes.Sort((a, b) => a.t != b.t ? a.t.CompareTo(b.t) : a.seq.CompareTo(b.seq));
+            var moved = new HashSet<long>();
+            for (int i = 0; i + 1 < nodes.Count; i++)
+            {
+                var a = nodes[i];
+                var b = nodes[i + 1];
+                float gap = b.t - a.t;
+                if (gap > ShortGap.Window + 1e-3f || gap <= 0f) continue; // 092 개정 4: 같은 선수 연속 접촉도. 창 경계 포함(정확히 50 ms 간격이 float 오차로 빠지던 것)
+                Vec3 pa = pullAt.TryGetValue(a.seq, out var ia) ? _ballPulls[ia].pull : Vec3.Zero;
+                Vec3 pb = pullAt.TryGetValue(b.seq, out var ib) ? _ballPulls[ib].pull : Vec3.Zero;
+                float keySpeed = (_keys.Ball(b.t) - _keys.Ball(a.t)).Length() / gap;
+                if (!ShortGap.Exceeds(pb - pa, gap, keySpeed)) continue;
+                foreach (var n in new[] { a, b })
+                {
+                    if (moved.Contains(n.seq) || !pullAt.TryGetValue(n.seq, out var pi) || !src.TryGetValue(n.seq, out var si)) continue;
+                    var s = _pullSrc[si];
+                    if (s.reach || !_tl[s.entity].TryGet(n.seq, out var ch)) continue;
+                    var (root, pullH) = ShortGap.Split(s.rootFull);
+                    var old = _ballPulls[pi];
+                    var vert = new Vec3(0, old.pull.Y, 0);
+                    _ballPulls[pi] = (old.contactAt, pullH + vert, old.seq);
+                    _tl[s.entity].Replace(n.seq, ch.WithRootOffset(root)); // 전체 루트 상한(RootCorrection.MaxOffset 0.3 m)은 그대로 — 25 cm는 그 안
+                    moved.Add(n.seq);
+                }
+            }
+        }
+
+        BallPullTrack BuildPullTrack()
+        {
+            var nodes = new List<(float t, Vec3 p)>(_ballPulls.Count + 16);
+            var pulled = new HashSet<long>();
+            foreach (var bp in _ballPulls) { nodes.Add((bp.contactAt, bp.pull)); pulled.Add(bp.seq); }
+            foreach (var ev in _d.Events)
+                if (ContactKeys.IsBallTouch(ev.Kind) && !MissesBall(ev) && !pulled.Contains(ev.Seq)) nodes.Add((ev.Time, Vec3.Zero));
+            return new BallPullTrack(nodes);
         }
 
         /// <summary>속도 점프 원인 표시 (058 FR-12). 배치·기록 원인은 경기 시각·엔티티를 덧붙인다 (081: 원인 추적용, 판단 원인 무시 규칙과 겹치지 않게 끝에만).</summary>

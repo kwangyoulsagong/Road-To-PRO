@@ -400,6 +400,12 @@ namespace RoadToPro.Verification.Samples.Highlight
             };
             FarmContext.Screens["live.freeze090.pre"] = () => FreezeAerialSmother(-0.3d); // 덮치기 0.3 s 전: 앞으로 내디디는 중
             FarmContext.Screens["live.freeze090"] = () => FreezeAerialSmother(0d); // 손 받기 접촉 순간
+            // 092 AC-05: 같은 높은 손 받기 접촉 앞뒤 (0.5x로 보면 화면 공이 일정하게 다가와 손에 닿고 접촉 뒤 튀지 않아야 한다)
+            foreach (var ms in new[] { -50, -33, -17, 0, 17, 50 })
+            {
+                var off = ms / 1000d;
+                FarmContext.Screens["live.freeze092." + (ms < 0 ? "m" + (-ms) : "p" + ms)] = () => FreezeAerialSmother(off, "gk_contact_catchup");
+            }
             FarmContext.Screens["live.freeze073.smother"] = () => FreezeEvent(e => FeelSceneCoverage.IsVisibleSmother(e), e => e.Kind == SimEventKind.Smother, "gk_smother", -0.1d); // 덮치기 직전 (골라인 4 m 이상)
             FarmContext.Screens["live.freeze083.missed"] = () => FreezeMissedAerial("missed_jump"); // 놓친 경합 기록 정점
             FarmContext.Screens["live.freeze083.slide"] = () => FreezeEvent(e => FeelSceneCoverage.IsSlideWin(e), null, "slide_win", 0d); // 이긴 슬라이딩 접촉 순간
@@ -859,12 +865,28 @@ namespace RoadToPro.Verification.Samples.Highlight
         }
 
         /// <summary>090 AC-05 · 091 AC-04: 1v1 덮치기 중 높은 공 손 받기(<see cref="Tick090HighCatch"/>의 <see cref="FeelSceneCoverage.IsKeeperHighCatch"/>) 시각 + offset에 정지.</summary>
-        void FreezeAerialSmother(double offset)
+        void FreezeAerialSmother(double offset) => FreezeAerialSmother(offset, "gk_aerial_smother");
+
+        /// <summary>
+        /// 092 T05: 고정 틱(<see cref="Tick090HighCatch"/>)의 1v1 높은 손 받기가 있으면 그것. 없으면(092 시뮬 개정으로 경기가 바뀜) 하이라이트 장면 안의
+        /// 첫 높은 손 받기, 그것도 없으면 장면 안의 첫 GK 손 받기(대체). 고른 틱은 FreezeEvent 로그에 남는다.
+        /// </summary>
+        void FreezeAerialSmother(double offset, string label)
         {
             var log = Match().Result.EventLog;
-            var seqs = new HashSet<long>();
-            for (int k = 0; k < log.Length; k++) if (log[k].Tick == Tick090HighCatch && FeelSceneCoverage.IsKeeperHighCatch(log, k)) seqs.Add(log[k].Seq);
-            FreezeEvent(e => seqs.Contains(e.Seq), null, "gk_aerial_smother", offset);
+            var fixedSeqs = new HashSet<long>();
+            var anyHigh = new HashSet<long>();
+            for (int k = 0; k < log.Length; k++)
+            {
+                if (!FeelSceneCoverage.IsKeeperHighCatch(log, k)) continue;
+                anyHigh.Add(log[k].Seq);
+                if (log[k].Tick == Tick090HighCatch) fixedSeqs.Add(log[k].Seq);
+            }
+            Debug.Log($"[highlight] 높은 손 받기: 고정 틱 {Tick090HighCatch} {(fixedSeqs.Count > 0 ? "있음" : "없음 → 장면 안 첫 높은 손 받기")} (경기 전체 {anyHigh.Count}건)");
+            var want = fixedSeqs.Count > 0 ? fixedSeqs : anyHigh;
+            FreezeEvent(e => want.Contains(e.Seq),
+                e => e.Part == BodyPart.Hand && (e.Kind == SimEventKind.Interception || e.Kind == SimEventKind.BallRecovered || e.Kind == SimEventKind.PassReceived),
+                label, offset);
         }
 
         /// <summary>073 T19 진단: 고정 화면의 이벤트(팀·선수·위치)와 그 순간 재생 데이터의 두 GK·공 위치 (피치 중심 기준 m).</summary>

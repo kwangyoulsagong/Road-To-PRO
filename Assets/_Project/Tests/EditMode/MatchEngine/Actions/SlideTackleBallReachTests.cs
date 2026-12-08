@@ -8,7 +8,7 @@ namespace RoadToPro.Tests.EditMode.MatchEngine.Actions
 {
     /// <summary>
     /// specs/083 FR-03 ⓐ (Q1 ③, 2026-11-17): 슬라이딩 태클은 판정 순간 태클러–공 수평 거리도 슬라이딩 도달 거리(act.tackle.reach + slideExtra) 안일 때만 이긴다.
-    /// 밖이면 빗나감 — 확률 판정(RNG 2)은 그대로 한다. 서서 하는 태클은 이 스펙 밖(기존 판정).
+    /// 밖이면 빗나감 — 확률 판정(RNG 2)은 그대로 한다. 092 FR-18(2026-12-08): 서서 하는 태클도 같은 조건(서서 도달 거리).
     /// </summary>
     public class SlideTackleBallReachTests
     {
@@ -72,12 +72,29 @@ namespace RoadToPro.Tests.EditMode.MatchEngine.Actions
             Assert.AreEqual(1, Count(f, EventCodes.TackleWon), "공도 도달 거리 안 → 기존 판정(확실한 이김)");
         }
 
+        /// <summary>092 FR-18 (개정 4): 이긴 서서 태클인데 공이 한 걸음 거리(슬라이딩 도달 거리) 밖 — 태클러가 공을 바로 갖지 않고 캐리어가 공을 놓친다.
+        /// 태클은 이긴 것으로 기록(TackleWon + TackleNoBall), 공은 느슨한 공, 확률 판정(RNG 2)은 그대로.</summary>
         [Test]
-        public void Standing_Unchanged()
+        public void Standing_FarBall_Dispossess()
         {
-            var f = Setup(8303UL, 1.0f, 2.5f, false, out _); // 서서: 캐리어 1.0 m(안), 공 3.5 m — 이 스펙 밖, 기존 판정
+            var f = Setup(8303UL, 1.0f, 2.5f, false, out var before); // 서서: 캐리어 1.0 m(안), 공 3.5 m(밖)
+            Assert.Greater(3.5f, TackleModel.Reach(f.Ctx.Actions.P, true)); // 한도 = 한 걸음 뻗는 거리(슬라이딩 도달 거리 2.2 m)
             Run(f, 4);
-            Assert.AreEqual(1, Count(f, EventCodes.TackleWon), "서서 하는 태클은 공 거리 조건 없음(083 범위 밖)");
+            Assert.AreEqual(1, Count(f, 0), "태클 판정 1건");
+            Assert.AreEqual(1, Count(f, EventCodes.TackleWon), "이긴 태클로 기록");
+            Assert.AreEqual(1, Count(f, EventCodes.TackleNoBall), "공에 닿지 않음 표시");
+            Assert.AreEqual(before + 1, f.Duels.TacklesResolved, "확률 판정(RNG 2)은 그대로");
+            Assert.AreNotEqual(BallPhase.Controlled, f.Ctx.Ball.Phase, "공은 느슨한 공 — 태클러가 먼 공을 바로 갖지 않는다");
+        }
+
+        /// <summary>092 FR-18: 서서 태클, 공이 도달 거리 안이면 기존 판정(확실한 이김).</summary>
+        [Test]
+        public void Standing_NearBall_Unchanged()
+        {
+            var f = Setup(8304UL, 0.6f, 1.2f, false, out _); // 캐리어 0.6 m, 공 1.8 m — 서서 도달 거리(1.2) 밖이지만 한 걸음 거리(2.2) 안
+            Assert.LessOrEqual(1.8f, TackleModel.Reach(f.Ctx.Actions.P, true));
+            Run(f, 4);
+            Assert.AreEqual(1, Count(f, EventCodes.TackleWon));
         }
 
         /// <summary>실경기 고정 시드 묶음(082 + 083) 90분 불변식: 이긴 슬라이딩의 판정 순간 태클러–공 수평 거리 ≤ 슬라이딩 도달 거리 (진단 누계 MaxSlideWinBallDist, 해시 밖).</summary>

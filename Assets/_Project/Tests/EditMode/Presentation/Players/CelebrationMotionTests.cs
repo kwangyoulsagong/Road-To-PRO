@@ -159,6 +159,46 @@ namespace RoadToPro.Tests.EditMode.Presentation.Players
         }
 
         /// <summary>득점자가 마무리 정점 전에 포옹을 받고(계획 도착), 타임라인에 마무리 동작 대신 포옹 받기가 있다.</summary>
+        /// <summary>092 T08 진단: 시드 20261143 골 55122 득점자 세리머니 계획과 그 선수의 동작 목록.</summary>
+        [Test, Explicit("092 진단")]
+        public void Diagnose_Goal55122()
+        {
+            foreach (var s in Scenes())
+            {
+                if (!((s.Goal.Seed == 20261143UL && s.Goal.Tick == 55122) || (s.Goal.Seed == 20261247UL && s.Goal.Tick == 26128))) continue;
+                TestContext.WriteLine($"===== 시드 {s.Goal.Seed} 골 {s.Goal.Tick}");
+                foreach (var j in s.Data.Celebrations)
+                    if (j.Role == CelebrationRole.Joiner) TestContext.WriteLine($"   합류자 e{j.Entity} 순서 {j.Order} 상대 e{j.Partner} 도착 {j.Arrive:0.00} 목표 ({j.Target.X:0.0},{j.Target.Z:0.0})");
+                foreach (var q in s.Data.Celebrations)
+                {
+                    if (q.Role != CelebrationRole.Scorer) continue;
+                    int clip = CelebrationMotion.ClipFor(AnimTestKit.Lib, Cat, q);
+                    TestContext.WriteLine($"득점자 e{q.Entity} 계획 동작 {AnimTestKit.Lib.Get(clip).Id} 정점 {q.Apex:0.00} 골 {q.GoalTime:0.00} 도착 {q.Arrive:0.00} 단계 끝 {q.StageEnd:0.00} 포옹 도착 {CelebrationMotion.FirstHugArrive(s.Data, q.Entity, q.GoalIndex):0.00}");
+                    var cc = AnimTestKit.Lib.Get(clip);
+                    TestContext.WriteLine($"   클립 정점 프레임 {cc.CelApex} 달리기 {cc.CelRunning} 길이 {cc.Length:0.00} · 데이터 끝 {s.Data.EndTime:0.00}");
+                    for (float t = q.GoalTime; t <= q.StageEnd + 0.01f; t += 0.5f)
+                    {
+                        var v = s.Data.Pos(q.Entity, t + 0.05f) - s.Data.Pos(q.Entity, t - 0.05f);
+                        var pp = s.Data.Pos(q.Entity, t);
+                        float dt = (float)System.Math.Sqrt((pp.X - q.Target.X) * (pp.X - q.Target.X) + (pp.Z - q.Target.Z) * (pp.Z - q.Target.Z));
+                        string near = "";
+                        foreach (var j in s.Data.Celebrations)
+                            if (j.GoalIndex == q.GoalIndex && j.Entity != q.Entity) { var jp = s.Data.Pos(j.Entity, t); float dj = (float)System.Math.Sqrt((jp.X - pp.X) * (jp.X - pp.X) + (jp.Z - pp.Z) * (jp.Z - pp.Z)); if (dj < 1.2f) near += $" e{j.Entity}({j.Role}) {dj:0.00}"; }
+                        TestContext.WriteLine($"   t {t:0.00} 득점자 속력 {v.Length() * 10:0.00} m/s 목표까지 {dt:0.00} m 가까운 선수{near}");
+                    }
+                    var tl = s.Plan.Timeline(q.Entity);
+                    for (int i = 0; i < tl.Count; i++)
+                    {
+                        var a = tl.Get(i);
+                        if (a.End < q.GoalTime - 3f) continue;
+                        TestContext.WriteLine($"   동작 {AnimTestKit.Lib.Get(a.Clip).Id} start {a.Start:0.00} contact {a.ContactAt:0.00} end {a.End:0.00} hit {tl.IsHit(i)} seq {tl.SeqOf(i)}");
+                    }
+                }
+                foreach (var ev in s.Data.Events)
+                    if (ev.Time > s.Goal.Tick * 0.1f - 3f && ev.Time < s.Goal.Tick * 0.1f + 8f) TestContext.WriteLine($"   이벤트 {ev.Time:0.00} {ev.Kind} e{ev.Entity} {ev.Part}");
+            }
+        }
+
         static bool HugFirst(Scene s, in CelebrationCue q)
         {
             float hug = CelebrationMotion.FirstHugArrive(s.Data, q.Entity, q.GoalIndex);

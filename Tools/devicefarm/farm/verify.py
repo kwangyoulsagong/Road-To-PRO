@@ -74,27 +74,34 @@ def _has_bench(spec):
     return bool(glob.glob(os.path.join(paths.REPO, "Data", "perf", f"{spec}-*.json")))
 
 
-def _subprocess_runner(spec, extra):
+def _subprocess_runner(spec, extra, steps=()):
     farm_py = os.path.join(paths.REPO, "Tools", "devicefarm", "farm.py")
+    last = steps[-1] if steps else None
 
     def runner(step):
         kind, a = step
+        # 마지막 단계가 아니면 증거 없는 AC(뒤 단계가 채움)로 멈추지 않게 (실패한 AC는 그대로 멈춘다)
+        env = dict(os.environ)
+        if step is not last:
+            env["FARM_VERIFY_PARTIAL"] = "1"
+        else:
+            env.pop("FARM_VERIFY_PARTIAL", None)
         if kind == "farm-selftest":
             cmd = [sys.executable, "-m", "unittest", "discover", "-s", "tests"]
-            return subprocess.call(cmd, cwd=os.path.join(paths.REPO, "Tools", "devicefarm"))
+            return subprocess.call(cmd, cwd=os.path.join(paths.REPO, "Tools", "devicefarm"), env=env)
         cmd = [sys.executable, farm_py, kind, "--spec", spec]
         if kind == "logic":
             cmd += ["--scope", a["scope"]]
         if kind == "shot":
             cmd += ["--scenario", a["scenario"]]
-        return subprocess.call(cmd + list(extra), cwd=paths.REPO)
+        return subprocess.call(cmd + list(extra), cwd=paths.REPO, env=env)
     return runner
 
 
 def cmd_verify(args, argv):
     from .errors import VerificationFailed
     steps = plan(logic.changed_since(), args.spec, _spec_scenarios(args.spec), _has_bench(args.spec))
-    code = run(steps, _subprocess_runner(args.spec, ["--no-clean"] if getattr(args, "no_clean", False) else []))
+    code = run(steps, _subprocess_runner(args.spec, ["--no-clean"] if getattr(args, "no_clean", False) else [], steps))
     if code != 0:
         raise VerificationFailed(f"verify 단계 실패 (종료 {code})")
     return None

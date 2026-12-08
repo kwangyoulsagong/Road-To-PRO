@@ -303,7 +303,12 @@ namespace RoadToPro.Presentation.Players.Logic
                 var at = ev.BallPos - gk;
                 var from = Sideways(Decode(ev).Kind) || at.X * at.X + at.Z * at.Z < FaceNear * FaceNear
                     ? d.BallAt(Math.Max(d.StartTime, ev.Time - FaceLookBack)) - gk : at;
-                if (from.X * from.X + from.Z * from.Z < 0.25f) continue;
+                // 공이 0.5 m 안이면 이미 몸 앞이라 건너뛴다 — 단 시뮬 정면 기준 등 뒤면(092 FR-19, 29133: 뒤 0.4 m, 화면이 공 반대쪽) 돌아본다
+                if (from.X * from.X + from.Z * from.Z < 0.25f)
+                {
+                    float sy = d.YawAt(ev.Entity, ev.Time);
+                    if (at.X * (float)Math.Sin(sy) + at.Z * (float)Math.Cos(sy) >= 0f) continue;
+                }
                 float yaw = (float)Math.Atan2(from.X, from.Z);
                 if (Sideways(Decode(ev).Kind)) yaw = LimitSideForward(yaw, at);
                 o.Add((ev.Entity, ev.Time - FaceBefore, ev.Time + FaceAfter, yaw));

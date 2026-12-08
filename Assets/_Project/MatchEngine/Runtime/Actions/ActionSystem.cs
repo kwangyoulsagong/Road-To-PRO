@@ -47,6 +47,9 @@ namespace RoadToPro.MatchEngine.Actions
         int _triggerSlot = -1;
         readonly bool[] _attempted = new bool[ActionWorld.N];
         readonly long[] _touchCooldown = new long[ActionWorld.N];
+        /// <summary>092 FR-14: 이 서브스텝 전에는 _lockOwner가 아닌 선수가 느슨한 공을 잡지 못한다(반응 시간 — 핑퐁 방지). 킥이 풀어 준다.</summary>
+        long _lockUntil = long.MinValue / 4;
+        int _lockOwner = -1;
 
         // 파생 캐시 (상태 아님)
         readonly Dictionary<int, MatchPlayer> _players = new Dictionary<int, MatchPlayer>();
@@ -393,6 +396,8 @@ namespace RoadToPro.MatchEngine.Actions
             _flightTarget = a.Kind == BallActionKind.Pass ? a.TargetSlot : -1;
             ctx.LastKickSlot = a.KickerSlot;
             ctx.LastKickSubstep = abs;
+            _lockUntil = long.MinValue / 4; // 092 FR-14: 킥으로 나간 공은 잠금 대상이 아니다
+            _lockOwner = -1;
             ctx.LastTackleVictim = tackle ? victim : -1;
             ctx.LastKickKind = (byte)a.Kind;
             if (Duels.Enabled && !tackle) // 071: 010 파이프라인만 (006 대체 파이프라인은 그대로 — 해시 불변)
@@ -564,6 +569,8 @@ namespace RoadToPro.MatchEngine.Actions
                 if (!ctx.IsSlotControllable(s)) continue;
                 if ((s == ctx.LastKickSlot || s == ctx.LastTackleVictim) && abs - ctx.LastKickSubstep < 25) continue;
                 if (abs < _touchCooldown[s]) continue;
+                if (s != _lockOwner && abs < _lockUntil) continue; // 092 FR-14: 다른 선수가 막 건드린 공 — 반응 시간 안 (RNG 쓰기 전)
+                if (s != ctx.LastKickSlot && abs - ctx.LastKickSubstep < (long)(P.MinGap / ctx.BallParams.Dt + 0.5f)) continue; // 092 FR-17: 다른 선수가 막 찬·머리로 댄 공 — 최소 간격 (RNG 쓰기 전)
                 if (ctx.Kinematics.IsImmobile(s)) continue; // 070: 다운·회복 지연 중에는 공을 잡지 않는다
                 var isKeeper = Squad.IsKeeperSlot(s);
                 if (isKeeper && ctx.Keepers.ExcludedFromClaim(s)) continue;
@@ -591,8 +598,16 @@ namespace RoadToPro.MatchEngine.Actions
             }
         }
 
+        /// <summary>092 FR-14: 선수 s가 서브스텝 abs에 공을 건드렸다 — 다른 선수는 t_lock 동안 느슨한 공을 잡지 못한다.</summary>
+        public void Lock(MatchContext ctx, int s, long abs)
+        {
+            _lockOwner = s;
+            _lockUntil = abs + (long)(P.LockTime / ctx.BallParams.Dt + 0.5f);
+        }
+
         void Claim(MatchContext ctx, int s, long abs, int sub, float speed, bool hands, float pressure)
         {
+            Lock(ctx, s, abs);
             ref var ball = ref ctx.Ball;
             var pos = ball.Position;
             var ballDir = ball.Velocity.XY;
@@ -701,6 +716,7 @@ namespace RoadToPro.MatchEngine.Actions
             h.Add(_flightTarget);
             h.Add(_carrierTriggers); h.Add(_triggerSlot);
             for (int s = 0; s < ActionWorld.N; s++) { h.Add(_attempted[s]); h.Add(_touchCooldown[s]); }
+            h.Add(_lockUntil); h.Add(_lockOwner); // 092 FR-14
             Details.AddTo(ref h);
             Duels.AddTo(ref h);
             Shots.AddTo(ref h);
@@ -715,6 +731,7 @@ namespace RoadToPro.MatchEngine.Actions
             w.Write(_flightTarget);
             w.Write(_carrierTriggers); w.Write(_triggerSlot);
             for (int s = 0; s < ActionWorld.N; s++) { w.Write(_attempted[s]); w.Write(_touchCooldown[s]); }
+            w.Write(_lockUntil); w.Write(_lockOwner); // 092 FR-14
             Details.Write(w);
             Duels.Write(w);
             Shots.Write(w);
@@ -729,6 +746,7 @@ namespace RoadToPro.MatchEngine.Actions
             _flightTarget = r.ReadInt();
             _carrierTriggers = r.ReadByte(); _triggerSlot = r.ReadInt();
             for (int s = 0; s < ActionWorld.N; s++) { _attempted[s] = r.ReadBool(); _touchCooldown[s] = r.ReadLong(); }
+            _lockUntil = r.ReadLong(); _lockOwner = r.ReadInt(); // 092 FR-14
             Details.Read(r);
             Duels.Read(r);
             Shots.Read(r);

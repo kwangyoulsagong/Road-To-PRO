@@ -80,6 +80,23 @@ class RunTests(unittest.TestCase):
         self.assertIn("검증할 코드 변경 없음", out.getvalue())
 
 
+class PartialEnvTests(unittest.TestCase):
+    """중간 단계는 FARM_VERIFY_PARTIAL=1, 마지막 단계는 없음 (뒤 단계가 채울 증거 없는 AC로 멈추지 않게)."""
+
+    def test_env_only_before_last(self):
+        steps = [("logic", {"scope": "auto"}), ("shot", {"scenario": "x"})]
+        seen = []
+        orig = verify.subprocess.call
+        verify.subprocess.call = lambda cmd, cwd=None, env=None: seen.append(env.get("FARM_VERIFY_PARTIAL")) or 0
+        try:
+            r = verify._subprocess_runner("099", [], steps)
+            for st in steps:
+                r(st)
+        finally:
+            verify.subprocess.call = orig
+        self.assertEqual(seen, ["1", None])
+
+
 class CliTests(unittest.TestCase):
     def test_verify_command_wired(self):
         seen = []

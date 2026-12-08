@@ -191,7 +191,9 @@ namespace RoadToPro.Presentation.Players.Logic
                     float s0 = StillFrom(e, start, end);
                     if (s0 > start + 0.5f && q.Role != CelebrationRole.Scorer) start = s0;
                     float stageEnd = end;
-                    end = Math.Min(end, MovingFrom(e, Math.Max(start, anchor - 0.2f), end));
+                    // 092 T08: 득점자는 정점 시각이 고정이고 계획상 그 순간 도착한다 — 정점 0.2 s 전부터 서 있기를 요구하면 늦게 도착하는 득점자(골 6.5 s 뒤 도착,
+                    // 시드 20261143 골 55122)의 마무리 동작이 통째로 빠진다. 득점자는 정점부터만 본다(달려오며 하는 무릎 슬라이드 등)
+                    end = Math.Min(end, MovingFrom(e, Math.Max(start, q.Role == CelebrationRole.Scorer ? anchor : anchor - 0.2f), end));
                     // 잠깐 멈췄다 다시 움직인 경우(감속 중 한순간 정지) — 다음에 서 있는 구간으로 옮긴다 (득점자는 정점 시각 고정이라 제외)
                     float lead = anchor - start;
                     while (start >= end - ActionFadeOut && q.Role != CelebrationRole.Scorer && end < stageEnd - ActionFadeOut)
