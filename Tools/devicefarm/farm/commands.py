@@ -272,10 +272,13 @@ def cmd_logic(args, argv):
         raise VerificationFailed("성능 예산·회귀 실패")
     verdict = report.verdict_of(ev)
     if verdict == "fail":
-        missing = [k for k, v in ev["acEvidence"].items() if not all(i["ok"] for i in v)]
-        if ev.get("requireAllAcs"):
-            missing += [a["id"] for a in info["acs"] if a["id"] not in ev["acEvidence"] and a["id"] not in deferred]
-        raise VerificationFailed(f"증거가 없거나 실패한 AC: {', '.join(missing)}")
+        failed = [k for k, v in ev["acEvidence"].items() if not all(i["ok"] for i in v)]
+        absent = [a["id"] for a in info["acs"] if a["id"] not in ev["acEvidence"] and a["id"] not in deferred] if ev.get("requireAllAcs") else []
+        # specs/093 FR-12: farm verify 중간 단계는 뒤 단계(shot 등)가 채울 증거 없는 AC로 멈추지 않는다 — 실패한 AC만 멈춘다
+        if not failed and absent and os.environ.get("FARM_VERIFY_PARTIAL"):
+            log(f"[farm] 증거 없는 AC {', '.join(absent)} — verify 뒤 단계에서 채운다")
+        else:
+            raise VerificationFailed(f"증거가 없거나 실패한 AC: {', '.join(failed + absent)}")
     if verdict == "deferred":
         for ac in report.pending_deferred(ev):
             log(f"[farm] 보류 {ac}: {deferred[ac]}")
