@@ -190,6 +190,11 @@ def generate(lods, clip_ids, seed, stem_dir, preview, command):
             keep.add(int(cel["touch"]["frame"]))
         keep.update(int(k) for k in (cel.get("kneeSupport") or []))
         cel_keep[t["id"]] = keep
+    # 091 (클립 메모리 080 예산 +80 % — GK 받기 동작 5개 추가): GK 클립도 같은 오차 한도로 키를 줄인다 — 접촉 프레임은 남긴다
+    for t in tags:
+        if t.get("group") == "keeper" and t["id"] not in cel_keep:
+            c = t.get("contact")
+            cel_keep[t["id"]] = {int(c["frame"])} if c else set()
     export.reduce_animation_keys(os.path.join(stem_dir, "player.glb"), cel_keep)
     from player import hands as HD
     export.write_json(os.path.join(stem_dir, "player.clips.json"),

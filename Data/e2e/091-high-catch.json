@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "id": "091-high-catch",
+  "spec": "091",
+  "description": "091: 090과 같은 경기(시드 20261191)·같은 접촉(틱 52840, 1v1 덮치기 중 앞 약 8 m에서 띄워 온 1.3 m 공 손 받기) — 091 뒤 스마더 이벤트 없이 높은 손 받기로 기록, 3D는 높은 손 받기 후보로 재생. 덮치기 0.3 s 전과 접촉 순간. GK 손이 공 근처(화면 투영 ≤ 공 지름 2배) 육안 승인 (AC-04)",
+  "scene": "Highlight041",
+  "fixture": {
+    "save": null,
+    "seed": 20261191
+  },
+  "profiles": [
+    "mac-m1-1600p"
+  ],
+  "acs": [
+    "AC-04"
+  ],
+  "defaults": {
+    "timeoutSec": 60
+  },
+  "steps": [
+    {
+      "type": "goto",
+      "screen": "livePlay090"
+    },
+    {
+      "type": "waitFor",
+      "highlightScene": 0,
+      "timeoutSec": 240
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze090.pre"
+    },
+    {
+      "type": "capture",
+      "name": "gk_high_catch_pre",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze090"
+    },
+    {
+      "type": "capture",
+      "name": "gk_high_catch",
+      "kind": "3d"
+    }
+  ]
+}

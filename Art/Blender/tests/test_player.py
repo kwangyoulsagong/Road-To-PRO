@@ -409,7 +409,8 @@ class ClipList_CoversFr31(unittest.TestCase):
 
 class CelebrationKeys_Reduced(unittest.TestCase):
     """specs/060 T24b (AC-14 클립 메모리 +15%): 세리머니 클립은 채널마다 키를 오차 한도 안에서 줄인다 —
-    전체 키가 매 프레임 샘플링의 30% 이하, 채널마다 처음·끝과 정점·접촉 프레임 키는 남는다. 다른 클립은 매 프레임 그대로."""
+    전체 키가 매 프레임 샘플링의 30% 이하, 채널마다 처음·끝과 정점·접촉 프레임 키는 남는다. GK 클립도 줄이되 처음·끝·접촉 키는 남는다(091 T05c).
+    다른 클립은 매 프레임 그대로."""
 
     def test_celebration_keys_reduced_and_marks_kept(self):
         g = generated("default")
@@ -422,6 +423,16 @@ class CelebrationKeys_Reduced(unittest.TestCase):
             n = t["frames"] + 1
             counts = [acc[s["input"]]["count"] for s in a["samplers"]]
             cel = t.get("celebration")
+            if not cel and t.get("group") == "keeper":
+                # 091 T05c: GK 클립도 같은 오차 한도로 줄인다 — 채널마다 처음·끝·접촉 프레임 키는 남는다
+                gk_marks = {0.0, t["frames"] / 30.0}
+                if t.get("contact"):
+                    gk_marks.add(t["contact"]["frame"] / 30.0)
+                for s in a["samplers"]:
+                    times = g.accessor_floats(s["input"])
+                    for m in gk_marks:
+                        self.assertTrue(any(abs(x - m) < 1e-4 for x in times), f"{a['name']} {m:.3f}s 키 없음")
+                continue
             if not cel:
                 self.assertTrue(all(c == n for c in counts), a["name"])
                 continue

@@ -39,6 +39,8 @@ SPEC_ART = {
             "title": "Blender 미리보기 (GK 동작 접촉 순간 — 다이빙 6 · 잡기·쳐내기·펀칭·클레임·스마더·배급·앞 덮치기 · 대표 클립 · LOD/체형)"},
     "060": {"pattern": ("test_player.py",), "sets": ("default",), "views": ("poses", "lineup"), "stem": "player", "cols": 1,
             "title": "Blender 미리보기 (세리머니 클립 21종 · 대표 클립 · LOD/체형)"},  # 2026-12-04 T24: 없어서 044(경기장) 테스트가 돌던 것을 바로잡음
+    "091": {"pattern": ("test_player.py",), "sets": ("default",), "views": ("poses", "lineup"), "stem": "player", "cols": 1,
+            "title": "Blender 미리보기 (GK 받기 동작 추가 — 허리·몸 가까운 가슴·머리 받기, 허리 높이 앞 받기 2종 · 대표 클립 · LOD/체형)"},  # 2026-12-07: 없어서 044(경기장) 테스트가 돌던 것을 바로잡음
     "088": {"pattern": ("test_player.py", "test_hair.py", "test_face.py", "test_docs.py"), "sets": ("default",),
             "views": ("heads", "lineup", "base-heads"), "stem": "player", "cols": 1,
             "title": "Blender 미리보기 (그루밍 v2 헤어 34종 단색(결 아틀라스·디더 없음) · LOD/체형 · 바탕 머리 8 — MakeHuman CC0 얼굴)"},

@@ -235,7 +235,7 @@ namespace RoadToPro.Tests.EditMode.Presentation.Players
             Assert.AreEqual(a.Timeline(0).Get(0).Clip, b.Timeline(0).Get(0).Clip);
         }
 
-        // ---------------------------------------------------------------- 090: 공중 스마더 (FR-01, AC-01·02·03)
+        // ---------------------------------------------------------------- 090·091: 높은 손 받기 (091 FR-03·04, AC-03)
 
         static AnimEvent HandReceive(float ballY, float t = 1f, int entity = 0) =>
             new AnimEvent(t, 7, SimEventKind.Interception, entity, -1, BodyPart.Hand, ActionOutcome.Success, new Vec3(0f, ballY, 1.2f), Vec3.Zero,
@@ -248,25 +248,25 @@ namespace RoadToPro.Tests.EditMode.Presentation.Players
             return new AnimEvent(t, 8, SimEventKind.Smother, entity, -1, BodyPart.Hand, ActionOutcome.Success, Vec3.Zero, Vec3.Zero, KeeperMotion.PackFlags(se));
         }
 
-        static List<int> Expected(AnimationMap map, float ballY)
-        {
-            var band = map.KeeperCandidates(ballY < KeeperMotion.BandMidMax ? KeeperMotionKind.CatchChest : KeeperMotionKind.ClaimJump, DiveHeight.Mid);
-            var o = new List<int>(band);
-            foreach (var i in map.KeeperSmotherAerial) if (!o.Contains(i)) o.Add(i);
-            return o;
-        }
+        static IReadOnlyList<int> Band(float ballY) =>
+            AnimTestKit.Map.KeeperCandidates(ballY < KeeperMotion.BandMidMax ? KeeperMotionKind.CatchChest : KeeperMotionKind.ClaimJump, DiveHeight.Mid);
 
+        /// <summary>091: 높은 손 받기(≥ 0.6 m)는 높이 구간 후보 그대로이고, 가슴·머리 위 두 구간 모두 앞으로 내디디며 받기(gk_lunge_mid)가 들어 있다. 스마더 짝 유무와 무관.</summary>
         [Test]
-        public void AerialSmother_AddsForwardLunge()
+        public void HighReceive_IncludesForwardLunge()
         {
-            Assert.IsNotEmpty(AnimTestKit.Map.KeeperSmotherAerial, "043-anim-map keeper.SmotherAerial");
             int lunge = AnimTestKit.Lib.IndexOf("gk_lunge_mid");
             foreach (var y in new[] { 0.60f, 1.49f, 1.50f, 1.80f })
             {
-                var c = Cands(HandReceive(y), SmotherAt());
-                CollectionAssert.AreEqual(Expected(AnimTestKit.Map, y), c, "공 높이 " + y);
+                var c = Cands(HandReceive(y));
+                CollectionAssert.AreEqual(Band(y), c, "공 높이 " + y);
                 CollectionAssert.Contains(c, lunge, "공 높이 " + y);
-                CollectionAssert.AllItemsAreUnique(c, "공 높이 " + y);
+                CollectionAssert.AreEqual(c, Cands(HandReceive(y), SmotherAt()), "스마더 짝 무관 " + y);
+                // 091 FR-08: 몸 가까운 공 받기 — 머리 받기는 두 구간 모두, 허리·가슴 몸 가까이·허리 앞 받기는 1.5 m 미만 구간
+                CollectionAssert.Contains(c, AnimTestKit.Lib.IndexOf("gk_catch_head"), "공 높이 " + y);
+                if (y < KeeperMotion.BandMidMax)
+                    foreach (var id in new[] { "gk_catch_waist", "gk_catch_body", "gk_lunge_waist", "gk_lunge_waist_short" })
+                        CollectionAssert.Contains(c, AnimTestKit.Lib.IndexOf(id), id + " 공 높이 " + y);
             }
         }
 
@@ -280,32 +280,11 @@ namespace RoadToPro.Tests.EditMode.Presentation.Players
         }
 
         [Test]
-        public void HandReceive_NoSmother_Unchanged()
+        public void HighReceive_SameInput_SameCandidates()
         {
-            var claim = AnimTestKit.Map.KeeperCandidates(KeeperMotionKind.ClaimJump, DiveHeight.Mid);
-            CollectionAssert.AreEqual(claim, Cands(HandReceive(1.55f)), "짝 없음");
-            CollectionAssert.AreEqual(claim, Cands(HandReceive(1.55f), SmotherAt(entity: 11)), "다른 GK");
-            CollectionAssert.AreEqual(claim, Cands(HandReceive(1.55f), SmotherAt(t: 1f + 1f / 30f)), "1/60 s 초과");
-        }
-
-        [Test]
-        public void AerialSmother_SameInput_SameCandidates()
-        {
-            var a = new List<int>(Cands(HandReceive(1.55f), SmotherAt()));
-            var b = new List<int>(Cands(HandReceive(1.55f), SmotherAt()));
+            var a = new List<int>(Cands(HandReceive(1.55f)));
+            var b = new List<int>(Cands(HandReceive(1.55f)));
             CollectionAssert.AreEqual(a, b);
-        }
-
-        [Test]
-        public void SmotherAerialKeyMissing_FallsBack()
-        {
-            var json = System.Text.RegularExpressions.Regex.Replace(AnimTestKit.MapJson, "\"SmotherAerial\"\\s*:\\s*\\[[^\\]]*\\]\\s*,?", "");
-            var map = AnimationMap.Parse(json, AnimTestKit.Lib, NullLogger.Instance);
-            Assert.IsEmpty(map.KeeperSmotherAerial);
-            var ev = HandReceive(1.55f);
-            var all = new List<AnimEvent> { SmotherAt(), ev };
-            CollectionAssert.AreEqual(map.KeeperCandidates(KeeperMotionKind.ClaimJump, DiveHeight.Mid),
-                KeeperMotion.Candidates(map, all, ev, map.Candidates(ev.Kind, ev.Outcome)));
         }
     }
 }

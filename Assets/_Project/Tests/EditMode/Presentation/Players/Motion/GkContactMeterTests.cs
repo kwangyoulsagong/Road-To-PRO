@@ -154,7 +154,7 @@ namespace RoadToPro.Tests.EditMode.Presentation.Players.Motion
 
         /// <summary>
         /// 080 T13: 010 실경기(시드 7400~7403, 4-3-3 vs 4-4-2) GK 장면 — 073 스마더, GK 손 받기(크로스 클레임·느슨한 공), 074 굴리기·던지기.
-        /// 종류마다 최대 4장면(090 FR-03: 스마더는 개수 제한 없이 전부), 이벤트 앞뒤 1 s(30 틱) 클립. 경기 4개는 병렬로 한 번만.
+        /// 종류마다 최대 4장면(090 FR-03: 스마더, 091 FR-05: 공 ≥ 0.6 m 손 받기는 개수 제한 없이 전부), 이벤트 앞뒤 1 s(30 틱) 클립. 경기 4개는 병렬로 한 번만.
         /// </summary>
         static List<(string, MotionReport)> LiveKeeperScenes()
         {
@@ -181,7 +181,8 @@ namespace RoadToPro.Tests.EditMode.Presentation.Players.Motion
                         : e.Kind == SimEventKind.Distribution && e.A == (int)RoadToPro.MatchEngine.Goalkeeper.DistributionKind.Throw ? "throw" : null;
                     if (kind == null) continue;
                     count.TryGetValue(kind, out var n);
-                    if (n >= 4 && kind != "smother") continue;
+                    bool high = kind == "claim" && e.Z >= KeeperMotion.BandLowMax; // 091 FR-05
+                    if (n >= 4 && kind != "smother" && !high) continue;
                     count[kind] = n + 1;
                     var clip = sim.ExtractClip(System.Math.Max(0, e.Tick - 30), e.Tick + 30);
                     var data = ClipConverter.ToHighlight(clip, PitchSpec.Default);
@@ -195,7 +196,7 @@ namespace RoadToPro.Tests.EditMode.Presentation.Players.Motion
 
         /// <summary>
         /// 080 AC-04: 스마더·클레임·굴리기 손–공 ≤ 10 cm, 시각 차 ±33 ms. 던지기는 클립·시각 차만, 손–공 기록(FR-06, D31).
-        /// 090 AC-01: 공중 스마더(스마더와 짝인 손 받기, 공 ≥ 0.6 m)도 같은 기준 — 1건 이상.
+        /// 091 AC-03: 높은 GK 손 받기(공 ≥ 0.6 m, 스마더 짝 무관 — 090 "공중 스마더"였던 접촉 포함)도 같은 기준 — 1건 이상.
         /// </summary>
         [Test]
         public void SmotherClaimDistribution_HandBallWithin10cm()
@@ -209,24 +210,31 @@ namespace RoadToPro.Tests.EditMode.Presentation.Players.Motion
                     bool receive = c.Kind == SimEventKind.BallRecovered || c.Kind == SimEventKind.Interception || c.Kind == SimEventKind.PassReceived;
                     // 060 T24d: 땅볼 스마더 받기는 059 T20a부터 땅볼 잡기 클립도 후보라 클립 이름이 아니라 짝 이벤트(같은 순간 Smother · 공 낮음)로 고른다
                     var pair = receive ? SmotherPair(LiveScenes[r.Scene], c) : (paired: false, ballY: 0f, forward: 0f);
-                    bool aerial = kind == "smother" && pair.paired && pair.ballY >= KeeperMotion.BandLowMax; // 090 FR-01
-                    bool target = kind == "smother" ? c.Kind == SimEventKind.Smother || (pair.paired && !aerial) || aerial
+                    bool high = receive && pair.ballY >= KeeperMotion.BandLowMax; // 091 FR-05: 높은 손 받기
+                    bool target = high || (kind == "smother" ? c.Kind == SimEventKind.Smother || pair.paired
                         : kind == "claim" ? receive
-                        : c.Kind == SimEventKind.Pass;
-                    string tag = aerial ? "aerial-smother" : kind;
-                    TestContext.WriteLine($"{(target ? "" : "  (참고) ")}{tag} {r.Scene} {c.Kind} {c.Clip} 손–공 {c.Distance * 100:0.0} cm 시각 {c.TimeError * 1000:0} ms"
-                                          + (pair.paired ? $" 공 높이 {pair.ballY:0.00} 앞 {pair.forward:0.00} m" : ""));
+                        : c.Kind == SimEventKind.Pass);
+                    string tag = high ? "high-receive" : kind;
+                    TestContext.WriteLine($"{(target ? "" : "  (참고) ")}{tag} {r.Scene} {c.Kind} {c.Clip} 손–공 {c.Distance * 100:0.0} cm(접촉 {c.DistanceAtContact * 100:0.0} · 시뮬 공 {c.DistanceRaw * 100:0.0} · 루트 {c.RootError * 100:0.0}) 시각 {c.TimeError * 1000:0} ms"
+                                          + (receive ? $" 공 높이 {pair.ballY:0.00} 앞 {pair.forward:0.00} m{(pair.paired ? " (스마더 짝)" : "")}" : ""));
                     if (!target) continue;
                     seen.TryGetValue(tag, out var n);
                     seen[tag] = n + 1;
                     if (!c.Clip.StartsWith("gk_", System.StringComparison.Ordinal)) fails.AppendLine($"{r.Scene} GK 클립 아님 {c.Clip}");
                     if (c.TimeError > 0.0335f) fails.AppendLine($"{r.Scene} {c.Clip} 시각 차 {c.TimeError * 1000:0} ms");
-                    if (kind != "throw" && c.Distance > 0.10f) fails.AppendLine($"{r.Scene} {c.Clip} 손–공 {c.Distance * 100:0.0} cm");
+                    // 091 (2026-12-07 사용자 결정 "054 기준 유지 + 55537 예외"): 판정은 054 정의(1 ms 전 화면 공) 그대로.
+                    // 예외: D34 — 서브스텝 접촉을 30 Hz 프레임 공이 접촉 직전에 따라잡아 1 ms 전 화면 공이 벗어나는 장면. 접촉 프레임 ≤ 10 cm를 대신 본다
+                    bool d34 = high && System.Array.IndexOf(D34Scenes, r.Scene) >= 0;
+                    float judged = d34 ? c.DistanceAtContact : c.Distance;
+                    if (kind != "throw" && judged > 0.10f) fails.AppendLine($"{r.Scene} {c.Clip} 손–공 {judged * 100:0.0} cm{(d34 ? " (D34 접촉 프레임)" : "")}");
                 }
-            foreach (var k in new[] { "smother", "claim", "roll", "aerial-smother" })
+            foreach (var k in new[] { "smother", "claim", "roll", "high-receive" })
                 Assert.IsTrue(seen.ContainsKey(k), k + " 장면 없음");
             Assert.IsEmpty(fails.ToString());
         }
+
+        /// <summary>091 README D34 예외 장면: 접촉 직전 화면 공 따라잡기(접촉 프레임 0.1 cm · 1 ms 전 12.2 cm, 2026-12-07).</summary>
+        static readonly string[] D34Scenes = { "gk-claim-55537" };
 
         /// <summary>
         /// 손 받기 접촉이 같은 순간(±1/60 s) 같은 GK의 Smother 이벤트와 짝인지와 그 순간 공 높이·GK 앞 수평 거리(m).
@@ -274,6 +282,12 @@ namespace RoadToPro.Tests.EditMode.Presentation.Players.Motion
                         float fs = (float)System.Math.Sin(fy), fc = (float)System.Math.Cos(fy);
                         plan.HandReachAt(ev.Entity, a.ContactAt, out var reach, out _, out var w);
                         var v = sc.Data.Pos(ev.Entity, ev.Time + 0.05f) - sc.Data.Pos(ev.Entity, ev.Time - 0.05f);
+                        if (ev.BallPos.Y >= KeeperMotion.BandLowMax)
+                            foreach (var dt in new[] { -0.050f, -0.034f, -0.017f, -0.005f, -0.001f, 0f, 0.001f, 0.017f })
+                            {
+                                var bv = plan.BallVisual(ev.Time + dt); var br = sc.Data.BallAt(ev.Time + dt);
+                                TestContext.WriteLine($"   {r.Scene} 공 t{dt * 1000:+0;-0} ms 화면 ({bv.X:0.000},{bv.Y:0.000},{bv.Z:0.000}) 프레임 ({br.X:0.000},{br.Y:0.000},{br.Z:0.000}) 이벤트 ({ev.BallPos.X:0.000},{ev.BallPos.Y:0.000},{ev.BallPos.Z:0.000})");
+                            }
                         TestContext.WriteLine($"{kind} {r.Scene} {ev.Kind} t {ev.Time:0.00} 공 옆 {d.X * fc - d.Z * fs:+0.00;-0.00} 높이 {ev.BallPos.Y:0.00} 앞 {d.X * fs + d.Z * fc:+0.00;-0.00} GK 속도 {v.Length() * 10:0.0} | {c.Id} cp ({c.ContactPoint.X:0.00},{c.ContactPoint.Y:0.00},{c.ContactPoint.Z:0.00}) start {a.Start:0.00} rate {a.Rate:0.00} root ({a.RootOffset.X:0.00},{a.RootOffset.Z:0.00}) snap {a.Snap} reach |{reach.Length():0.00}| w {w:0.00}");
                     }
                 }

@@ -30,8 +30,8 @@ namespace RoadToPro.Verification.Samples.Highlight
         /// 판정은 <see cref="CelebrationGoal"/> — 장면 재생 쪽도 같은 함수로 골을 고른다.
         /// </summary>
         public const int CelHug = 1 << 15, CelNormal = 1 << 16, CelLateLevel = 1 << 17, CelBigLead = 1 << 18, CelConsolation = 1 << 19, CelOwnGoal = 1 << 20, CelMyFirst = 1 << 21;
-        /// <summary>specs/090 AC-05: 공중 스마더 — GK 손 받기가 같은 순간 스마더와 짝이고 공 높이 ≥ 0.6 m (<see cref="IsAerialSmother"/>).</summary>
-        public const int KeeperAerialSmother = 1 << 22;
+        /// <summary>specs/090·091: GK 높은 손 받기 — 공 높이 ≥ 0.6 m (<see cref="IsKeeperHighCatch"/>).</summary>
+        public const int KeeperHighCatch = 1 << 22;
         /// <summary>060 상황 순서 (e2e/060-situations 장면 번호 = 이 배열 순번).</summary>
         public static readonly int[] CelSituations = { CelNormal, CelLateLevel, CelBigLead, CelConsolation, CelOwnGoal, CelMyFirst };
         const int LateMinute = 80, BigLead = 3; // 060 plan "situations" (lateMinute 80, bigLead 3)
@@ -75,23 +75,15 @@ namespace RoadToPro.Verification.Samples.Highlight
         public static bool IsVisibleSmother(in SimEvent e) => e.Kind == SimEventKind.Smother && OwnGoalDepth(e) >= 4f;
 
         /// <summary>
-        /// 090: log[k]가 공중 스마더 손 받기 — 손 받기(BallRecovered·Interception·PassReceived, Part = Hand)이고 공 높이(Z) ≥ KeeperMotion.BandLowMax,
-        /// 같은 선수의 Smother 이벤트가 같은 틱 서브스텝 ±1 안(재생 쪽 짝 판정 ±1/60 s와 같은 범위)에 있다.
+        /// 091: log[k]가 GK 높은 손 받기 — 손 받기(BallRecovered·Interception·PassReceived, Part = Hand)이고 공 높이(Z) ≥ KeeperMotion.BandLowMax.
+        /// (090의 "스마더와 짝" 조건은 091에서 높은 공 스마더 이벤트가 없어져 쓸 수 없고, 기록에 1v1 덮치기 상태가 남지 않는다 — 1v1 장면은 시드·틱으로 고정한다.)
         /// </summary>
-        public static bool IsAerialSmother(SimEvent[] log, int k)
+        public static bool IsKeeperHighCatch(SimEvent[] log, int k)
         {
             var e = log[k];
             if (e.Part != BodyPart.Hand || e.PlayerId < 0) return false;
             if (e.Kind != SimEventKind.BallRecovered && e.Kind != SimEventKind.Interception && e.Kind != SimEventKind.PassReceived) return false;
-            if (e.Z < RoadToPro.Presentation.Players.Logic.KeeperMotion.BandLowMax) return false;
-            int sub = System.Math.Max((int)e.Substep, 0);
-            for (int j = System.Math.Max(0, k - 16); j < log.Length && j <= k + 16; j++)
-            {
-                var o = log[j];
-                if (o.Kind != SimEventKind.Smother || o.PlayerId != e.PlayerId || o.Tick != e.Tick) continue;
-                if (System.Math.Abs(System.Math.Max((int)o.Substep, 0) - sub) <= 1) return true;
-            }
-            return false;
+            return e.Z >= RoadToPro.Presentation.Players.Logic.KeeperMotion.BandLowMax;
         }
 
         /// <summary>083: 놓친 경합 Header 이벤트 (B = 경합 기록 첫 번호 + 1).</summary>
@@ -142,7 +134,7 @@ namespace RoadToPro.Verification.Samples.Highlight
             if ((mask & KeeperRush) != 0) parts.Add("GK 돌진");
             if ((mask & KeeperClaim) != 0) parts.Add("크로스 잡기");
             if ((mask & KeeperSmother) != 0) parts.Add("스마더");
-            if ((mask & KeeperAerialSmother) != 0) parts.Add("공중 스마더");
+            if ((mask & KeeperHighCatch) != 0) parts.Add("GK 높은 손 받기");
             if ((mask & PenaltyDiveGoal) != 0) parts.Add("PK 조기 다이빙 반대편 실점");
             if ((mask & KeeperQuickThrow) != 0) parts.Add("캐치 직후 던지기");
             if ((mask & CelHug) != 0) parts.Add("포옹 2명 골");
@@ -183,7 +175,7 @@ namespace RoadToPro.Verification.Samples.Highlight
                 if (IsVisibleRush(e)) m |= KeeperRush;
                 if (IsKeeperClaim(e)) m |= KeeperClaim;
                 if (IsVisibleSmother(e)) m |= KeeperSmother;
-                if (IsAerialSmother(log, k)) m |= KeeperAerialSmother;
+                if (IsKeeperHighCatch(log, k)) m |= KeeperHighCatch;
                 if (IsQuickThrow(e)) m |= KeeperQuickThrow;
                 if (e.Kind == SimEventKind.PenaltyKeeper && PenaltyDiveGoalShot(log, k) >= 0) m |= PenaltyDiveGoal;
                 if (e.Kind == SimEventKind.Tackle)

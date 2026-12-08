@@ -145,6 +145,8 @@ namespace RoadToPro.MatchEngine.Goalkeeper
         public readonly float OneOnOneAdvance = 0.5f;
         public readonly float OneOnOneShootDist = 14.0f;
         public readonly float OneOnOneCommitTime = 0.3f;
+        /// <summary>091 FR-01: 1v1 덮치기 중 손 잡기 공 높이(m)가 이 값 이상이면 Smother 이벤트 없음.</summary>
+        public readonly float OneOnOneSmotherMaxHeight = 0.6f;
         public readonly float OneOnOneSpreadDist = 6.0f;
         public readonly float OneOnOneSpreadR0 = 0.3f;
         public readonly float OneOnOneSpreadDive = 0.3f;
@@ -333,6 +335,7 @@ namespace RoadToPro.MatchEngine.Goalkeeper
             OneOnOneAdvance = t.Get(Ids.OneOnOneAdvance);
             OneOnOneShootDist = t.Get(Ids.OneOnOneShootDist);
             OneOnOneCommitTime = t.Get(Ids.OneOnOneCommitTime);
+            OneOnOneSmotherMaxHeight = t.Get(Ids.OneOnOneSmotherMaxHeight);
             OneOnOneSpreadDist = t.Get(Ids.OneOnOneSpreadDist);
             OneOnOneSpreadR0 = t.Get(Ids.OneOnOneSpreadR0);
             OneOnOneSpreadDive = t.Get(Ids.OneOnOneSpreadDive);
