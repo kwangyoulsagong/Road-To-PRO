@@ -234,5 +234,78 @@ namespace RoadToPro.Tests.EditMode.Presentation.Players
             Assert.AreEqual(ha, hb);
             Assert.AreEqual(a.Timeline(0).Get(0).Clip, b.Timeline(0).Get(0).Clip);
         }
+
+        // ---------------------------------------------------------------- 090: 공중 스마더 (FR-01, AC-01·02·03)
+
+        static AnimEvent HandReceive(float ballY, float t = 1f, int entity = 0) =>
+            new AnimEvent(t, 7, SimEventKind.Interception, entity, -1, BodyPart.Hand, ActionOutcome.Success, new Vec3(0f, ballY, 1.2f), Vec3.Zero,
+                KeeperMotion.PackFlags(SimEvent.Make(SimEventKind.Interception)));
+
+        static AnimEvent SmotherAt(float t = 1f, int entity = 0)
+        {
+            var se = SimEvent.Make(SimEventKind.Smother);
+            se.A = (int)KeeperMotionKind.Smother;
+            return new AnimEvent(t, 8, SimEventKind.Smother, entity, -1, BodyPart.Hand, ActionOutcome.Success, Vec3.Zero, Vec3.Zero, KeeperMotion.PackFlags(se));
+        }
+
+        static List<int> Expected(AnimationMap map, float ballY)
+        {
+            var band = map.KeeperCandidates(ballY < KeeperMotion.BandMidMax ? KeeperMotionKind.CatchChest : KeeperMotionKind.ClaimJump, DiveHeight.Mid);
+            var o = new List<int>(band);
+            foreach (var i in map.KeeperSmotherAerial) if (!o.Contains(i)) o.Add(i);
+            return o;
+        }
+
+        [Test]
+        public void AerialSmother_AddsForwardLunge()
+        {
+            Assert.IsNotEmpty(AnimTestKit.Map.KeeperSmotherAerial, "043-anim-map keeper.SmotherAerial");
+            int lunge = AnimTestKit.Lib.IndexOf("gk_lunge_mid");
+            foreach (var y in new[] { 0.60f, 1.49f, 1.50f, 1.80f })
+            {
+                var c = Cands(HandReceive(y), SmotherAt());
+                CollectionAssert.AreEqual(Expected(AnimTestKit.Map, y), c, "공 높이 " + y);
+                CollectionAssert.Contains(c, lunge, "공 높이 " + y);
+                CollectionAssert.AllItemsAreUnique(c, "공 높이 " + y);
+            }
+        }
+
+        [Test]
+        public void GroundSmother_Unchanged()
+        {
+            var c = Cands(HandReceive(0.59f), SmotherAt());
+            CollectionAssert.Contains(c, AnimTestKit.Lib.IndexOf("gk_smother_l"));
+            CollectionAssert.Contains(c, AnimTestKit.Lib.IndexOf("gk_catch_ground"));
+            CollectionAssert.DoesNotContain(c, AnimTestKit.Lib.IndexOf("gk_lunge_mid"));
+        }
+
+        [Test]
+        public void HandReceive_NoSmother_Unchanged()
+        {
+            var claim = AnimTestKit.Map.KeeperCandidates(KeeperMotionKind.ClaimJump, DiveHeight.Mid);
+            CollectionAssert.AreEqual(claim, Cands(HandReceive(1.55f)), "짝 없음");
+            CollectionAssert.AreEqual(claim, Cands(HandReceive(1.55f), SmotherAt(entity: 11)), "다른 GK");
+            CollectionAssert.AreEqual(claim, Cands(HandReceive(1.55f), SmotherAt(t: 1f + 1f / 30f)), "1/60 s 초과");
+        }
+
+        [Test]
+        public void AerialSmother_SameInput_SameCandidates()
+        {
+            var a = new List<int>(Cands(HandReceive(1.55f), SmotherAt()));
+            var b = new List<int>(Cands(HandReceive(1.55f), SmotherAt()));
+            CollectionAssert.AreEqual(a, b);
+        }
+
+        [Test]
+        public void SmotherAerialKeyMissing_FallsBack()
+        {
+            var json = System.Text.RegularExpressions.Regex.Replace(AnimTestKit.MapJson, "\"SmotherAerial\"\\s*:\\s*\\[[^\\]]*\\]\\s*,?", "");
+            var map = AnimationMap.Parse(json, AnimTestKit.Lib, NullLogger.Instance);
+            Assert.IsEmpty(map.KeeperSmotherAerial);
+            var ev = HandReceive(1.55f);
+            var all = new List<AnimEvent> { SmotherAt(), ev };
+            CollectionAssert.AreEqual(map.KeeperCandidates(KeeperMotionKind.ClaimJump, DiveHeight.Mid),
+                KeeperMotion.Candidates(map, all, ev, map.Candidates(ev.Kind, ev.Outcome)));
+        }
     }
 }
