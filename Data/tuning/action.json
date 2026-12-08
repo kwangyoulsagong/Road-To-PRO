@@ -64,6 +64,8 @@
     {"id": "act.touch.controlDist", "default": 1.5, "min": 0, "max": 3, "unit": "m", "tag": "[대체]", "source": "specs/008 FR-67 이 거리 이하 이격은 컨트롤 유지(몰고 가는 거리), 넘으면 느슨한 공 — 불안한 터치 기준과 같은 시작값 (T13 1차 조정: 0.5면 수신 65%가 느슨한 공)"},
     {"id": "act.touch.heavy", "default": 1.5, "min": 0, "max": 5, "unit": "m", "tag": "[설계]", "source": "specs/008 FR-67 이격 > 1.5 m 불안한 터치 (070 FR-14)"},
     {"id": "act.touch.cooldown", "default": 0.05, "min": 0, "max": 1, "unit": "s", "tag": "[대체]", "source": "specs/008 첫 터치 이격 뒤 수신자 재접촉 쿨다운"},
+    {"id": "act.touch.minGap", "default": 0.1, "min": 0, "max": 1, "unit": "s", "tag": "[제안]", "source": "specs/092 FR-17 다른 선수가 공을 건드린 뒤(킥·헤더 포함) 공을 잡지 못하는 최소 간격 (2026-12-08)"},
+    {"id": "act.touch.lockTime", "default": 0.2, "min": 0, "max": 1, "unit": "s", "tag": "[제안]", "source": "specs/092 FR-14 다른 선수가 공을 건드린 뒤 느슨한 공을 잡지 못하는 반응 시간 (핑퐁 방지, 2026-12-08)"},
     {"id": "act.kick.reach", "default": 0.9, "min": 0.3, "max": 2, "unit": "m", "tag": "[대체]", "source": "specs/008 FR-65 사용 발 도달 거리 [미정]"},
     {"id": "act.kick.windupInside", "default": 0.15, "min": 0, "max": 1, "unit": "s", "tag": "[대체]", "source": "specs/008 FR-66 킥 준비 시간 — 인사이드"},
     {"id": "act.kick.windupInstep", "default": 0.25, "min": 0, "max": 1, "unit": "s", "tag": "[대체]", "source": "specs/008 FR-66 — 인스텝"},

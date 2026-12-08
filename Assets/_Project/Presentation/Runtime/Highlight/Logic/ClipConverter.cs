@@ -21,6 +21,21 @@ namespace RoadToPro.Presentation.Highlight.Logic
         const double HalfPi = Math.PI * 0.5d, TwoPi = Math.PI * 2d;
 
         /// <summary>시뮬 이벤트의 재생 시각. 서브스텝이 없는 이벤트(틱 시작)는 틱 시작 시각이다.</summary>
+        /// <summary>
+        /// 092 FR-01·02: 접촉 이벤트 시각 = 그 이벤트 공 위치(SimEvent X·Y·Z)가 속한 시각. 공 적분 뒤에 판정하는 이벤트(받기·캐치 등)의 공은
+        /// 서브스텝 끝 위치라 <see cref="EventTime"/>(서브스텝 시작)에 한 서브스텝을 더한다(<see cref="EventBallTiming"/>, 092 T01 실측).
+        /// 그래야 화면 공 접촉 키가 기록 궤적 위에 놓여 접촉 직전에 공이 따라잡지 않는다. 클립 마지막 프레임은 넘지 않는다.
+        /// </summary>
+        public static double ContactTime(ReplayClip clip, in SimEvent e)
+        {
+            double t = EventTime(e), c = t + EventBallTiming.Offset(e.Kind, e.Part);
+            double last = clip.Frames[clip.Frames.Length - 1].Index / (double)HighlightData.FrameRate;
+            return c > last && t <= last ? last : c;
+        }
+
+        /// <summary>재생이 동작으로 옮기는 액션 이벤트 종류 범위 (092: 이벤트 공 시각 실측 대상과 같게).</summary>
+        public static bool IsActionKind(SimEventKind k) => (int)k >= FirstActionKind && (int)k < EndActionKind;
+
         public static double EventTime(in SimEvent e) =>
             e.Tick * 0.1d + Math.Max((int)e.Substep, 0) * 0.01d;
 
@@ -79,14 +94,17 @@ namespace RoadToPro.Presentation.Highlight.Logic
                         EventBall(ev, data.Ball[df], pitch), BallVelocityAfter(data, df), KeeperMotion.PackFlags(dive)));
                     continue;
                 }
-                double time = EventTime(ev);
+                double time = ContactTime(clip, ev); // 092 FR-01·02: 이벤트 공 위치가 속한 시각 (공 적분 뒤 판정 = 서브스텝 끝)
                 int frame = FrameIndex(clip, time);
                 int entity = SlotOf(clip.Frames[frame], ev.PlayerId);
                 if (entity < 0) continue;
                 // 070: 태클은 공을 따냈으면 Win, 빗나갔으면 Fail(공에 닿지 않는 동작, 054 FR-36) — A 비트
-                var outcome = ev.Kind == SimEventKind.Tackle ? ((ev.A & EventCodes.TackleWon) != 0 ? ActionOutcome.Win : ActionOutcome.Fail) : ActionOutcome.Success;
+                // 092 FR-18: 이겼지만 공에 닿지 않은 태클(캐리어가 공을 놓침)은 공에 맞추지 않는 동작 — 빗나간 태클과 같이 재생
+                var outcome = ev.Kind == SimEventKind.Tackle ? ((ev.A & EventCodes.TackleWon) != 0 && (ev.A & EventCodes.TackleNoBall) == 0 ? ActionOutcome.Win : ActionOutcome.Fail) : ActionOutcome.Success;
                 data.Events.Add(new AnimEvent((float)time, ev.Seq, ev.Kind, entity, SlotOf(clip.Frames[frame], ev.OtherId), ev.Part,
-                    outcome, EventBall(ev, data.Ball[frame], pitch), BallVelocityAfter(data, frame), KeeperMotion.PackFlags(ev)));
+                    // 092 T03a: 접촉 공 위치가 아닌 이벤트(판정 단계 테이크온·탈취 = 선수 위치, 부위 없는 볼 회수)는 공 키로 쓰면 화면 공이 튄다 — 그 시각 기록 공
+                    outcome, EventBallTiming.BallPosIsContact(ev.Kind, ev.Part, ev.Substep) ? EventBall(ev, data.Ball[frame], pitch) : data.BallAt((float)time),
+                    BallVelocityAfter(data, frame), KeeperMotion.PackFlags(ev)));
             }
             AddMissedJumps(clip, data, (float)halfL, pitch);
             AddCelebrations(clip, data, pitch);

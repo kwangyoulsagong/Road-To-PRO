@@ -347,8 +347,9 @@ namespace RoadToPro.Presentation.Players.Motion
             var vis = _plan.BallVisual(t);
             float gap = (vis - sim).Length();
             bool pulled = false;
+            // 092 FR-10 (054 FR-35 개정): 보정 구간 = 접촉 앞 끌기 창 ~ 접촉 뒤 풀림 시간. 그 밖은 화면 공 = 시뮬 공(≤ 2 cm)
             foreach (var ev in _plan.Data.Events)
-                if (t < ev.Time && t > ev.Time - BallVisualCorrection.BallPullTime) pulled = true;
+                if (t < ev.Time + BallVisualCorrection.BallReleaseTime && t > ev.Time - BallVisualCorrection.BallPullTime) pulled = true;
             _r.Add(pulled ? "ballPull" : "ballAfterContact", t, -1, gap);
             _pt = t;
             _hasT = true;

@@ -73,6 +73,10 @@ namespace RoadToPro.MatchEngine.Actions
         public readonly float TouchControlDist = 1.5f;
         public readonly float TouchHeavy = 1.5f;
         public readonly float TouchCooldown = 0.05f;
+        /// <summary>092 FR-14 [제안]: 다른 선수가 공을 건드린 뒤 느슨한 공을 잡지 못하는 시간 (s).</summary>
+        public readonly float LockTime = 0.2f;
+        /// <summary>092 FR-17 [제안]: 다른 선수가 공을 건드린 뒤(킥·헤더 포함) 공을 잡지 못하는 최소 간격 (s).</summary>
+        public readonly float MinGap = 0.1f;
         public readonly float KickReach = 0.9f;
         public readonly float WindupInside = 0.15f;
         public readonly float WindupInstep = 0.25f;
@@ -337,6 +341,8 @@ namespace RoadToPro.MatchEngine.Actions
             TouchControlDist = t.Get(Ids.TouchControlDist);
             TouchHeavy = t.Get(Ids.TouchHeavy);
             TouchCooldown = t.Get(Ids.TouchCooldown);
+            LockTime = t.Get(Ids.LockTime);
+            MinGap = t.Get(Ids.MinGap);
             KickReach = t.Get(Ids.KickReach);
             WindupInside = t.Get(Ids.WindupInside);
             WindupInstep = t.Get(Ids.WindupInstep);

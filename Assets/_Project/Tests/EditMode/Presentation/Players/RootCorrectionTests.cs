@@ -79,14 +79,17 @@ namespace RoadToPro.Tests.EditMode.Presentation.Players
             }
         }
 
+        /// <summary>092 FR-08·10 (054 FR-35·AC-06 개정): 보정은 접촉 순간 풀리지 않고(되돌림 ≤ 1 cm) 접촉 + 풀림 시간 뒤부터 화면 공 = 시뮬 공.</summary>
         [Test]
-        public void BallVisual_EqualsSim_AtAndAfterContact()
+        public void BallVisual_EqualsSim_AfterRelease_NoSnapAtContact()
         {
             var d = SyntheticScenes.Kick(7, SimEventKind.Shot, out var contact);
             var plan = AnimPlan.Build(AnimTestKit.Lib, AnimTestKit.Map, d, NullLogger.Instance);
-            for (float t = contact; t < d.EndTime; t += 1f / 60f)
+            for (float t = contact + BallVisualCorrection.BallReleaseTime; t < d.EndTime; t += 1f / 60f)
                 Assert.That((plan.BallVisual(t) - plan.BallKeyed(t)).Length(), Is.LessThanOrEqualTo(1e-5f));
-            var off = BallVisualCorrection.Offset(new Vec3(0.5f, 0, 0), 1f, 0.99f);
+            float snap = (plan.BallVisual(contact) - plan.BallVisual(contact - 1e-3f)).Length() - (plan.BallKeyed(contact) - plan.BallKeyed(contact - 1e-3f)).Length();
+            Assert.That(snap, Is.LessThanOrEqualTo(0.01f), "접촉 순간 되돌림");
+            var off = new BallPullTrack(new[] { (1f, new Vec3(0.5f, 0, 0)) }).Offset(0.99f);
             Assert.That(off.Length(), Is.LessThanOrEqualTo(BallVisualCorrection.BallPullMax + 1e-6f));
         }
     }

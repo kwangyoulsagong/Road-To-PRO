@@ -3589,7 +3589,7 @@
   },
   "clips": {
    "bad": [],
-   "count": 177,
+   "count": 178,
    "missing": [],
    "ok": true
   },
@@ -6012,15 +6012,15 @@
   },
   "penetration": {
    "clipHits": {},
-   "creaseFolds": 33502,
+   "creaseFolds": 33738,
    "flipped": 0,
    "hairBody": 0,
-   "hairPoses": 24072,
+   "hairPoses": 24208,
    "hairStyles": 34,
    "hairWorst": {},
    "ok": true,
    "overlapPairs": {},
-   "poses": 2832,
+   "poses": 2848,
    "skinKit": 0,
    "worst": []
   },
@@ -6250,7 +6250,7 @@
      "sprint_l": 188
     },
     "flipped": 0,
-    "poses": 2720,
+    "poses": 2736,
     "skinKit": 352
    }
   },

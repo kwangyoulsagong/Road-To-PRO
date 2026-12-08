@@ -17,6 +17,8 @@ namespace RoadToPro.Tests.EditMode.MatchEngine.Actions
         public MatchContext Ctx => Sim.Context;
         public readonly System.Collections.Generic.List<SimEvent> Events = new System.Collections.Generic.List<SimEvent>();
         long _abs;
+        /// <summary>092 T04f: 지금 서브스텝 번호 (느슨한 공 잠금 시각용).</summary>
+        public long Abs => _abs;
 
         public ActionFixture(ulong seed = 8008UL)
         {

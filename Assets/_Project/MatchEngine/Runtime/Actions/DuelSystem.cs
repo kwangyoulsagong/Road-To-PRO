@@ -45,6 +45,8 @@ namespace RoadToPro.MatchEngine.Actions
         public long KeeperClaims;
         /// <summary>083 FR-03 ⓐ 진단 누계 (해시 밖): 공이 도달 거리 밖이라 빗나감으로 바꾼 슬라이딩 · 이긴 슬라이딩 수 · 이긴 슬라이딩 판정 순간 태클러–공 최대 수평 거리(m).</summary>
         public long SlideFarMiss, SlideWins;
+        /// <summary>092 FR-18: 이겼지만 공이 한 걸음 거리 밖이라 캐리어가 공을 놓친 서서 태클 수 (진단, 해시 밖).</summary>
+        public long StandFarDispossess;
         public float MaxSlideWinBallDist;
         /// <summary>마지막 터치의 표본 거리 (진단·테스트, 상태 아님).</summary>
         public float LastTouchDist;
@@ -270,6 +272,7 @@ namespace RoadToPro.MatchEngine.Actions
             _lostAbs[owner] = abs;
             _tk[gk] = default;
             _a.TransferPossession(ctx, gk, at);
+            _a.Lock(ctx, gk, abs); // 092 FR-14: 탈취한 공 — 반응 시간 동안 다른 선수가 느슨한 공을 못 잡음
         }
 
         int NearestOpponentAt(MatchContext ctx, int owner, Vec2 ball)
@@ -352,6 +355,7 @@ namespace RoadToPro.MatchEngine.Actions
             _lostAbs[owner] = abs; // 결정론 리뷰 L1
             _tk[stealer] = default; // 공을 뺏은 선수의 예약 태클 취소 (M1)
             _a.TransferPossession(ctx, stealer, at);
+            _a.Lock(ctx, stealer, abs); // 092 FR-14: 탈취한 공 — 반응 시간 동안 다른 선수가 느슨한 공을 못 잡음
         }
 
         static Vec2 Heading(MatchContext ctx, int slot)
@@ -433,6 +437,7 @@ namespace RoadToPro.MatchEngine.Actions
                     _lostAbs[att] = abs;
                     _tk[def] = default;
                     _a.TransferPossession(ctx, def, at);
+                    _a.Lock(ctx, def, abs); // 092 FR-14: 탈취한 공 — 반응 시간 동안 다른 선수가 느슨한 공을 못 잡음
                     break;
                 }
                 case TakeOnOutcome.Out:
@@ -470,6 +475,7 @@ namespace RoadToPro.MatchEngine.Actions
         {
             ref var ball = ref ctx.Ball;
             if (ball.Phase != BallPhase.Controlled) return 0f;
+            _a.Lock(ctx, toucher, abs); // 092 FR-14: 몸싸움·탈취로 흘린 공 — 건드린 선수 말고는 반응 시간 동안 못 잡음
             var u = dir.Normalized();
             if (u == Vec2.Zero) u = new Vec2(1f, 0f);
             var inv = BallInverse.GroundSpeedFor(_bp, dist);
@@ -584,13 +590,18 @@ namespace RoadToPro.MatchEngine.Actions
                 // 083 FR-03 ⓐ (Q1 ③): 슬라이딩은 공까지도 도달 거리 안이어야 공을 따낸다 — 드리블 터치로 캐리어 앞 수 m에 나간 공은 닿지 않는다 (RNG 2는 위에서 이미 소비)
                 var ballDist = (ball.Position.XY - me.Position).Length();
                 if (sliding && result != TackleResult.Miss && ballDist > reach) { result = TackleResult.Miss; SlideFarMiss++; }
+                // 092 FR-18 (개정 4): 이긴 서서 태클인데 공이 한 걸음 뻗는 거리(슬라이딩 도달 거리) 밖 — 태클러가 먼 공을 바로 갖지 않고
+                // 캐리어가 공을 놓친다(탈취 성공, 공은 굴러가던 대로 느슨한 공). 빗나감으로 바꾸면 이런 태클이 이긴 서서 태클의 약 2/3라
+                // 태클 성공률 36 → 12 %·파울 10 → 12.7로 무너졌다(2026-12-08 측정). RNG 2는 위에서 소비
+                var noBall = owns && !sliding && result != TackleResult.Miss && ballDist > TackleModel.Reach(P, true);
                 if (sliding && result != TackleResult.Miss) { SlideWins++; if (ballDist > MaxSlideWinBallDist) MaxSlideWinBallDist = ballDist; }
                 var lateness = voided ? 0f : TackleModel.Lateness(P, lateSec);
                 var at = owns ? ball.Position.XY : tg.Position;
                 var e = SimEvent.Make(SimEventKind.Tackle, Squad.TeamOfSlot(s), ctx.PlayerAtSlot(s), ctx.PlayerAtSlot(target));
                 e.Substep = (sbyte)sub;
                 var late = !owns && !voided;
-                e.A = (sliding ? EventCodes.TackleSliding : 0) | (result != TackleResult.Miss ? EventCodes.TackleWon : 0) | (late ? EventCodes.TackleLate : 0);
+                e.A = (sliding ? EventCodes.TackleSliding : 0) | (result != TackleResult.Miss ? EventCodes.TackleWon : 0) | (late ? EventCodes.TackleLate : 0)
+                      | (noBall ? EventCodes.TackleNoBall : 0);
                 e.F0 = prob;
                 e.F1 = DMath.Sqrt(d2); // 판정 순간 태클러–캐리어 거리 (FR-70 검증용)
                 e.BallPhase = ball.Phase;
@@ -602,13 +613,31 @@ namespace RoadToPro.MatchEngine.Actions
                 EmitContact(ctx, in c);
                 ctx.Kinematics.ApplyContact(s);
                 ctx.Kinematics.ApplyContact(target);
-                switch (result)
+                if (noBall)
+                {
+                    // 092 FR-18: 캐리어가 공을 놓친다 — 공은 캐리어 진행 속도로 굴러가고, 캐리어는 킥 쿨다운·다른 선수는 잠금으로 잠깐 못 잡는다
+                    won = true;
+                    TacklesWon++;
+                    StandFarDispossess++;
+                    _lostAbs[target] = abs;
+                    BallCommands.Kick(ref ball, new Vec3(tg.Velocity.X, tg.Velocity.Y, 0f), Vec3.Zero, _bp, ctx.BallEvents);
+                    ctx.LastTouchTeam = Squad.TeamOfSlot(target);
+                    ctx.LastTouchSlot = target;
+                    ctx.LastKickSlot = target;
+                    ctx.LastKickSubstep = abs;
+                    ctx.LastKickKind = (byte)BallActionKind.Clearance;
+                    ctx.LastTackleVictim = target;
+                    _a.Lock(ctx, s, abs);
+                    _d.Open = false;
+                }
+                else switch (result)
                 {
                     case TackleResult.WinKeep:
                         won = true;
                         TacklesWon++;
                         _lostAbs[target] = abs;
                         _a.TransferPossession(ctx, s, ball.Position.XY);
+                        _a.Lock(ctx, s, abs); // 092 FR-14: 탈취한 공 — 반응 시간 동안 다른 선수가 느슨한 공을 못 잡음
                         break;
                     case TackleResult.WinPoke:
                     {

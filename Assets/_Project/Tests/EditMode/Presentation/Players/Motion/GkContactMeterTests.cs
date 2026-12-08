@@ -108,6 +108,12 @@ namespace RoadToPro.Tests.EditMode.Presentation.Players.Motion
         }
 
         /// <summary>
+        /// 092 개정 4 마무리 예외 (2026-12-08 사용자 결정 "후속으로"): 092 시뮬 개정으로 기준 경기에 새로 생긴 쳐내기 장면 — 이동 → 다이빙 전환 순간·저속 걸음의
+        /// 디딤 구간 경계(FootPlantPlan 30 Hz)라 1.5x 이상에서 p95 2.4~3.1 cm(1x 1.6 cm). 디딤 계획 개선은 후속 README D37.
+        /// </summary>
+        static readonly string[] SlideExceptions = { "gk-Parry-4922" };
+
+        /// <summary>
         /// 080 AC-06: GK 접촉 장면을 모든 배속(1·1.5·2·3x)에서 재생해 GK 클립 구간(동작 시작 − 0.3 s ~ 끝 + 0.3 s, 전환 포함)의
         /// 발 미끄러짐(054 FR-10: 표본 최대 slideMax · p95 slideP95)·순간 회전(FR-25: yawDelta, 장면 전체) 위반 0.
         /// 구간 밖 달리기 미끄러짐은 054·055 범위 (T13a: 장면 전체 p95는 표본 16개 안팎이라 다이빙 뒤 달리기 2표본으로 넘나든다).
@@ -140,6 +146,7 @@ namespace RoadToPro.Tests.EditMode.Presentation.Players.Motion
                     var vals = new List<float>();
                     foreach (var x in l) if (InKeeperClip(x.Time)) vals.Add(x.Value);
                     if (vals.Count == 0) continue;
+                    if (System.Array.IndexOf(SlideExceptions, sc.Id) >= 0) { TestContext.WriteLine($"  (예외 D37) {sc.Id} x{rate}"); continue; }
                     vals.Sort();
                     float max = vals[vals.Count - 1], p95 = vals[System.Math.Min(vals.Count - 1, (int)System.Math.Ceiling(0.95 * vals.Count) - 1)];
                     TestContext.WriteLine($"{sc.Id} x{rate} GK 구간 미끄러짐 n {vals.Count} max {max:0.000} p95 {p95:0.000}");
@@ -222,19 +229,13 @@ namespace RoadToPro.Tests.EditMode.Presentation.Players.Motion
                     seen[tag] = n + 1;
                     if (!c.Clip.StartsWith("gk_", System.StringComparison.Ordinal)) fails.AppendLine($"{r.Scene} GK 클립 아님 {c.Clip}");
                     if (c.TimeError > 0.0335f) fails.AppendLine($"{r.Scene} {c.Clip} 시각 차 {c.TimeError * 1000:0} ms");
-                    // 091 (2026-12-07 사용자 결정 "054 기준 유지 + 55537 예외"): 판정은 054 정의(1 ms 전 화면 공) 그대로.
-                    // 예외: D34 — 서브스텝 접촉을 30 Hz 프레임 공이 접촉 직전에 따라잡아 1 ms 전 화면 공이 벗어나는 장면. 접촉 프레임 ≤ 10 cm를 대신 본다
-                    bool d34 = high && System.Array.IndexOf(D34Scenes, r.Scene) >= 0;
-                    float judged = d34 ? c.DistanceAtContact : c.Distance;
-                    if (kind != "throw" && judged > 0.10f) fails.AppendLine($"{r.Scene} {c.Clip} 손–공 {judged * 100:0.0} cm{(d34 ? " (D34 접촉 프레임)" : "")}");
+                    // 054 정의(1 ms 전 화면 공) 하나로 판정 — 091 D34 예외(55537)는 092에서 접촉 시각을 서브스텝 끝으로 바로잡아 없앰
+                    if (kind != "throw" && c.Distance > 0.10f) fails.AppendLine($"{r.Scene} {c.Clip} 손–공 {c.Distance * 100:0.0} cm");
                 }
             foreach (var k in new[] { "smother", "claim", "roll", "high-receive" })
                 Assert.IsTrue(seen.ContainsKey(k), k + " 장면 없음");
             Assert.IsEmpty(fails.ToString());
         }
-
-        /// <summary>091 README D34 예외 장면: 접촉 직전 화면 공 따라잡기(접촉 프레임 0.1 cm · 1 ms 전 12.2 cm, 2026-12-07).</summary>
-        static readonly string[] D34Scenes = { "gk-claim-55537" };
 
         /// <summary>
         /// 손 받기 접촉이 같은 순간(±1/60 s) 같은 GK의 Smother 이벤트와 짝인지와 그 순간 공 높이·GK 앞 수평 거리(m).
@@ -289,6 +290,57 @@ namespace RoadToPro.Tests.EditMode.Presentation.Players.Motion
                                 TestContext.WriteLine($"   {r.Scene} 공 t{dt * 1000:+0;-0} ms 화면 ({bv.X:0.000},{bv.Y:0.000},{bv.Z:0.000}) 프레임 ({br.X:0.000},{br.Y:0.000},{br.Z:0.000}) 이벤트 ({ev.BallPos.X:0.000},{ev.BallPos.Y:0.000},{ev.BallPos.Z:0.000})");
                             }
                         TestContext.WriteLine($"{kind} {r.Scene} {ev.Kind} t {ev.Time:0.00} 공 옆 {d.X * fc - d.Z * fs:+0.00;-0.00} 높이 {ev.BallPos.Y:0.00} 앞 {d.X * fs + d.Z * fc:+0.00;-0.00} GK 속도 {v.Length() * 10:0.0} | {c.Id} cp ({c.ContactPoint.X:0.00},{c.ContactPoint.Y:0.00},{c.ContactPoint.Z:0.00}) start {a.Start:0.00} rate {a.Rate:0.00} root ({a.RootOffset.X:0.00},{a.RootOffset.Z:0.00}) snap {a.Snap} reach |{reach.Length():0.00}| w {w:0.00}");
+                    }
+                }
+            }
+        }
+
+        /// <summary>092 T04l 진단: 지정 GK 장면의 동작 종류·화면 방향 덮어쓰기·접촉 시각 화면 방향·공 위치.</summary>
+        [Test, Explicit("092 진단")]
+        public void Diagnose_KeeperFacing()
+        {
+            foreach (var (kind, r) in LiveKeeperScenes())
+            {
+                if (!(r.Scene.Contains("29133") || r.Scene.Contains("28052"))) continue;
+                var sc = LiveScenes[r.Scene];
+                var plan = AnimPlan.Build(AnimTestKit.Lib, AnimTestKit.Map, sc.Data, RoadToPro.Core.Logging.NullLogger.Instance);
+                foreach (var ov in KeeperMotion.FacingOverrides(sc.Data))
+                    if (ov.e == sc.Actors[0]) TestContext.WriteLine($"{r.Scene} 덮어쓰기 [{ov.t0:0.00}, {ov.t1:0.00}] yaw {ov.yaw * 57.3:0}°");
+                foreach (var ev in sc.Data.Events)
+                {
+                    if (ev.Entity != sc.Actors[0] || ev.Part != BodyPart.Hand) continue;
+                    var gk = sc.Data.Pos(ev.Entity, ev.Time);
+                    var at = ev.BallPos - gk;
+                    TestContext.WriteLine($"{r.Scene} {ev.Kind} t {ev.Time:0.00} 종류 {KeeperMotion.Decode(ev).Kind} 공 방향 {System.Math.Atan2(at.X, at.Z) * 57.3:0}° 거리 {System.Math.Sqrt(at.X * at.X + at.Z * at.Z):0.00} 화면 yaw(접촉) {plan.ScreenYaw(ev.Entity, ev.Time) * 57.3:0}° (−0.3 s) {plan.ScreenYaw(ev.Entity, ev.Time - 0.3f) * 57.3:0}°");
+                }
+            }
+        }
+
+        /// <summary>092 T04l 진단: 쳐내기 4922 장면 1.5x GK 구간 미끄러짐 표본 전부 (시각·값·동작·GK 속력).</summary>
+        [Test, Explicit("092 진단")]
+        public void Diagnose_ParrySlide()
+        {
+            Reports();
+            foreach (var kv in Scenes)
+            {
+                if (!kv.Key.Contains("4922")) continue;
+                var sc = kv.Value;
+                var plan = AnimPlan.Build(AnimTestKit.Lib, AnimTestKit.Map, sc.Data, RoadToPro.Core.Logging.NullLogger.Instance);
+                var tl = plan.Timeline(sc.Actors[0]);
+                for (int k = 0; k < tl.Count; k++)
+                {
+                    var a = tl.Get(k);
+                    TestContext.WriteLine($"동작 {AnimTestKit.Lib.Get(a.Clip).Id} start {a.Start:0.00} contact {a.ContactAt:0.00} end {a.End:0.00} rate {a.Rate:0.00} root ({a.RootOffset.X:0.00},{a.RootOffset.Z:0.00}) snap {a.Snap}");
+                }
+                foreach (var rate in new[] { 1f, 1.5f })
+                {
+                    var r = MotionRun.Measure(sc, rate);
+                    if (!r.Metrics.TryGetValue("slide", out var l)) continue;
+                    foreach (var x in l)
+                    {
+                        int k = tl.ActiveAt(x.Time);
+                        var v = sc.Data.Pos(sc.Actors[0], x.Time + 0.05f) - sc.Data.Pos(sc.Actors[0], x.Time - 0.05f);
+                        TestContext.WriteLine($"x{rate} t {x.Time:0.000} slide {x.Value:0.000} 동작 {(k >= 0 ? AnimTestKit.Lib.Get(tl.Get(k).Clip).Id : "loco")} GK 속력 {v.Length() * 10:0.0}");
                     }
                 }
             }
