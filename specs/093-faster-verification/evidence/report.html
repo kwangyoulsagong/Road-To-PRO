@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>093 검증 시간 리포트</title>
+<meta name="claude:search" content="스펙 093 검증 증거 리포트. Blender 선수 생성 검사와 farm 검증 시간을 줄인 전후 수치를 보여 준다. 단계별 시간 막대, 수용 기준 표, 남은 항목을 담은 신문 그래픽 스타일 문서.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 신문 그래픽 데스크 — 결론 먼저, 숫자는 막대로
+   IDEA: 경기 기록지처럼 전후 두 줄을 나란히 비교하는 표
+   PICTURE: 선수 생성 1회 단계별 전후 막대
+   COLOUR and TYPE: 분홍 바탕 · 잉크 · 청록(지금) · 자주(이전), Libre Franklin
+   LAYOUT: 결론 → 핵심 수치 3개 → 단계 막대 → AC 표 → 남은 것 */
+:root{color-scheme:light dark;--bg:light-dark(#ffe3dc,#1c1512);--ink:light-dark(#1a1817,#f2e8e4);--mute:light-dark(#5b524e,#b8aaa4);--now:light-dark(#0d7680,#3fb5bf);--old:light-dark(#990f3d,#e0567f);--rule:light-dark(#e9b8ab,#3a2c27);--panel:light-dark(#fff1ec,#241b17)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Libre Franklin",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px);max-width:1240px;margin:0 auto}
+h1{font-weight:800;font-size:clamp(30px,4.6vw,48px);line-height:1.08;margin:0 0 12px;text-wrap:balance}
+h2{font-size:22px;margin:0 0 14px;font-weight:800}
+p{max-width:70ch;margin:0 0 12px}
+.meta{color:var(--mute);font-size:14px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0;border-top:2px solid var(--ink);border-bottom:1px solid var(--rule);margin-top:22px}
+.kpi{padding:16px 18px 16px 0}
+.kpi b{display:block;font-size:clamp(30px,4vw,42px);font-weight:800;line-height:1.05;color:var(--now)}
+.kpi span{font-size:14px;color:var(--mute)}
+.rows{display:grid;gap:10px;margin-top:8px}
+.row{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 4.8em;gap:10px;align-items:center;font-size:14px}
+.bars{display:grid;gap:3px}
+.bar{height:11px;border-radius:2px}
+.bar.o{background:var(--old);opacity:.75}.bar.n{background:var(--now)}
+.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.key{display:flex;gap:18px;font-size:13px;color:var(--mute);margin-bottom:10px;flex-wrap:wrap}
+.key i{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:-1px;margin-right:6px}
+table{width:100%;border-collapse:collapse;font-size:15px;background:var(--panel)}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:600;border-bottom:2px solid var(--ink)}
+.ok{color:var(--now);font-weight:600;white-space:nowrap}.no{color:var(--old);font-weight:600;white-space:nowrap}
+.scroll{overflow-x:auto}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.row{grid-template-columns:minmax(0,8em) minmax(0,1fr) 4.2em}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body>
+<section class="band">
+<p class="meta">specs/093 · 커밋 df24869 · 2026-12-08 · farm.py verify --spec 093 통과</p>
+<h1>Blender 검사 65분 → 20분, 실패해도 몇 시간씩 돌지 않는다</h1>
+<p>091 검증 하루 약 19시간 중 약 18시간이 Blender(art)였다. 원인은 선수 생성 1회 12분의 72 %를 차지한 관통 검사의 중복 계산, 생성 5회, 실패 뒤 재생성, 맥 잠자기였다. 생성 출력은 바이트 단위로 그대로다.</p>
+<div class="kpis">
+<div class="kpi"><b>19.5분</b><span>art 전체 (이전 ≈ 65분), 54/54 통과</span></div>
+<div class="kpi"><b>382초</b><span>선수 생성 1회 (이전 759초), 출력 36파일 동일</span></div>
+<div class="kpi"><b>3회</b><span>art 한 번의 생성 횟수 (이전 5회)</span></div>
+<div class="kpi"><b>0.7초</b><span>생성 실패 시 종료 (이전 몇 시간 재생성)</span></div>
+</div>
+</section>
+
+<section class="band">
+<h2>선수 생성 1회, 단계별 시간</h2>
+<div class="key"><span><i style="background:var(--old)"></i>이전 (함수 시간 측정)</span><span><i style="background:var(--now)"></i>지금 (생성 로그 단계 줄)</span></div>
+<div class="rows" id="stages"></div>
+<p class="meta" style="margin-top:12px">관통 검사는 꼭짓점 이동마다 몸 전체를 다시 스키닝하던 것을 보조 뼈 가중치 행만 같은 순서로 다시 계산하게 하고, 피부 BVH를 포즈당 한 번 짓게 했다. BVH 입력 변환도 C 변환으로 바꿨다(같은 값 → 같은 BVH).</p>
+</section>
+
+<section class="band">
+<h2>수용 기준</h2>
+<div class="scroll"><table class="stack">
+<thead><tr><th>AC</th><th>내용</th><th>결과</th><th>근거</th></tr></thead>
+<tbody id="acs"></tbody>
+</table></div>
+</section>
+
+<section class="band">
+<h2>바뀐 사용법</h2>
+<p><b>farm.py verify --spec NNN</b> — 바뀐 파일로 logic·bench·art·shot·farm 셀프 테스트 중 필요한 단계만 순서대로 각 1회 돌리고, 앞 단계가 실패하면 멈추며, 시작할 때 예상 시간을 출력한다. 093에서는 art와 farm 셀프 테스트만 골라 19.6분에 끝났다.</p>
+<p><b>farm.py timing</b> — 실행마다 시간이 <code>.farm/timing-history.jsonl</code>에 쌓이고, <code>Tools/devicefarm/time-budgets.json</code> 예산(art 30분, logic match 20분, shot 3분, bench 5분)을 넘으면 경고가 뜬다. farm의 긴 명령은 실행 동안 잠자기를 막는다.</p>
+</section>
+
+<section class="band">
+<h2>하지 않은 것</h2>
+<p>EditMode 로직(match 범위 ≈ 14분)의 같은 경기 공유 캐시는 측정 뒤 뺐다. 테스트 경기 하나가 약 6.2초이고 같은 경기 중복은 약 11회(≈ 1.2분)뿐이라 태스크 기준 2분에 못 미친다. 나머지는 결정론 테스트가 경기를 실제로 두 번 돌리는 비용이라 줄이지 않는다.</p>
+</section>
+
+<script>
+{
+const st=[["관통 검사",205.7,88.2],["키트 이동 관통",309.5,64.3],["정장 관통",31.9,20.4],["리그·몸",39.6,39.0],["텍스처",31.1,36.5],["glb 내보내기",28.1,31.1],["시각 지표",37.6,33.1],["미리보기",31.0,34.4],["전체",759.2,382.1]];
+const max=759.2;
+document.getElementById('stages').innerHTML=st.map(([n,o,v])=>`<div class="row"><span>${n}</span><div class="bars"><div class="bar o" style="width:${(o/max*100).toFixed(1)}%"></div><div class="bar n" style="width:${(v/max*100).toFixed(1)}%"></div></div><span class="num">${o.toFixed(0)} → ${v.toFixed(0)}s</span></div>`).join('');
+const ac=[
+["AC-01","art 생성 3회 이하, 테스트 이름 줄지 않음","ok","zz_GenCount 통과, 54개(새 5개 추가)"],
+["AC-02","생성 실패 시 생성 1회 + 1분 안에 멈춤","ok","FailFast: 0.66초, 두 번째 요청 재생성 없음"],
+["AC-03","EditMode 같은 경기 공유","skip","T09 측정 1.2분 < 2분 → 제외"],
+["AC-04","공유본 손상 시 결정론 테스트 실패","skip","AC-03과 함께 제외"],
+["AC-05","farm 실행 중 잠자기 방지","ok","test_awake 6/6 (caffeinate -dis -w pid)"],
+["AC-06","art ≤ 45분(목표 25분), 전후 기록","ok","1170.6초, evidence/timing.json"],
+["AC-07","생성 전후 출력 바이트 동일, 단계 로그","ok","36파일 해시 = gen-hash-before.json, 단계 줄 13개"],
+["AC-08","생성 1회 ≤ 450초","ok","382.1초 (미리보기 제외 347.6초)"]];
+document.getElementById('acs').innerHTML=ac.map(([a,t,r,e])=>`<tr><td>${a}</td><td>${t}</td><td class="${r==='ok'?'ok':'no'}">${r==='ok'?'통과':'제외'}</td><td>${e}</td></tr>`).join('');
+}
+</script>
+</body>
+</html>
