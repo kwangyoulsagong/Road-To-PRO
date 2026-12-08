@@ -36,21 +36,17 @@ namespace RoadToPro.Tests.EditMode.Presentation.Highlight
         static List<Sample> _samples;
 
         /// <summary>
-        /// 092 FR-11 예외 (2026-12-08 사용자 결정 "예외로 기록", 개정 4 뒤 시뮬이 바뀌어 장면 갱신): 시뮬 이벤트 공 위치 자체가 원시 궤적 밖인 접촉 —
-        /// 시뮬 공이 한 서브스텝에 1.3~1.5 m 이동하는 순간(받기·가로채기) 2건. 재생에서 우회하지 않는다. 후속 README D35.
+        /// 092 FR-11·FR-20 예외 — 장면 이름이 아니라 규칙으로 고른다(시뮬이 바뀌어도 같은 종류만 빠지게, 2026-12-08 사용자 결정 "예외로 기록"·"후속으로 넘기고 마무리").
+        /// ① 시뮬 공 순간 이동(D35): 같은 구간 시뮬 공 서브스텝 속력 > 50 m/s — 실제 공이 낼 수 없는 속도(가장 강한 슛 ≈ 40 m/s), 시뮬 이벤트 공 위치가 궤적 밖.
+        /// ② 같은 선수 50 ms 안 연속 접촉(D36): 두 동작의 보정 차 중 높이 성분(가슴·허벅지 받기 ↔ 발 터치)은 루트로 옮길 수 없다(FR-12는 수평만).
         /// </summary>
-        internal static readonly string[] SimPositionExceptions = { "7402:4176.97", "7400:249.87" };
+        public const float SimTeleportSpeed = 50f;
 
-        /// <summary>
-        /// 092 개정 4 마무리 예외 (2026-12-08 사용자 결정 "후속으로 넘기고 마무리"): 느린 공(1~2 m/s) 50 ms 간격 연속 접촉 — 남는 보정이 높이 성분(클립 접촉 높이 ↔ 땅볼)이라
-        /// 루트로 옮길 수 없다(FR-12는 수평만). 화면 공 3.6~5.7 m/s, 50 ms 동안 11~15 cm. 후속 README D36.
-        /// </summary>
-        internal static readonly string[] SlowPullExceptions = { "7403:1980.00", "7403:3632.02", "7401:3116.77", "7403:4486.16" };
-
-        /// <summary>092 개정 4 마무리 예외: 남은 다른 선수 짧은 간격 1쌍(48 → 1). 후속 README D36.</summary>
-        internal static readonly string[] ShortGapExceptions = { "7403:4525.08" };
-
-        static bool Excepted(in Sample s) => System.Array.IndexOf(SimPositionExceptions, s.Id) >= 0 || System.Array.IndexOf(SlowPullExceptions, s.Id) >= 0;
+        static bool Excepted(in Sample s, out string why)
+        {
+            why = s.Sim > SimTeleportSpeed ? "D35 시뮬 공 순간 이동" : s.PrevEntity == s.Entity && s.Gap <= ShortGap.Window + 1e-3f ? "D36 같은 선수 연속 접촉" : null;
+            return why != null;
+        }
 
         static MatchSim[] _sims;
 
@@ -130,7 +126,7 @@ namespace RoadToPro.Tests.EditMode.Presentation.Highlight
                 lead.Add(s.Lead);
                 snap.Add(s.Snap);
                 if (!BallVisualCorrectionTests.Jumps(s.Screen, s.Sim)) continue;
-                if (Excepted(s)) { TestContext.WriteLine($"  (예외 FR-11) {s.Id} {s.Kind} {s.Part} 화면 {s.Screen:0.0} · 시뮬 {s.Sim:0.0} m/s"); continue; }
+                if (Excepted(s, out var why)) { TestContext.WriteLine($"  (예외 {why}) {s.Id} {s.Kind} {s.Part} 화면 {s.Screen:0.0} · 시뮬 {s.Sim:0.0} m/s"); continue; }
                 fails.Add(s);
                 var k = s.Kind + " " + s.Part;
                 byKind.TryGetValue(k, out var n);
@@ -173,7 +169,7 @@ namespace RoadToPro.Tests.EditMode.Presentation.Highlight
             foreach (var s in Samples())
             {
                 if (s.Snap <= 0.01f) continue;
-                if (Excepted(s)) { TestContext.WriteLine($"  (예외 FR-11) {s.Id} {s.Kind} 되돌림 {s.Snap * 100:0.0} cm"); continue; }
+                if (Excepted(s, out var why)) { TestContext.WriteLine($"  (예외 {why}) {s.Id} {s.Kind} 되돌림 {s.Snap * 100:0.0} cm"); continue; }
                 bad.Add(s);
             }
             bad.Sort((x, y) => y.Snap.CompareTo(x.Snap));
@@ -196,7 +192,6 @@ namespace RoadToPro.Tests.EditMode.Presentation.Highlight
             {
                 if (s.PrevEntity < 0 || s.PrevEntity == s.Entity || s.Gap > ShortGap.Window) continue;
                 pairs++;
-                if (System.Array.IndexOf(ShortGapExceptions, s.Id) >= 0) { TestContext.WriteLine($"  (예외 D36) {s.Id}"); continue; }
                 var clip = _sims[s.Match].ExtractClip(s.Tick - 20, s.Tick + 20);
                 var data = ClipConverter.ToHighlight(clip, PitchSpec.Default);
                 var ms = new RoadToPro.Verification.Samples.Motion.MotionScene { Id = $"short-{s.Id}", Data = data, Actors = new[] { s.PrevEntity, s.Entity } };
@@ -274,7 +269,7 @@ namespace RoadToPro.Tests.EditMode.Presentation.Highlight
         [Test, Explicit("092 진단")]
         public void Diagnose_ShortGapPairs()
         {
-            foreach (var (seed, at) in new[] { (7402UL, 4145.31f), (7401UL, 397.93f), (7400UL, 2480.57f), (7403UL, 372.01f), (7402UL, 3687.34f) })
+            foreach (var (seed, at) in new[] { (7403UL, 3809.55f) })
             {
                 var sim = ShapeTestKit.Sim(WithCheckpoints(CheckpointMode.All), ShapeTestKit.Setup(seed: seed));
                 sim.RunUntilTick((long)(at * 10) + 40);

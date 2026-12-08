@@ -33,12 +33,12 @@
     "dir": "/Users/sagong-kwangyoul/Desktop/Road-To-PRO/specs/092-contact-ball-catchup"
   },
   "meta": {
-    "commit": "7fac536454dd094c4247153a40467a8f80414edb",
+    "commit": "ffb44dc171d94865ca956ce58df25dd7e75e7ef5",
     "branch": "feat/092-contact-ball-catchup",
     "dirty": false,
     "unity": "6000.3.27f2",
-    "time": "2026-12-08 16:17:31 +0900",
-    "durationSec": 976.7113881111145,
+    "time": "2026-12-08 16:51:13 +0900",
+    "durationSec": 1014.963445186615,
     "command": "python3 Tools/devicefarm/farm.py logic --spec 092 --scope auto",
     "profiles": [
       "mac-m1-1600p"
@@ -46,28 +46,24 @@
   },
   "logic": {
     "ok": false,
-    "total": 2225,
-    "passed": 2189,
-    "failed": 3,
-    "skipped": 32,
-    "duration": 966.2843593,
+    "total": 2226,
+    "passed": 2190,
+    "failed": 2,
+    "skipped": 33,
+    "duration": 1005.2355288,
     "compileErrors": [],
     "failures": [
       {
-        "name": "CelebrationTimingTests.LiveGoals_JoinTimes",
-        "message": "시드 20261247 골 26128 슬롯 18: 첫 합류 ≤ 샷 + 1 s\n  Expected: less than or equal to 5.0f\n  But was:  5.43328428f"
+        "name": "ContactBallSpeedMeterTests.LiveContacts_NoContactSnap",
+        "message": "접촉 순간 되돌림 > 1 cm (전체 4252)\n  Expected: 0\n  But was:  2"
       },
       {
-        "name": "LiveContactAuditTests.SlideWins_FootWithin5cm_TimeWithinFrame",
-        "message": "측정된 이긴 슬라이딩\n  Expected: greater than 0\n  But was:  0"
-      },
-      {
-        "name": "CelebrationMotionTests.Scorer_ApexFrame_AtPlannedApex",
-        "message": "시드 20261143 골 55122: 득점자 동작 cel_knee_slide 없음\n  Expected: True\n  But was:  False"
+        "name": "ContactBallSpeedMeterTests.LiveContacts_NoSpeedJump",
+        "message": "접촉 직전 화면 공 따라잡기\n  Expected: 0\n  But was:  3"
       }
     ],
     "png": null,
-    "html": "/Users/sagong-kwangyoul/Desktop/Road-To-PRO/.farm/runs/20261208-161731-logic/logic.html"
+    "html": "/Users/sagong-kwangyoul/Desktop/Road-To-PRO/.farm/runs/20261208-165113-logic/logic.html"
   },
   "scenarios": [],
   "editmodePerf": {
@@ -76,12 +72,12 @@
     "note": "",
     "profile": "mac-m1-1600p",
     "metrics": {
-      "MatchFeelPerfTests.Perf_DecisionTick_WithAerialChase/dec_tick_avg_us/min": 29.664812714776637,
+      "MatchFeelPerfTests.Perf_DecisionTick_WithAerialChase/dec_tick_avg_us/min": 29.8791323024055,
       "MatchFeelPerfTests.Perf_Tick_ZeroGc/shot_gc_bytes_per_tick/max": 0.0,
-      "KeeperLeavePerfTests.Perf_KeeperLeave/kl_sweep_gate_p95_us/max": 4.138999999999999,
-      "KeeperLeavePerfTests.Perf_KeeperLeave/kl_sweep_query_p95_us/max": 10.468,
-      "KeeperLeavePerfTests.Perf_KeeperLeave/kl_cross_p95_us/max": 0.8370000000000001,
-      "KeeperLeavePerfTests.Perf_KeeperLeave/kl_1v1_p95_us/max": 0.108,
+      "KeeperLeavePerfTests.Perf_KeeperLeave/kl_sweep_gate_p95_us/max": 4.188,
+      "KeeperLeavePerfTests.Perf_KeeperLeave/kl_sweep_query_p95_us/max": 11.14,
+      "KeeperLeavePerfTests.Perf_KeeperLeave/kl_cross_p95_us/max": 0.877,
+      "KeeperLeavePerfTests.Perf_KeeperLeave/kl_1v1_p95_us/max": 0.103,
       "KeeperLeavePerfTests.Perf_KeeperLeave/kl_gc_bytes/max": 0.0
     },
     "budget": [
@@ -89,7 +85,7 @@
         "ac": "AC-12",
         "label": "010 결정 틱 평균 (Mono 회귀)",
         "metric": "MatchFeelPerfTests.Perf_DecisionTick_WithAerialChase/dec_tick_avg_us/min",
-        "value": 29.664812714776637,
+        "value": 29.8791323024055,
         "budget": "—",
         "unit": "µs",
         "ok": true
@@ -107,7 +103,7 @@
         "ac": "AC-12",
         "label": "스위퍼 게이트 1회 p95 (Mono 회귀)",
         "metric": "KeeperLeavePerfTests.Perf_KeeperLeave/kl_sweep_gate_p95_us/max",
-        "value": 4.138999999999999,
+        "value": 4.188,
         "budget": "—",
         "unit": "µs",
         "ok": true
@@ -116,7 +112,7 @@
         "ac": "AC-12",
         "label": "스위퍼 게이트 + 지점 질의 1회 p95 (Mono 회귀)",
         "metric": "KeeperLeavePerfTests.Perf_KeeperLeave/kl_sweep_query_p95_us/max",
-        "value": 10.468,
+        "value": 11.14,
         "budget": "—",
         "unit": "µs",
         "ok": true
@@ -125,7 +121,7 @@
         "ac": "AC-12",
         "label": "크로스 판단 1회 p95 (Mono 회귀)",
         "metric": "KeeperLeavePerfTests.Perf_KeeperLeave/kl_cross_p95_us/max",
-        "value": 0.8370000000000001,
+        "value": 0.877,
         "budget": "—",
         "unit": "µs",
         "ok": true
@@ -134,7 +130,7 @@
         "ac": "AC-12",
         "label": "1v1 판단 1회 p95 (Mono 회귀)",
         "metric": "KeeperLeavePerfTests.Perf_KeeperLeave/kl_1v1_p95_us/max",
-        "value": 0.108,
+        "value": 0.103,
         "budget": "—",
         "unit": "µs",
         "ok": true
