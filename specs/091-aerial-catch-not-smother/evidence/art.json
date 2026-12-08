@@ -1,0 +1,326 @@
+{
+  "result": {
+    "ok": true,
+    "total": 49,
+    "passed": 49,
+    "failed": 0,
+    "skipped": 0,
+    "duration": 3892.487692117691,
+    "compileErrors": [],
+    "failures": []
+  },
+  "meta": {
+    "commit": "cf19d0f69c630b4522cfc586ee00ba7e24da17ac",
+    "branch": "feat/091-aerial-catch-not-smother",
+    "dirty": false,
+    "unity": "6000.3.27f2",
+    "time": "2026-12-08 08:52:18 +0900",
+    "blender": "Blender 5.3.0",
+    "durationSec": 3893.095121860504,
+    "command": "python3 Tools/devicefarm/farm.py art --spec 091"
+  },
+  "png": "art.png",
+  "previews": {
+    "default": {
+      "poses": "blender/default/preview-poses.png",
+      "lineup": "blender/default/preview-lineup.png"
+    }
+  },
+  "acEvidence": {},
+  "cases": [
+    {
+      "name": "BakedMaps062.test_baked_maps",
+      "result": "Passed",
+      "message": "",
+      "acs": []
+    },
+    {
+      "name": "Body062_Shapes_Muscle.test_body_shapes",
+      "result": "Passed",
+      "message": "",
+      "acs": []
+    },
+    {
+      "name": "BrowLash088.test_brow_lash",
+      "result": "Passed",
+      "message": "",
+      "acs": []
+    },
+    {
+      "name": "Budgets_Lod_Materials_Textures.test_budget_tris_lods_head",
+      "result": "Passed",
+      "message": "",
+      "acs": []
+    },
+    {
+      "name": "Budgets_Lod_Materials_Textures.test_glb",
+      "result": "Passed",
+      "message": "",
+      "acs": []
+    },
+    {
+      "name": "Budgets_Lod_Materials_Textures.test_hair_style_order_and_family",
+      "result": "Passed",
+      "message": "",
+      "acs": []
+    },
+    {
+      "name": "Budgets_Lod_Materials_Textures.test_hair_styles_budget_and_cards",
+      "result": "Passed",
+      "message": "",
+      "acs": []
+    },
+    {
+      "name": "Budgets_Lod_Materials_Textures.test_layout_summary",
+      "result": "Passed",
+      "message": "",
+      "acs": []
+    },
+    {
+      "name": "Budgets_Lod_Materials_Textures.test_suit",
+      "result": "Passed",
+      "message": "",
+      "acs": []
+    },
+    {
+      "name": "Budgets_Lod_Materials_Textures.test_textures",
+      "result": "Passed",
+      "message": "",
+      "acs": []
+    },
+    {
+      "name": "CelebrationClips_Fr81.test_knee_slide_root_move",
+      "result": "Passed",
+      "message": "",
+      "acs": []
+    },
+    {
+      "name": "CelebrationClips_Fr81.test_layout_checks",
+      "result": "Passed",
+      "message": "",
+      "acs": []
+    },
+    {
+      "name": "CelebrationClips_Fr81.test_list_and_tags",
+      "result": "Passed",
+      "message": "",
+      "acs": []
+    },
+    {
+      "name": "CelebrationKeys_Reduced.test_celebration_keys_reduced_and_marks_kept",
+      "result": "Passed",
+      "message": "",
+      "acs": []
+    },
+    {
+      "name": "ClipList_CoversFr31.test_clip_length_matches_tags",
+      "result": "Passed",
+      "message": "",
+      "acs": []
+    },
+    {
+      "name": "ClipList_CoversFr31.test_list",
+      "result": "Passed",
+      "message": "",
+      "acs": []
+    },
+    {
+      "name": "ClipTags_Complete.test_ground_ball_contacts_at_ball_center",
+      "result": "Passed",
+      "message": "",
+      "acs": []
+    },
+    {
+      "name": "ClipTags_Complete.test_tags",
+      "result": "Passed",
+      "message": "",
+      "acs": []
+    },
+    {
+      "name": "Determinism088_Hash.test_deterministic_hash",
+      "result": "Passed",
+      "message": "",
+      "acs": []
+    },
+    {
+      "name": "Determinism088_Hash.test_gen_time",
+      "result": "Passed",
+      "message": "",
+      "acs": []
+    },
+    {
+      "name": "ExtremeBodies_FootGround_NoSelfIntersect.test_extremes",
+      "result": "Passed",
+      "message": "",
+      "acs": []
+    },
+    {
+      "name": "Face088_MakeHumanAssets.test_mh_face_assets",
+      "result": "Passed",
+      "message": "",
+      "acs": []
+    },
+    {
+      "name": "Gait_StanceFootFixed.test_slide",
+      "result": "Passed",
+      "message": "",
+      "acs": []
+    },
+    {
+      "name": "GenerationTime.test_time",
+      "result": "Passed",
+      "message": "",
+      "acs": []
+    },
+    {
+      "name": "Hair088_GroomFidelity.test_groom_fidelity",
+      "result": "Passed",
+      "message": "",
+      "acs": []
+    },
+    {
+      "name": "Hands062_Outline.test_outline_and_hands",
+      "result": "Passed",
+      "message": "",
+      "acs": []
+    },
+    {
+      "name": "InvalidArgs.test_bad_lod",
+      "result": "Passed",
+      "message": "",
+      "acs": []
+    },
+    {
+      "name": "InvalidArgs.test_bad_seed",
+      "result": "Passed",
+      "message": "",
+      "acs": []
+    },
+    {
+      "name": "InvalidArgs.test_unknown_clip",
+      "result": "Passed",
+      "message": "",
+      "acs": []
+    },
+    {
+      "name": "Kit062_Detail.test_kit_detail",
+      "result": "Passed",
+      "message": "",
+      "acs": []
+    },
+    {
+      "name": "Kit062_Detail.test_kit_helper_bones",
+      "result": "Passed",
+      "message": "",
+      "acs": []
+    },
+    {
+      "name": "Kit062_Detail.test_no_penetration_with_kit_motion",
+      "result": "Passed",
+      "message": "",
+      "acs": []
+    },
+    {
+      "name": "KitBoundary_Smooth.test_kit_rim_uv_region",
+      "result": "Passed",
+      "message": "",
+      "acs": []
+    },
+    {
+      "name": "KitBoundary_Smooth.test_lod0_loops",
+      "result": "Passed",
+      "message": "",
+      "acs": []
+    },
+    {
+      "name": "KitBoundary_Smooth.test_lod1_closed",
+      "result": "Passed",
+      "message": "",
+      "acs": []
+    },
+    {
+      "name": "KitUv_SameAs043.test_kit_uv_areas_same_as_043",
+      "result": "Passed",
+      "message": "",
+      "acs": []
+    },
+    {
+      "name": "Legacy088_None.test_no_legacy",
+      "result": "Passed",
+      "message": "",
+      "acs": []
+    },
+    {
+      "name": "Licenses088_MakeHuman.test_mh_licenses",
+      "result": "Passed",
+      "message": "",
+      "acs": []
+    },
+    {
+      "name": "Material062_Order.test_material_order",
+      "result": "Passed",
+      "message": "",
+      "acs": []
+    },
+    {
+      "name": "Mpfb_Reference_Licenses.test_assets_all_cc0_in_licenses",
+      "result": "Passed",
+      "message": "",
+      "acs": []
+    },
+    {
+      "name": "Mpfb_Reference_Licenses.test_missing_mpfb_exit4",
+      "result": "Passed",
+      "message": "",
+      "acs": []
+    },
+    {
+      "name": "Mpfb_Reference_Licenses.test_proportions_200_samples",
+      "result": "Passed",
+      "message": "",
+      "acs": []
+    },
+    {
+      "name": "Mpfb_Reference_Licenses.test_reference_height_180",
+      "result": "Passed",
+      "message": "",
+      "acs": []
+    },
+    {
+      "name": "Penetration_ClipsExtremes.test_all_hair_styles_with_cards",
+      "result": "Passed",
+      "message": "",
+      "acs": []
+    },
+    {
+      "name": "Penetration_ClipsExtremes.test_no_penetration_extremes",
+      "result": "Passed",
+      "message": "",
+      "acs": []
+    },
+    {
+      "name": "SameArgs_SameBytes.test_two_runs",
+      "result": "Passed",
+      "message": "",
+      "acs": []
+    },
+    {
+      "name": "SeedChange_ChangesTextures_KeepsMesh.test_seed",
+      "result": "Passed",
+      "message": "",
+      "acs": []
+    },
+    {
+      "name": "SkinDetail_Closeup.test_beard",
+      "result": "Passed",
+      "message": "",
+      "acs": []
+    },
+    {
+      "name": "SkinDetail_Closeup.test_detail",
+      "result": "Passed",
+      "message": "",
+      "acs": []
+    }
+  ]
+}
