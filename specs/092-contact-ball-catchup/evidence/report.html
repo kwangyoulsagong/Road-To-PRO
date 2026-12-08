@@ -1,0 +1,50 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>092 로직 증거</title><meta name="claude:viewport-fit-sides" content="cover"><style>
+:root{--bg:#f2f3f5;--card:#fff;--text:#191f28;--muted:#6b7684;--line:#e5e8eb;
+--accent:#3182f6;--pass:#12a150;--fail:#e5383b;--warn:#f59f00;--cand:#8b5cf6;--code:#f7f8fa;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101215;--card:#1b1e23;
+--text:#e8eaed;--muted:#9aa0a6;--line:#2c3036;--code:#15181c;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#101215;--card:#1b1e23;--text:#e8eaed;--muted:#9aa0a6;--line:#2c3036;--code:#15181c;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);
+font:15px/1.5 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif}
+main{max-width:1100px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font-size:22px;margin:4px 0 12px}h2{font-size:17px;margin:0 0 10px}
+.card{background:var(--card);border-radius:16px;padding:16px;margin:0 0 12px;overflow-wrap:anywhere}
+.meta{color:var(--muted);font-size:13px;display:flex;flex-wrap:wrap;gap:4px 14px}
+.meta b{color:var(--text);font-weight:600}
+.verdict{display:inline-block;font-weight:700;font-size:15px;padding:4px 12px;border-radius:999px;color:#fff}
+.verdict.pass{background:var(--pass)}.verdict.fail{background:var(--fail)}
+.big{font-size:34px;font-weight:700;line-height:1.1}
+.stats{display:flex;flex-wrap:wrap;gap:8px 24px;margin-top:10px}
+.stats div{min-width:72px}.stats span{display:block;color:var(--muted);font-size:12px}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:6px;color:#fff}
+.tag.pass{background:var(--pass)}.tag.fail{background:var(--fail)}.tag.skip{background:var(--muted)}
+.tag.cand{background:var(--cand)}.tag.warn{background:var(--warn)}.tag.info{background:var(--accent)}
+.warnbar{background:var(--warn);color:#000;border-radius:12px;padding:10px 14px;margin:0 0 12px;font-weight:600}
+pre{background:var(--code);border-radius:10px;padding:10px;font:12px/1.45 ui-monospace,Menlo,monospace;
+overflow-x:auto;white-space:pre;margin:6px 0 0}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600}
+.case{padding:10px 0;border-bottom:1px solid var(--line)}.case:last-child{border-bottom:0}
+.case .name{font-weight:600}.muted{color:var(--muted)}
+a{color:var(--accent)}
+
+.scroll table{width:max-content;min-width:100%}
+.scroll td,.scroll th{white-space:nowrap}
+.scroll td.wrap{white-space:normal;min-width:180px;max-width:360px}
+.grid td,.grid th{text-align:center;min-width:150px}
+.grid th[scope=row]{text-align:left;min-width:90px}
+.grid img{display:block;width:150px;height:auto;border-radius:8px;border:3px solid var(--line);margin:0 auto 4px}
+.grid .pass img{border-color:var(--pass)}.grid .fail img{border-color:var(--fail)}.grid .cand img{border-color:var(--cand)}
+details summary{cursor:pointer;list-style:none}details summary::-webkit-details-marker{display:none}
+.trio{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;text-align:left}
+.trio figure{margin:0}.trio img{width:220px;border:0;border-radius:6px}
+.trio figcaption{font-size:12px;color:var(--muted)}
+.summary-row{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center}
+.verdict.deferred{background:var(--warn);color:#000}
+</style><script>
+addEventListener('load',function(){var d=document.documentElement;
+d.setAttribute('data-layout',d.scrollWidth<=innerWidth+1?'ok':'overflow:'+d.scrollWidth+'>'+innerWidth);});
+</script></head><body><main><h1>092 로직 증거</h1><div class="card"><div class="summary-row"><span class="verdict fail">실패</span><span class="muted">스펙 092 · 092 — 접촉 앞뒤 화면 공 튐 없애기 (D34 따라잡기 · 054 보정 되돌림)</span></div><p class="meta"><span>커밋 <b>7fac536454</b></span><span>브랜치 <b>feat/092-contact-ball-catchup</b></span><span>실행 <b>2026-12-08 16:17:31 +0900</b></span><span>걸린 시간 <b>977s</b></span><span>Unity <b>6000.3.27f2</b></span></p><p class="meta"><span>프로필 <b>mac-m1-1600p</b></span></p></div><div class="card" id="ac"><h2>수용 기준 ↔ 증거</h2><div class="scroll"><table><tr><th>AC</th><th>종류</th><th>판정</th><th>증거</th><th>조건</th></tr><tr><td><b>AC-01</b></td><td>로직</td><td><span class="tag fail">실패</span></td><td><span class="tag fail">실패</span> EditMode 테스트</td><td class="muted wrap">빠른 공(≈ 15 m/s)이 30 Hz 프레임 사이 서브스텝에 접촉하는 합성 기록에서, 접촉 직전 한 프레임 구간의 화면 공 순간 속력 최대값이 FR-01 기준 안이고, 접촉 순간 화면 공 = 이벤트 공 위치(≤ 1 mm)다. 접촉이 프레임 경계와 같은 경우·앞 접촉과 한 프레임 안에 붙은 연속 접촉 경우를 포함한다. (FR-01·02·04)</td></tr><tr><td><b>AC-02</b></td><td>로직</td><td><span class="tag fail">실패</span></td><td><span class="tag fail">실패</span> EditMode 테스트</td><td class="muted wrap">측정 시드 7400~7403 하이라이트의 공 접촉 전부에서 FR-01 위반 0건(FR-11 예외 3건 제외)이고, 바꾸기 전후 분포가 리포트에 기록된다. (FR-01·07)</td></tr><tr><td><b>AC-03</b></td><td>로직</td><td><span class="tag fail">실패</span></td><td><span class="tag fail">실패</span> EditMode 테스트</td><td class="muted wrap">GK 손 받기 측정(`high-receive` 13건 포함, 55537 포함)이 예외 없이 054 정의(1 ms 전 화면 공)로 손–공 ≤ 10 cm, 시각 차 ±33 ms다. 기존 접촉 측정(054 AC-06 접촉 뒤 ≤ 2 cm, 080 AC-02·04, 다른 부위 접촉 거리 FR-31)이 계속 통과한다. (FR-02·03·06)</td></tr><tr><td><b>AC-04</b></td><td>로직</td><td><span class="tag fail">실패</span></td><td><span class="tag fail">실패</span> EditMode 테스트</td><td class="muted wrap">같은 재생 시각의 화면 공 위치가 렌더 fps(30·60·144)와 배속(0.5x·1x·1.5x·2x·3x)에 무관하게 같다(차 ≤ 1 mm). (FR-05)</td></tr><tr><td><b>AC-05</b></td><td>E2E</td><td><span class="tag fail">실패</span></td><td><span class="tag fail">증거 없음</span></td><td class="muted wrap">`e2e/092-contact-catchup`(091 높은 손 받기 장면 시드 20261191과 55537 같은 빠른 공 손 받기)을 0.5x로, 접촉 앞뒤 몇 프레임(−50·−33·−17·0·+17·+50 ms)을 이어서 찍었을 때 공이 일정하게 다가와 손에 닿고 접촉 뒤 튀지 않는다 — mac-m1-1600p 스크린샷 육안 승인. (FR-01)</td></tr></table></div></div><div class="card"><h2>로직 테스트 <span class="tag fail">실패</span></h2><p class="meta"><span>합계 <b>2225</b></span><span>통과 <b>2189</b></span><span>실패 <b>3</b></span></p></div><div class="card"><h2>EditMode 성능 <span class="tag pass">통과</span></h2><p class="meta"><span>기기 <b>mac-m1-1600p</b></span><span>기준 프로필 <b>mac-m1-1600p</b></span><span>전원 <b>ac</b></span></p><div class="scroll"><table><tr><th>AC</th><th>항목</th><th>판정</th><th>측정</th><th>예산</th><th>기준 대비</th></tr><tr><td>AC-12</td><td>010 결정 틱 평균 (Mono 회귀)</td><td><span class="tag pass">통과</span></td><td>29.66 µs</td><td>≤ — µs</td><td>—</td></tr><tr><td>AC-12</td><td>실경기 틱 GC 할당</td><td><span class="tag pass">통과</span></td><td>0.00 B</td><td>≤ 0 B</td><td>—</td></tr><tr><td>AC-12</td><td>스위퍼 게이트 1회 p95 (Mono 회귀)</td><td><span class="tag pass">통과</span></td><td>4.14 µs</td><td>≤ — µs</td><td>—</td></tr><tr><td>AC-12</td><td>스위퍼 게이트 + 지점 질의 1회 p95 (Mono 회귀)</td><td><span class="tag pass">통과</span></td><td>10.47 µs</td><td>≤ — µs</td><td>—</td></tr><tr><td>AC-12</td><td>크로스 판단 1회 p95 (Mono 회귀)</td><td><span class="tag pass">통과</span></td><td>0.84 µs</td><td>≤ — µs</td><td>—</td></tr><tr><td>AC-12</td><td>1v1 판단 1회 p95 (Mono 회귀)</td><td><span class="tag pass">통과</span></td><td>0.11 µs</td><td>≤ — µs</td><td>—</td></tr><tr><td>AC-12</td><td>GK 판단 GC 할당</td><td><span class="tag pass">통과</span></td><td>0.00 B</td><td>≤ 0 B</td><td>—</td></tr></table></div></div><div class="card"><h2>로그</h2><p class="muted">에러·경고 0</p></div><div class="card"><h2>다시 실행하려면</h2><pre>python3 Tools/devicefarm/farm.py logic --spec 092 --scope auto</pre><p class="muted">플레이어 인자는 run.json의 combos[].args</p></div></main></body></html>

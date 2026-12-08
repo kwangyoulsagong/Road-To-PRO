@@ -1,0 +1,186 @@
+{
+  "title": "092 로직 증거",
+  "spec": {
+    "id": "092",
+    "name": "092 — 접촉 앞뒤 화면 공 튐 없애기 (D34 따라잡기 · 054 보정 되돌림)",
+    "acs": [
+      {
+        "id": "AC-01",
+        "kind": "로직",
+        "text": "빠른 공(≈ 15 m/s)이 30 Hz 프레임 사이 서브스텝에 접촉하는 합성 기록에서, 접촉 직전 한 프레임 구간의 화면 공 순간 속력 최대값이 FR-01 기준 안이고, 접촉 순간 화면 공 = 이벤트 공 위치(≤ 1 mm)다. 접촉이 프레임 경계와 같은 경우·앞 접촉과 한 프레임 안에 붙은 연속 접촉 경우를 포함한다. (FR-01·02·04)"
+      },
+      {
+        "id": "AC-02",
+        "kind": "로직",
+        "text": "측정 시드 7400~7403 하이라이트의 공 접촉 전부에서 FR-01 위반 0건(FR-11 예외 3건 제외)이고, 바꾸기 전후 분포가 리포트에 기록된다. (FR-01·07)"
+      },
+      {
+        "id": "AC-03",
+        "kind": "로직",
+        "text": "GK 손 받기 측정(`high-receive` 13건 포함, 55537 포함)이 예외 없이 054 정의(1 ms 전 화면 공)로 손–공 ≤ 10 cm, 시각 차 ±33 ms다. 기존 접촉 측정(054 AC-06 접촉 뒤 ≤ 2 cm, 080 AC-02·04, 다른 부위 접촉 거리 FR-31)이 계속 통과한다. (FR-02·03·06)"
+      },
+      {
+        "id": "AC-04",
+        "kind": "로직",
+        "text": "같은 재생 시각의 화면 공 위치가 렌더 fps(30·60·144)와 배속(0.5x·1x·1.5x·2x·3x)에 무관하게 같다(차 ≤ 1 mm). (FR-05)"
+      },
+      {
+        "id": "AC-05",
+        "kind": "E2E",
+        "text": "`e2e/092-contact-catchup`(091 높은 손 받기 장면 시드 20261191과 55537 같은 빠른 공 손 받기)을 0.5x로, 접촉 앞뒤 몇 프레임(−50·−33·−17·0·+17·+50 ms)을 이어서 찍었을 때 공이 일정하게 다가와 손에 닿고 접촉 뒤 튀지 않는다 — mac-m1-1600p 스크린샷 육안 승인. (FR-01)"
+      }
+    ],
+    "dir": "/Users/sagong-kwangyoul/Desktop/Road-To-PRO/specs/092-contact-ball-catchup"
+  },
+  "meta": {
+    "commit": "7fac536454dd094c4247153a40467a8f80414edb",
+    "branch": "feat/092-contact-ball-catchup",
+    "dirty": false,
+    "unity": "6000.3.27f2",
+    "time": "2026-12-08 16:17:31 +0900",
+    "durationSec": 976.7113881111145,
+    "command": "python3 Tools/devicefarm/farm.py logic --spec 092 --scope auto",
+    "profiles": [
+      "mac-m1-1600p"
+    ]
+  },
+  "logic": {
+    "ok": false,
+    "total": 2225,
+    "passed": 2189,
+    "failed": 3,
+    "skipped": 32,
+    "duration": 966.2843593,
+    "compileErrors": [],
+    "failures": [
+      {
+        "name": "CelebrationTimingTests.LiveGoals_JoinTimes",
+        "message": "시드 20261247 골 26128 슬롯 18: 첫 합류 ≤ 샷 + 1 s\n  Expected: less than or equal to 5.0f\n  But was:  5.43328428f"
+      },
+      {
+        "name": "LiveContactAuditTests.SlideWins_FootWithin5cm_TimeWithinFrame",
+        "message": "측정된 이긴 슬라이딩\n  Expected: greater than 0\n  But was:  0"
+      },
+      {
+        "name": "CelebrationMotionTests.Scorer_ApexFrame_AtPlannedApex",
+        "message": "시드 20261143 골 55122: 득점자 동작 cel_knee_slide 없음\n  Expected: True\n  But was:  False"
+      }
+    ],
+    "png": null,
+    "html": "/Users/sagong-kwangyoul/Desktop/Road-To-PRO/.farm/runs/20261208-161731-logic/logic.html"
+  },
+  "scenarios": [],
+  "editmodePerf": {
+    "judged": true,
+    "ok": true,
+    "note": "",
+    "profile": "mac-m1-1600p",
+    "metrics": {
+      "MatchFeelPerfTests.Perf_DecisionTick_WithAerialChase/dec_tick_avg_us/min": 29.664812714776637,
+      "MatchFeelPerfTests.Perf_Tick_ZeroGc/shot_gc_bytes_per_tick/max": 0.0,
+      "KeeperLeavePerfTests.Perf_KeeperLeave/kl_sweep_gate_p95_us/max": 4.138999999999999,
+      "KeeperLeavePerfTests.Perf_KeeperLeave/kl_sweep_query_p95_us/max": 10.468,
+      "KeeperLeavePerfTests.Perf_KeeperLeave/kl_cross_p95_us/max": 0.8370000000000001,
+      "KeeperLeavePerfTests.Perf_KeeperLeave/kl_1v1_p95_us/max": 0.108,
+      "KeeperLeavePerfTests.Perf_KeeperLeave/kl_gc_bytes/max": 0.0
+    },
+    "budget": [
+      {
+        "ac": "AC-12",
+        "label": "010 결정 틱 평균 (Mono 회귀)",
+        "metric": "MatchFeelPerfTests.Perf_DecisionTick_WithAerialChase/dec_tick_avg_us/min",
+        "value": 29.664812714776637,
+        "budget": "—",
+        "unit": "µs",
+        "ok": true
+      },
+      {
+        "ac": "AC-12",
+        "label": "실경기 틱 GC 할당",
+        "metric": "MatchFeelPerfTests.Perf_Tick_ZeroGc/shot_gc_bytes_per_tick/max",
+        "value": 0.0,
+        "budget": 0,
+        "unit": "B",
+        "ok": true
+      },
+      {
+        "ac": "AC-12",
+        "label": "스위퍼 게이트 1회 p95 (Mono 회귀)",
+        "metric": "KeeperLeavePerfTests.Perf_KeeperLeave/kl_sweep_gate_p95_us/max",
+        "value": 4.138999999999999,
+        "budget": "—",
+        "unit": "µs",
+        "ok": true
+      },
+      {
+        "ac": "AC-12",
+        "label": "스위퍼 게이트 + 지점 질의 1회 p95 (Mono 회귀)",
+        "metric": "KeeperLeavePerfTests.Perf_KeeperLeave/kl_sweep_query_p95_us/max",
+        "value": 10.468,
+        "budget": "—",
+        "unit": "µs",
+        "ok": true
+      },
+      {
+        "ac": "AC-12",
+        "label": "크로스 판단 1회 p95 (Mono 회귀)",
+        "metric": "KeeperLeavePerfTests.Perf_KeeperLeave/kl_cross_p95_us/max",
+        "value": 0.8370000000000001,
+        "budget": "—",
+        "unit": "µs",
+        "ok": true
+      },
+      {
+        "ac": "AC-12",
+        "label": "1v1 판단 1회 p95 (Mono 회귀)",
+        "metric": "KeeperLeavePerfTests.Perf_KeeperLeave/kl_1v1_p95_us/max",
+        "value": 0.108,
+        "budget": "—",
+        "unit": "µs",
+        "ok": true
+      },
+      {
+        "ac": "AC-12",
+        "label": "GK 판단 GC 할당",
+        "metric": "KeeperLeavePerfTests.Perf_KeeperLeave/kl_gc_bytes/max",
+        "value": 0.0,
+        "budget": 0,
+        "unit": "B",
+        "ok": true
+      }
+    ],
+    "regression": [],
+    "host": "mac-m1-1600p",
+    "power": "ac"
+  },
+  "benchPerf": null,
+  "requireAllAcs": true,
+  "deferred": {},
+  "acEvidence": {
+    "AC-01": [
+      {
+        "label": "EditMode 테스트",
+        "ok": false
+      }
+    ],
+    "AC-02": [
+      {
+        "label": "EditMode 테스트",
+        "ok": false
+      }
+    ],
+    "AC-03": [
+      {
+        "label": "EditMode 테스트",
+        "ok": false
+      }
+    ],
+    "AC-04": [
+      {
+        "label": "EditMode 테스트",
+        "ok": false
+      }
+    ]
+  },
+  "verdict": "fail"
+}

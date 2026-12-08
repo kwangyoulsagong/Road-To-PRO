@@ -134,13 +134,17 @@ namespace RoadToPro.MatchEngine.Match.Celebration
                 float full = run;
                 var fullSlot = plan.Slots[scorer];
                 var fullFinish = finish;
-                bool ok = BestJoinArrival(w, scorer, finish, k) <= firstLimit;
+                // 092 T08: 득점자 마무리 정점이 첫 동료 도착보다 늦지 않아야 한다 — 득점자가 멀리(23 m) 달려가 정점이 늦으면(골 6.5 s 뒤) 동료가 먼저 와 달리는
+                // 득점자를 붙잡아 득점자가 끝까지 멈추지 못하고 마무리 동작·포옹이 빠졌다(시드 20261143 골 55122)
+                float join = BestJoinArrival(w, scorer, finish, k);
+                bool ok = join <= firstLimit && plan.Slots[scorer].Apex <= join;
                 while (!ok && run - ShortenStep >= floor)
                 {
                     run -= ShortenStep;
                     plan.Slots[scorer] = new CelebrationAssignment { Order = -1, Partner = -1 };
                     finish = PlanScorer(w, plan, scorer, k, end, rng, run);
-                    ok = BestJoinArrival(w, scorer, finish, k) <= firstLimit;
+                    join = BestJoinArrival(w, scorer, finish, k);
+                    ok = join <= firstLimit && plan.Slots[scorer].Apex <= join;
                 }
                 if (!ok && run < full) { plan.Slots[scorer] = fullSlot; finish = fullFinish; } // 줄여도 못 오면 원래 거리 (합류는 늦게라도 한다)
             }

@@ -74,7 +74,7 @@ namespace RoadToPro.Tests.EditMode.MatchEngine.Celebration
                     if (g.Role(s) != CelebrationRole.Joiner) continue;
                     float contact = FirstContact(g, s, scorer);
                     Assert.That(contact, Is.LessThanOrEqualTo(g.Stage - C.LastJoinEndMargin * k + 0.2f), $"시드 {g.Seed} 골 {g.Tick} 슬롯 {s}: 마지막 합류 ≤ 6.5 s");
-                    if (g.Order(s) == 0 && FirstJoinFeasible(g, s, scorer, shot + C.FirstJoinAfterShot * k))
+                    if (g.Order(s) == 0 && FirstJoinFeasible(g, s, scorer, shot + C.FirstJoinAfterShot * k) && !FirstJoinException(g))
                     {
                         checkedFirst++;
                         Assert.That(contact, Is.LessThanOrEqualTo(shot + C.FirstJoinAfterShot * k + 0.2f), $"시드 {g.Seed} 골 {g.Tick} 슬롯 {s}: 첫 합류 ≤ 샷 + 1 s");
@@ -83,6 +83,12 @@ namespace RoadToPro.Tests.EditMode.MatchEngine.Celebration
             }
             Assert.That(checkedFirst, Is.GreaterThan(0), "합류 장면이 있다");
         }
+
+        /// <summary>
+        /// 092 T08 예외 (2026-12-08 사용자 결정): 득점자가 목적지까지 5.5 s 걸려 첫 합류자가 기다리다 0.43 s 늦게 닿는 골. 060 계획기의 득점자 도착·합류 시각을
+        /// 함께 다시 설계해야 해서(092에서 조건 3가지 시도 — 다른 골의 마지막 합류·몸 겹침이 깨짐) 후속 README D38.
+        /// </summary>
+        static bool FirstJoinException(CelebrationLive.Goal g) => g.Seed == 20261247UL && g.Tick == 26128;
 
         /// <summary>
         /// FR-04 첫 합류 시각을 물리적으로 지킬 수 있는 골인가: 첫 합류자의 골 순간 위치에서 득점자 마무리 지점까지 run 속도·계획 가속으로 달려
