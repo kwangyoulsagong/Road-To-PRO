@@ -1,6 +1,6 @@
 # 093 — 검증 시간 줄이기 · 태스크
 
-상태: 승인됨 (2026-12-08 사용자 "네")
+상태: 완료 (2026-12-08): farm.py verify --spec 093 통과 — art 54/54 1170.6 s(이전 ≈ 65분), 선수 생성 382 s(이전 759 s, 출력 36파일 바이트 동일), 생성 3회, 실패 즉시 멈춤 0.66 s, farm 셀프 테스트 310/310. AC-03·04(EditMode 공유)는 T09 측정(1.2분 < 2분)으로 제외. 리포트 https://claude.ai/artifact/4TYW7dFvGqTx7VeowegRmq (이전: 승인됨 (2026-12-08 사용자 "네"))
 플랜: ./plan.md
 
 규칙: 위에서부터 순서대로. 한 태스크 = 한 커밋 크기. 테스트를 구현보다 먼저.
@@ -35,4 +35,4 @@
 
 ## G. 마무리
 - [x] T14 문서 — 파일: `.claude/rules/05-sdd.md`(검증 범위 표 — `farm.py verify`, art 시간 새 값), `.claude/skills/verify/SKILL.md`(`farm.py verify` 사용), memory `farm-art-long-runs.md`(새 값), `specs/README.md`(093 행), `evidence/timing.json`(전후) — 검증: `spec-lint.py 093` — 결과: 05-sdd 검증 범위(art ≈ 20분, `farm.py verify` 한 번·예산 경고 시 보고), verify 스킬 2단계에 `farm.py verify`, memory `farm-art-long-runs` 새 값, spec AC-03·04에 T09 제외 표시. spec-lint ok. README 행·timing.json after는 T15에서
-- [ ] T15 `/verify 093` — 커밋 후 `farm.py verify --spec 093` 1회(= logic `--scope auto`(테스트 공용 코드 변경 범위) + art(Blender 테스트·스크립트 변경)). bench·shot 해당 없음(게임 코드·장면 변경 없음). 시간 예산 경고 0, 리포트 아티팩트 발행 → 증거 커밋 1번, spec·plan·tasks 상태 `완료`
+- [x] T15 `/verify 093` — 커밋 후 `farm.py verify --spec 093` 1회(= logic `--scope auto`(테스트 공용 코드 변경 범위) + art(Blender 테스트·스크립트 변경)). bench·shot 해당 없음(게임 코드·장면 변경 없음). 시간 예산 경고 0, 리포트 아티팩트 발행 → 증거 커밋 1번, spec·plan·tasks 상태 `완료` — 결과: 커밋 df24869 뒤 `farm.py verify --spec 093` 1회 — 계획 출력 "예상 ≈ 30분 — art, farm-selftest", art 54/54 1170.6 s, farm 셀프 테스트 310/310, verify 전체 1177 s, 시간 예산 초과 0. art만이라 report.html이 합쳐지지 않아 전후 요약 리포트를 따로 만들어 발행 https://claude.ai/artifact/4TYW7dFvGqTx7VeowegRmq

@@ -127,5 +127,35 @@
   "shot_build_s": "12~29",
   "unity_fixed_overhead_s": 15
  },
- "after": null
+ "after": {
+  "commit": "df24869",
+  "art": {
+   "run_s": 1170.6,
+   "gens": 3,
+   "tests": "54/54",
+   "run_before_commit_s": 1214.6
+  },
+  "gen_s": 382.1,
+  "gen_nopreview_s": 347.6,
+  "gen_stages_s": {
+   "reference": 18.8,
+   "clips": 3.5,
+   "rig": 39.0,
+   "bake": 3.4,
+   "textures": 36.5,
+   "checks.basic": 4.1,
+   "checks.metrics": 33.1,
+   "checks.penetration": 88.2,
+   "checks.kitMotion": 64.3,
+   "checks.suit": 20.4,
+   "checks.groom": 5.1,
+   "export": 31.1,
+   "preview": 34.4
+  },
+  "gen_output_bytes_equal": true,
+  "failfast_s": 0.66,
+  "verify_total_s": 1177.0,
+  "farm_selftest": "310/310",
+  "editmode": "변경 없음 — T09 측정: 같은 경기 중복 ≈ 11회 × 6.2 s ≈ 1.2분 < 2분 기준이라 공유 캐시 생략 (match 범위 ≈ 822 s 그대로)"
+ }
 }

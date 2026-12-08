@@ -5,18 +5,18 @@
     "passed": 54,
     "failed": 0,
     "skipped": 0,
-    "duration": 1213.3672442436218,
+    "duration": 1169.4426658153534,
     "compileErrors": [],
     "failures": []
   },
   "meta": {
-    "commit": "4b487ecf4a50b29eea24ae64f8bdd306f72725c4",
+    "commit": "df24869f074b8949434e0a93e185cad2761f83c7",
     "branch": "feat/093-faster-verification",
-    "dirty": true,
+    "dirty": false,
     "unity": "6000.3.27f2",
-    "time": "2026-12-08 13:30:09 +0900",
+    "time": "2026-12-08 13:53:35 +0900",
     "blender": "Blender 5.3.0",
-    "durationSec": 1213.7653858661652,
+    "durationSec": 1169.8081259727478,
     "command": "python3 Tools/devicefarm/farm.py art --spec 093"
   },
   "png": "art.png",
