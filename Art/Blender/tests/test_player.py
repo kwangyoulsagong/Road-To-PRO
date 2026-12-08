@@ -6,6 +6,7 @@ MPFB2 확장(2.0.18)이 설치되어 있어야 한다 (specs/056 FR-03).
 """
 import hashlib
 import json
+import re
 import os
 import shutil
 import struct
@@ -81,16 +82,70 @@ class Gen:
         return struct.unpack_from("<%df" % n, binbuf, bv.get("byteOffset", 0) + a.get("byteOffset", 0))
 
 
-def generated(name, preview=True, extra=()):
+GEN_CALLS = []   # 093 AC-01: 이 실행에서 실제로 돈 전체 생성(이름) — 3회 이하
+_failed = {}     # 093 FR-03: 실패한 생성은 다시 돌리지 않는다 (키 → 실패 메시지)
+
+
+def generated(name, preview=True, extra=(), env=None):
     key = (name, preview, tuple(extra))
+    if key in _failed:
+        raise AssertionError(_failed[key])   # 093 FR-03: 같은 생성을 다시 돌리지 않고 같은 실패
     if key not in _cache:
         out = os.path.join(_OUT_ROOT, name + ("" if preview else "-nopreview"))
         shutil.rmtree(out, ignore_errors=True)
-        code, log, sec = run_gen(out, list(extra), preview)
-        if code != 0:
-            raise AssertionError(f"생성 실패 ({name}, 종료 {code}):\n{log[-3000:]}")
+        GEN_CALLS.append(name)
+        code, log, sec = run_gen(out, list(extra), preview, env=env)
+        if code != 0 or not (os.path.isdir(out) and os.listdir(out)):
+            _failed[key] = f"생성 실패 ({name}, 종료 {code}):\n{log[-3000:]}"
+            raise AssertionError(_failed[key])
         _cache[key] = Gen(out, log, sec)
     return _cache[key]
+
+
+# specs/093 FR-09: 생성 로그 단계 시간 줄 `[player] 단계 <이름> <초> s`, 미리보기 제외 시간 줄 `[player] 미리보기 제외 <초> s`
+_STAGE_RE = re.compile(r"^\[player\] 단계 (\S+) ([0-9.]+) s$", re.M)
+_NOPREVIEW_RE = re.compile(r"^\[player\] 미리보기 제외 ([0-9.]+) s$", re.M)
+
+
+def stage_times(log):
+    """생성 로그 → {단계: 초}."""
+    return {m.group(1): float(m.group(2)) for m in _STAGE_RE.finditer(log)}
+
+
+def nopreview_seconds(log):
+    """생성 로그의 미리보기 제외 생성 시간(초). 줄이 없으면 None."""
+    m = _NOPREVIEW_RE.search(log)
+    return float(m.group(1)) if m else None
+
+
+class StageLogParse(unittest.TestCase):
+    """093 FR-09: 단계 시간 줄 해석 (생성 없이)."""
+
+    def test_parse(self):
+        log = "x\n[player] 단계 rig 39.6 s\n[player] 단계 checks.penetration 205.7 s\n[player] 미리보기 제외 712.4 s\n[player] 완료 759.2 s"
+        self.assertEqual(stage_times(log), {"rig": 39.6, "checks.penetration": 205.7})
+        self.assertEqual(nopreview_seconds(log), 712.4)
+        self.assertIsNone(nopreview_seconds("[player] 완료 1 s"))
+
+
+class GenStageLog(unittest.TestCase):
+    """093 FR-09 · AC-07: 기본 생성 로그에 단계 시간 줄(≥ 8)과 미리보기 제외 시간 줄이 있다."""
+
+    def test_stage_lines(self):
+        log = generated("default").log
+        st = stage_times(log)
+        self.assertGreaterEqual(len(st), 8, st)
+        self.assertIsNotNone(nopreview_seconds(log))
+
+
+class SkipHeavyChecks(unittest.TestCase):
+    """093 FR-10 K3: --skip-heavy-checks 생성은 관통·키트 이동·정장 관통을 건너뛰고 요약에 skipped로 남긴다(실패 판정 제외)."""
+
+    def test_seed_generation_skips(self):
+        s = generated("seed7", preview=False, extra=("--seed", "7", "--skip-heavy-checks")).layout["summary"]
+        for k in ("penetration", "kitMotion", "suit"):
+            self.assertTrue(s[k].get("skipped"), k)
+            self.assertTrue(s[k]["ok"], k)
 
 
 def png_size(path):
@@ -543,8 +598,10 @@ class SeedChange_ChangesTextures_KeepsMesh(unittest.TestCase):
     """시드는 텍스처 노이즈만 바꾼다(메시·클립 동일)."""
 
     def test_seed(self):
-        a = generated("default", preview=False)
-        b = generated("seed7", preview=False, extra=("--seed", "7"))
+        # 093 FR-01: 기본 생성(미리보기 포함)을 그대로 쓴다 — 미리보기는 glb·JSON·텍스처를 바꾸지 않는다(2026-12-08 실측).
+        # 시드 7 생성은 무거운 관통 검사를 건너뛴다(같은 검사를 기본 생성이 이미 했다, K3)
+        a = generated("default")
+        b = generated("seed7", preview=False, extra=("--seed", "7", "--skip-heavy-checks"))
         self.assertNotEqual(a.sha("Textures/skin_light.png"), b.sha("Textures/skin_light.png"))   # 088: 거칠기 결(A)이 시드를 따른다
         self.assertEqual(a.sha("player.glb"), b.sha("player.glb"))
         self.assertEqual(a.sha("player.clips.json"), b.sha("player.clips.json"))
@@ -575,10 +632,13 @@ class GenerationTime(unittest.TestCase):
     """생성 시간: 미리보기 제외 300초 이내 (056: 감량·묶음·관통 검사 1,312포즈 포함, 057: 헤어 30종 · 헤어 관통 29 × 328포즈, FR-42 ≤ 180 s 목표는 기록)."""
 
     def test_time(self):
-        g = generated("default", preview=False)
-        print(f"[057 FR-42 목표 180 s 기록] {g.seconds:.1f}s")
+        g = generated("default")
+        sec = nopreview_seconds(g.log)   # 093 FR-02: 같은 생성 로그의 미리보기 제외 시간
+        self.assertIsNotNone(sec, "미리보기 제외 시간 줄 없음")
+        print(f"[057 FR-42 목표 180 s 기록] {sec:.1f}s (미리보기 포함 전체 {g.seconds:.1f}s)")
+        print("[093 단계] " + ", ".join(f"{k} {v:.1f}s" for k, v in stage_times(g.log).items()))
         # 088 T20: 062까지 늘어난 검사(관통·키트·체형 …)로 088 이전에도 180 s를 넘었다(T03 실측 585 s) → 판정은 088 FR-16(기준선 + 3분)
-        self.assertLessEqual(g.seconds, GEN_BASELINE_062_S + 180.0, f"{g.seconds:.1f}s")
+        self.assertLessEqual(sec, GEN_BASELINE_062_S + 180.0, f"{sec:.1f}s")
 
 
 # ---------------------------------------------------------------- specs/062 체형·근육·손 (T04)
@@ -818,15 +878,30 @@ class Legacy088_None(unittest.TestCase):
 
 
 class Determinism088_Hash(unittest.TestCase):
-    """088 AC-05: 같은 입력 2회 → glb·텍스처 해시 동일, 캐시 있는 생성 시간 증가 ≤ 3분."""
+    """088 AC-05: 같은 입력 2회 → glb·텍스처 해시 동일, 캐시 있는 생성 시간 증가 ≤ 3분.
+    093 FR-01: 결정론 비교는 SameArgs_SameBytes와 같은 생성 쌍(default · default2, 미리보기 포함)을 쓴다 — 따로 두 번 생성하지 않는다.
+    glb·png는 그 전체 파일 비교의 부분집합이라 여기서 다시 확인만 한다."""
 
     def test_deterministic_hash(self):
-        a = generated("default", preview=False)
-        b = generated("default-again", preview=False)
-        for f in a.files():
-            if f.endswith((".glb", ".png")):
-                self.assertEqual(a.sha(f), b.sha(f), f)
+        a = generated("default")
+        b = generated("default2")
+        checked = [f for f in a.files() if f.endswith((".glb", ".png"))]
+        self.assertTrue(any(f.endswith(".glb") for f in checked))
+        for f in checked:
+            self.assertEqual(a.sha(f), b.sha(f), f)
 
     def test_gen_time(self):
-        g = generated("default", preview=False)
-        self.assertLessEqual(g.seconds, GEN_BASELINE_062_S + 180.0, f"{g.seconds:.1f}s")   # 088 FR-16: 062 기준선 + 3분
+        s = nopreview_seconds(generated("default").log)   # 093 FR-02: 미리보기 제외 시간은 같은 생성 로그에서
+        self.assertIsNotNone(s, "미리보기 제외 시간 줄 없음")
+        self.assertLessEqual(s, GEN_BASELINE_062_S + 180.0, f"{s:.1f}s")   # 088 FR-16: 062 기준선 + 3분
+
+
+class zz_GenCount(unittest.TestCase):
+    """093 AC-01: 선수 생성기 검사 1회 실행의 전체 생성은 3회 이하 (default · default2 · seed7). 이름이 zz라 마지막에 돈다."""
+
+    def test_at_most_3(self):
+        if not GEN_CALLS:
+            self.skipTest("이 실행에서 생성 없음 (부분 실행)")
+        self.assertLessEqual(len(GEN_CALLS), 3, GEN_CALLS)
+        self.assertEqual(len(GEN_CALLS), len(set(GEN_CALLS)), GEN_CALLS)
+

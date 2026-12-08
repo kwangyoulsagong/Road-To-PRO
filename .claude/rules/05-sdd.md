@@ -31,10 +31,11 @@ specs/NNN-<slug>/evidence/              ← 증거 리포트(로직·결정론·
 |---|---|---|
 | EditMode 로직 | 항상. 단 **바뀐 것만** — 바뀐 모듈 + 그 모듈을 쓰는 테스트 | `farm.py logic --spec NNN --scope auto`: main 이후 바뀐 파일로 범위를 자동으로 정한다. MatchEngine·튜닝 → `match`(Core+MatchEngine+하이라이트 실경기 픽스처), Presentation·UI → `presentation`, 검증 드라이버·E2E 데이터 → `verification`, Core·asmdef·패키지·설정·규칙 없는 새 모듈 → 전체. "전체 회귀"를 따로 돌리지 않는다 |
 | IL2CPP 벤치 | 스펙에 IL2CPP 성능 예산이 있고 **시뮬 틱 경로를 바꿨을 때만** | `farm.py bench --spec NNN` |
-| `farm.py art` (≈ 7분) | Blender 스크립트를 바꿨을 때만 | `farm.py art --spec NNN` |
+| `farm.py art` (≈ 20분, 093 — 선수 생성 3회 × ≈ 6분) | Blender 스크립트를 바꿨을 때만 | `farm.py art --spec NNN` |
 | 장면 스크린샷 | `[E2E]` AC가 있거나 화면에 보이는 걸 바꿨을 때 | `farm.py shot --scenario <장면>` (`mac-m1-1600p` 1프로필, 기준 비교 없음) |
 | 결정론 | 코어 모듈을 바꿨을 때 | `Determinism` 카테고리가 로직 범위 안에 들어가면 같이 돈다 + `determinism-reviewer` |
 
+- **스펙 마지막 검증은 `farm.py verify --spec NNN` 한 번**(2026-12-08 093): 위 표대로 바뀐 파일에 해당하는 단계만 순서대로 각 1회, 앞 단계 실패 시 멈춤, 예상 시간 먼저 출력, 잠자기 방지. 단계 시간은 `.farm/timing-history.jsonl`에 쌓이고 `Tools/devicefarm/time-budgets.json` 예산을 넘으면 경고한다 — 경고가 뜨면 원인을 찾아 보고한다(`farm.py timing`).
 - 태스크 중간: 바뀐 테스트 클래스만 필터(`--filter`), 장면 1개, Blender 생성기 1회. 범위를 손으로 정할 땐 `--scope match` 등.
 - 마지막 순서: 커밋 → 위 표에서 해당하는 것만 각 1회 → 장면 육안 승인 → 증거 커밋 **1번**.
 - **증거·문서만 바뀌면 다시 돌리지 않는다.** `farm.py`는 `specs/`·`docs/`·`reports/` 변경을 "커밋 안 된 코드 변경"으로 보지 않는다. 코드·데이터·튜닝을 고쳤을 때만 그 범위를 다시 돌린다.

@@ -158,23 +158,43 @@ def _blend(m, weights):
     return V
 
 
-def _skin(m, V, rw, head):
-    """선형 블렌드 스키닝: v' = Σ w_b (head_b + R_b (v − rest_head_b))."""
-    out = np.zeros_like(V)
+def _skin(m, V, rw, head, rows=None, out=None):
+    """선형 블렌드 스키닝: v' = Σ w_b (head_b + R_b (v − rest_head_b)).
+    093 K1: rows(꼭짓점 번호 배열)를 주면 그 행만 다시 계산해 out(다른 행은 이미 계산된 값)에 덮어쓴다 — 행마다 같은 뼈 순서로
+    더하므로 전체 계산과 비트 단위로 같다."""
+    if rows is None:
+        out = np.zeros_like(V)
+        W, Vr = m.W, V
+    else:
+        out = out.copy()
+        out[rows] = 0.0
+        W, Vr = m.W[rows], V[rows]
+    acc = out if rows is None else np.zeros((len(rows), V.shape[1]), dtype=V.dtype)
     for bi, n in enumerate(S.NAMES[:m.W.shape[1]]):  # 헤어·머리 조각은 보조 뼈 열이 없다 (062)
-        w = m.W[:, bi]
+        w = W[:, bi]
         nz = w > 1e-6
         if not nz.any():
             continue
         R = np.array(rw[n].to_matrix())
         h0 = np.array(S.HEAD[n])
         h1 = np.array(head[n])
-        out[nz] += w[nz, None] * ((V[nz] - h0) @ R.T + h1)
+        acc[nz] += w[nz, None] * ((Vr[nz] - h0) @ R.T + h1)
+    if rows is not None:
+        out[rows] = acc
     return out
 
 
+_FACE_LISTS = {}   # 093: 같은 면 목록 객체의 변환 결과 재사용 (id → (객체, 변환)) — 객체를 붙잡아 id 재사용을 막는다
+
+
 def _bvh(V, faces):
-    return BVHTree.FromPolygons([tuple(p) for p in V], [list(f) for f in faces], all_triangles=False)
+    k = id(faces)
+    hit = _FACE_LISTS.get(k)
+    if hit is None or hit[0] is not faces:
+        hit = (faces, [list(f) for f in faces])
+        _FACE_LISTS[k] = hit
+    # 093: 꼭짓점은 numpy tolist(C 변환) — 같은 float 값이라 같은 BVH
+    return BVHTree.FromPolygons(V.tolist(), hit[1], all_triangles=False)
 
 
 EXTREMES = {
@@ -830,6 +850,11 @@ def kit_motion(clips, meshes, lod=0):
                         corners.append({n: Vector(tuple(v * fr * ax[a][i] for i in range(3)))})
         labels = [f"{n}:{a}:{s_}:{fr:.2f}" for n in S.KIT_NAMES for a in range(3) for s_ in ("lo", "hi") for fr in KIT_FRACTIONS]
         per = {}
+    # 093 K1: 보조 뼈 가중치가 있는 꼭짓점 — 오프셋이 움직이는 행. 피부·반바지 면이 이 꼭짓점을 쓰면 BVH 재사용을 끈다
+    kit_rows = np.nonzero(kitw > 1e-6)[0]
+    kit_set = set(kit_rows.tolist())
+    kit_skin = any(v in kit_set for f in skin for v in f)
+    kit_shorts = any(v in kit_set for f in shorts for v in f)
     poses, new_hits, worst = 0, 0, []
     base_pose = base_skin = base_hem = 0
     by_corner = {}
@@ -847,16 +872,21 @@ def kit_motion(clips, meshes, lod=0):
                 rw, head, tail = PO.fk(pz)
                 fl = [S.hip_flex(rw["Hips"], (tail[sd + "UpperLeg"] - head[sd + "UpperLeg"]).normalized()) for sd in ("Left", "Right")]
 
+                P0 = _skin(m, V, rw, head)
+                skin_t = _bvh(P0, skin) if (band and skin and not kit_skin) else None   # 093 K1: 피부는 보조 뼈와 무관 → 포즈당 1회
+                shorts_t = _bvh(P0, shorts) if (hem and shorts and not kit_shorts) else None
+
                 def hits(off):
                     hd = dict(head)
                     if off:
                         for n, o in off.items():
                             hd[n] = head[n] + rw[S.PARENT[n]] @ (o * S.kit_gate(n, fl[0], fl[1]))  # 런타임과 같은 게이트
-                    P = _skin(m, V, rw, hd)
+                    # 093 K1: 오프셋은 보조 뼈 가중치 꼭짓점만 움직인다 → 그 행만 다시 스키닝 (비트 단위 같음)
+                    P = _skin(m, V, rw, hd, rows=kit_rows, out=P0) if off else P0
                     tb = _bvh(P, band)
-                    a = len(tb.overlap(_bvh(P, skin))) if band and skin else 0
+                    a = len(tb.overlap(skin_t if skin_t is not None else _bvh(P, skin))) if band and skin else 0
                     if hem and shorts:
-                        ov = _bvh(P, hem).overlap(_bvh(P, shorts))
+                        ov = _bvh(P, hem).overlap(shorts_t if shorts_t is not None else _bvh(P, shorts))
                         b = len(ov)
                         if os.environ.get("PLAYER_KITPAIRS") and (off or os.environ.get("PLAYER_KITPAIRS") == "base"):   # 조정용: 교차 면 쌍 위치 (레스트 좌표 y·z, 밑깔개 여부)
                             for i, j in ov:

@@ -1,0 +1,14 @@
+{
+  "note": "specs/093 FR-11 [제안] farm 실행 종류별 시간 예산(분). 넘으면 경고 + .farm/timing-history.jsonl. 근거: 091 실측(logic match 13.9~14.1분, shot 0.4~0.6분, bench ≤ 1.5분) + 093 목표(art ≤ 25분).",
+  "minutes": {
+    "logic:all": 25,
+    "logic:match": 20,
+    "logic:presentation": 10,
+    "logic:verification": 5,
+    "logic:core": 5,
+    "art": 30,
+    "shot": 3,
+    "bench": 5,
+    "verify": 60
+  }
+}

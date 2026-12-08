@@ -1,0 +1,131 @@
+{
+ "before": {
+  "source": "091 실행 기록 (.farm/091-verify*.log, .farm/runs 2026-12-07~08), 093 진단 (scratchpad time_gen.py)",
+  "art": {
+   "normal_run_s": 3900,
+   "gens": 5,
+   "gen_s": [
+    709.3,
+    717.6,
+    749.7,
+    759.2
+   ],
+   "incidents": {
+    "regen_after_failure_s": 13620,
+    "mac_sleep_run_s": 47345
+   }
+  },
+  "gen_stages_s": {
+   "checks.kit_motion": 309.5,
+   "checks.penetration": 205.7,
+   "suit.summary(penetration)": 31.9,
+   "rig.build": 39.6,
+   "textures.write_all": 31.1,
+   "export.write_glb": 28.1,
+   "visual_metrics.hair062": 18.9,
+   "body.reference": 18.0,
+   "preview(base_heads 17.4 등)": 31.0,
+   "total": 759.2
+  },
+  "editmode_match": {
+   "tests": 2198,
+   "duration_s": 822.7,
+   "top20": [
+    {
+     "fixture": "RefereeDeterminismTests",
+     "s": 48.5
+    },
+    {
+     "fixture": "ActionOutcomeTests",
+     "s": 36.6
+    },
+    {
+     "fixture": "KeyMomentResimTests",
+     "s": 27.9
+    },
+    {
+     "fixture": "DecisionMatchTests",
+     "s": 26.1
+    },
+    {
+     "fixture": "GoalkeeperDeterminismTests",
+     "s": 25.6
+    },
+    {
+     "fixture": "ContactEventTests",
+     "s": 25.0
+    },
+    {
+     "fixture": "MatchFeelDeterminismTests",
+     "s": 23.1
+    },
+    {
+     "fixture": "DuelMatchTests",
+     "s": 22.7
+    },
+    {
+     "fixture": "ShapeDeterminismTests",
+     "s": 22.7
+    },
+    {
+     "fixture": "RestartMoveTests",
+     "s": 21.3
+    },
+    {
+     "fixture": "DeadBallDeterminismTests",
+     "s": 20.8
+    },
+    {
+     "fixture": "PenaltyKeeperLiveTests",
+     "s": 19.9
+    },
+    {
+     "fixture": "ScenarioDeterminismTests",
+     "s": 19.6
+    },
+    {
+     "fixture": "SnapshotTests",
+     "s": 18.8
+    },
+    {
+     "fixture": "KeeperSmotherRecordTests",
+     "s": 18.5
+    },
+    {
+     "fixture": "LiveContactAuditTests",
+     "s": 18.4
+    },
+    {
+     "fixture": "OffPitchWalkersTests",
+     "s": 17.4
+    },
+    {
+     "fixture": "OnBallMatchTests",
+     "s": 17.0
+    },
+    {
+     "fixture": "MotionLimitTests",
+     "s": 16.9
+    },
+    {
+     "fixture": "DeadBallFlowTests",
+     "s": 16.6
+    }
+   ]
+  },
+  "logic_runs_per_spec_091": 2,
+  "bench_build_s": [
+   11,
+   33,
+   39,
+   41,
+   41,
+   49,
+   53,
+   87
+  ],
+  "shot_build_s": "12~29",
+  "unity_fixed_overhead_s": 15
+ },
+ "after": null
+}

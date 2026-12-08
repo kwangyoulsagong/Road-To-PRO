@@ -41,6 +41,8 @@ def parse(argv):
     ap.add_argument("--clips", default="all")
     ap.add_argument("--seed", default="0")
     ap.add_argument("--no-preview", action="store_true")
+    # 093 FR-10 K3: 무거운 관통 검사(penetration·kitMotion·suit)를 건너뛴다 — 같은 생성기를 다른 시드로 다시 볼 때만(art 시드 비교)
+    ap.add_argument("--skip-heavy-checks", action="store_true")
     a = ap.parse_args(argv)
     try:
         lods = sorted({int(x) for x in a.lods.split(",") if x.strip() != ""})
@@ -65,7 +67,23 @@ ASSETS_JSON = os.path.join(REPO, "Art", "ThirdParty", "MPFB2", "assets.json")
 LICENSES_CSV = os.path.join(REPO, "Art", "LICENSES.csv")
 
 
-def generate(lods, clip_ids, seed, stem_dir, preview, command):
+class _Stages:
+    """093 FR-09: 단계별 시간 로그 `[player] 단계 <이름> <초> s` (출력 파일에는 들어가지 않는다)."""
+
+    def __init__(self):
+        self.t0 = self.last = time.time()
+
+    def mark(self, name):
+        now = time.time()
+        print(f"[player] 단계 {name} {now - self.last:.1f} s", flush=True)
+        self.last = now
+
+
+SKIPPED = {"ok": True, "skipped": True}
+
+
+def generate(lods, clip_ids, seed, stem_dir, preview, command, skip_heavy=False):
+    stage = _Stages()
     from player import bake, checks, export, preview as PV, rig, skeleton, textures, uv
     from player import body as B
     from player import face as F
@@ -76,6 +94,7 @@ def generate(lods, clip_ids, seed, stem_dir, preview, command):
     blender = export.check_version()
     MS.require()
     R = B.reference()  # 056: MPFB2 기준 선수 + skeleton.configure — 클립 모듈보다 먼저
+    stage.mark("reference")
     from player.clips import all_clips
     clips = all_clips()
     if clip_ids is not None:
@@ -84,8 +103,11 @@ def generate(lods, clip_ids, seed, stem_dir, preview, command):
         if unknown:
             raise ParamError(f"모르는 클립: {', '.join(unknown)}")
         clips = [c for c in clips if c.id in set(clip_ids)]
+    stage.mark("clips")
     rig_obj, meshes, parts = rig.build(lods)
+    stage.mark("rig")
     tags = bake.bake(rig_obj, clips)
+    stage.mark("bake")
     tex = textures.write_all(os.path.join(stem_dir, "Textures"), seed, R)
     mm = {l: m for l, (o, m) in meshes.items()}
     pm = {k: m for k, (o, m) in parts.items()}
@@ -94,6 +116,7 @@ def generate(lods, clip_ids, seed, stem_dir, preview, command):
         tex.update(HF.write_kit(os.path.join(stem_dir, "Textures"), mm[0]))
     from player import suit as SU
     tex.update(SU.write_mask(os.path.join(stem_dir, "Textures")))  # 062 FR-27 정장 마스크
+    stage.mark("textures")
     tree = B._ref_tree(R)
     face_json = F.face_json(R, tree)
     eye_keys = [{}] + [{f"Face_{a}_{sg}": r} for a, _, _, r in F.AXES if a.startswith(("eye", "brow")) for sg in ("pos", "neg")]
@@ -122,6 +145,7 @@ def generate(lods, clip_ids, seed, stem_dir, preview, command):
         summary["material062"] = HF.material_summary(SK.LAST_METRICS, checks.SKIN_056_ROUGH)
         summary["bakedMaps"] = checks.baked_maps(HF.FEAT, SK.FEAT)
     summary["bodyShapes"] = checks.body_shapes(R, mm[min(mm)])  # 062 AC-01
+    stage.mark("checks.basic")
     if 0 in mm:  # 062 T01: 시각 지표 (기준선·이후 비교, player/visual_metrics.py)
         from player import visual_metrics as VM
         summary["visual062"] = VM.all_metrics(mm, pm, os.path.join(stem_dir, "Textures"), H.STYLES)
@@ -131,15 +155,19 @@ def generate(lods, clip_ids, seed, stem_dir, preview, command):
         from player import hands as HD
         summary["hands"] = HD.hand_metrics(mm)
         summary["face062"] = checks.face062(R, mm, pm[HL.NAME], face_json, SK.LAST_METRICS)  # 062 AC-07·08
+    stage.mark("checks.metrics")
     if 0 in mm:
         summary["proportions"] = checks.proportions(mm)
-        summary["penetration"] = checks.penetration(clips, mm, pm, 0)
-        summary["kitMotion"] = checks.kit_motion(clips, mm, 0)  # 062 FR-21: 보조 뼈 상자 꼭짓점 관통 0
+        summary["penetration"] = dict(SKIPPED) if skip_heavy else checks.penetration(clips, mm, pm, 0)
+        stage.mark("checks.penetration")
+        summary["kitMotion"] = dict(SKIPPED) if skip_heavy else checks.kit_motion(clips, mm, 0)  # 062 FR-21: 보조 뼈 상자 꼭짓점 관통 0
+        stage.mark("checks.kitMotion")
         summary["kitCover"] = checks.kit_cover(mm)  # 062 T17a: 밑단 이동 ≤ 밑깔개 폭 (구멍 0)
         from player import headref as HR
         summary["headReference"] = HR.write(stem_dir, pm[HL.NAME], mm[0])  # 062 FR-67~69 (외형 팩 기준)
         suits = {l: pm[SU.NAME.format(l)] for l in lods if SU.NAME.format(l) in pm}
-        summary["suit"] = SU.summary(clips, suits, pm)  # 062 FR-27·AC-15 (test_suit)
+        summary["suit"] = dict(SKIPPED) if skip_heavy else SU.summary(clips, suits, pm)  # 062 FR-27·AC-15 (test_suit)
+        stage.mark("checks.suit")
     from player import mhassets as MHA
     summary["mhFace"] = F.mh_face_summary(R)          # 088 AC-01
     if 0 in mm:                                         # 088 FR-53 (T28): 눈썹·속눈썹 메시
@@ -169,6 +197,7 @@ def generate(lods, clip_ids, seed, stem_dir, preview, command):
                 json.dump(gf["styles"][st], open(fpath, "w", encoding="utf-8"))
         gf["ok"] = all(v["ok"] for v in gf["styles"].values())
         summary["groomFidelity"] = gf
+        stage.mark("checks.groom")
     summary["mhLicenses"] = MHA.licenses()             # 088 AC-02
     legacy_mod = [f for f in ("player/hair.py", "player/hairtex.py", "groom_v2") if os.path.exists(os.path.join(HERE, f))]
     legacy_tex = [t for t in tex if t in ("skin.png", "skin_closeup.png", "skin_closeup_normal.png")]
@@ -235,6 +264,8 @@ def generate(lods, clip_ids, seed, stem_dir, preview, command):
         "summary": summary,
     }
     export.write_json(os.path.join(stem_dir, "player.layout.json"), layout)
+    stage.mark("export")
+    print(f"[player] 미리보기 제외 {time.time() - stage.t0:.1f} s", flush=True)
     if preview:
         objs = {l: o for l, (o, m) in meshes.items()}
         PV.lineup(rig_obj, objs, os.path.join(stem_dir, "player.preview-lineup.png"), stem_dir)
@@ -250,6 +281,8 @@ def generate(lods, clip_ids, seed, stem_dir, preview, command):
         film = [i for i in PV.FILM_IDS if i in {t["id"] for t in tags}]
         if film:
             PV.filmstrip(rig_obj, objs[min(objs)], tags, film, os.path.join(stem_dir, "player.preview-film.png"), stem_dir)
+    if preview:
+        stage.mark("preview")
     failed = [k for k, v in summary.items() if not v.get("ok")]
     tris = {l: summary["budgets"]["lods"][str(l)]["triangles"] for l in lods}
     print(f"[player] triangles {tris}, clips {len(tags)}, textures {len(tex)}, parts {len(parts)}")
@@ -280,7 +313,7 @@ def main(argv):
         sys.path.insert(0, HERE)
         from player import mpfb_src as MS
         try:
-            failed, summary = generate(lods, clip_ids, seed, tmp, not a.no_preview, command)
+            failed, summary = generate(lods, clip_ids, seed, tmp, not a.no_preview, command, a.skip_heavy_checks)
         except MS.MpfbMissing as e:
             print(f"[player] MPFB2 없음: {e}", file=sys.stderr)
             return 4
