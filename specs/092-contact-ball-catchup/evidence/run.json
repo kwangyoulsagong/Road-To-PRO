@@ -1,5 +1,5 @@
 {
-  "title": "092 로직 증거",
+  "title": "092 장면 스크린샷 (shot)",
   "spec": {
     "id": "092",
     "name": "092 — 접촉 앞뒤 화면 공 튐 없애기 (D34 따라잡기 · 054 보정 되돌림)",
@@ -33,51 +33,803 @@
     "dir": "/Users/sagong-kwangyoul/Desktop/Road-To-PRO/specs/092-contact-ball-catchup"
   },
   "meta": {
-    "commit": "ffb44dc171d94865ca956ce58df25dd7e75e7ef5",
+    "commit": "8af29378e46822dbdb63ddc44f384656a6ab684d",
     "branch": "feat/092-contact-ball-catchup",
     "dirty": false,
     "unity": "6000.3.27f2",
-    "time": "2026-12-08 16:51:13 +0900",
-    "durationSec": 1014.963445186615,
-    "command": "python3 Tools/devicefarm/farm.py logic --spec 092 --scope auto",
+    "time": "2026-12-08 18:02:50 +0900",
+    "durationSec": 30.941614151000977,
+    "command": "python3 Tools/devicefarm/farm.py shot --spec 092 --scenario 092-contact-catchup",
     "profiles": [
-      "mac-m1-1600p"
+      "mac-m1-1600p-light-ko"
+    ],
+    "buildCached": true,
+    "builds": [
+      "development"
+    ]
+  },
+  "scenarios": [
+    {
+      "scenario": "092-contact-catchup",
+      "description": "092 AC-05: 091과 같은 경기(시드 20261191)의 1v1 높은 손 받기 — 고정 틱에 없으면(092 시뮬 개정) 그 경기 첫 장면. 접촉 −50·−33·−17·0·+17·+50 ms 정지 화면. 화면 공이 일정한 간격으로 다가와 손에 닿고 접촉 뒤 튀지 않는지 육안 승인",
+      "combos": [
+        {
+          "key": "mac-m1-1600p-light-ko",
+          "profile": "mac-m1-1600p",
+          "theme": "light",
+          "lang": "ko",
+          "label": "",
+          "status": "passed",
+          "reason": "",
+          "exitCode": 0,
+          "durationSec": 30.2,
+          "outDir": "/Users/sagong-kwangyoul/Desktop/Road-To-PRO/.farm/runs/20261208-180220-shot/mac-m1-1600p-light-ko",
+          "args": [
+            "/Users/sagong-kwangyoul/Desktop/Road-To-PRO/Builds/Farm/RoadToProFarm.app/Contents/MacOS/Road To PRO",
+            "-screen-fullscreen",
+            "0",
+            "-screen-width",
+            "960",
+            "-screen-height",
+            "600",
+            "-logFile",
+            "/Users/sagong-kwangyoul/Desktop/Road-To-PRO/.farm/runs/20261208-180220-shot/mac-m1-1600p-light-ko/player.log",
+            "-farmScenario",
+            "/Users/sagong-kwangyoul/Desktop/Road-To-PRO/Data/e2e/092-contact-catchup.json",
+            "-farmOut",
+            "/Users/sagong-kwangyoul/Desktop/Road-To-PRO/.farm/runs/20261208-180220-shot/mac-m1-1600p-light-ko",
+            "-farmSeed",
+            "20261191",
+            "-farmProfile",
+            "mac-m1-1600p",
+            "-farmWidth",
+            "2560",
+            "-farmHeight",
+            "1600",
+            "-farmUiScale",
+            "2.0",
+            "-farmQuality",
+            "Medium",
+            "-farmUnityQuality",
+            "Medium",
+            "-farmRenderScale",
+            "0.75",
+            "-farmTargetFps",
+            "60",
+            "-farmTheme",
+            "light",
+            "-farmLang",
+            "ko"
+          ],
+          "steps": [
+            {
+              "index": 0,
+              "type": "goto",
+              "name": null,
+              "status": "passed",
+              "ms": 7566.7,
+              "message": "",
+              "timedOut": false
+            },
+            {
+              "index": 1,
+              "type": "waitFor",
+              "name": null,
+              "status": "passed",
+              "ms": 11224.1,
+              "message": "",
+              "timedOut": false
+            },
+            {
+              "index": 2,
+              "type": "goto",
+              "name": null,
+              "status": "passed",
+              "ms": 43.8,
+              "message": "",
+              "timedOut": false
+            },
+            {
+              "index": 3,
+              "type": "capture",
+              "name": "contact_m50",
+              "status": "passed",
+              "ms": 1270.3,
+              "message": "",
+              "timedOut": false,
+              "capture": {
+                "file": "captures/contact_m50.png",
+                "width": 2560,
+                "height": 1600,
+                "masks": [],
+                "kind": "3d",
+                "regions": {
+                  "scorer": [
+                    94.72999572753906,
+                    641.15771484375,
+                    27.541656494140625,
+                    40.4964599609375
+                  ],
+                  "feet": [
+                    [
+                      1161.872787475586,
+                      742.1056747436523,
+                      21.230697631835938,
+                      5.735492706298828
+                    ],
+                    [
+                      1081.0273742675781,
+                      987.2175693511963,
+                      24.059906005859375,
+                      7.363271713256836
+                    ],
+                    [
+                      1813.0999755859375,
+                      1290.9404277801514,
+                      27.56683349609375,
+                      9.660863876342773
+                    ],
+                    [
+                      619.9209594726562,
+                      1496.931266784668,
+                      29.945068359375,
+                      11.395740509033203
+                    ],
+                    [
+                      249.80712890625,
+                      1347.5783348083496,
+                      28.220672607421875,
+                      10.123586654663086
+                    ],
+                    [
+                      453.2872772216797,
+                      1480.1182270050049,
+                      29.750900268554688,
+                      11.248624801635742
+                    ]
+                  ],
+                  "contact": [
+                    0.550000011920929,
+                    0.5,
+                    24,
+                    51.3371696472168,
+                    -6.7378034591674805
+                  ],
+                  "blobs": [
+                    0,
+                    24,
+                    1
+                  ],
+                  "groundBand": [
+                    128.00000190734863,
+                    400,
+                    2303.9999389648438,
+                    800
+                  ]
+                }
+              }
+            },
+            {
+              "index": 4,
+              "type": "goto",
+              "name": null,
+              "status": "passed",
+              "ms": 29.6,
+              "message": "",
+              "timedOut": false
+            },
+            {
+              "index": 5,
+              "type": "capture",
+              "name": "contact_m33",
+              "status": "passed",
+              "ms": 1251.3,
+              "message": "",
+              "timedOut": false,
+              "capture": {
+                "file": "captures/contact_m33.png",
+                "width": 2560,
+                "height": 1600,
+                "masks": [],
+                "kind": "3d",
+                "regions": {
+                  "scorer": [
+                    97.20458984375,
+                    642.7129516601562,
+                    27.536163330078125,
+                    40.4981689453125
+                  ],
+                  "feet": [
+                    [
+                      1165.8393859863281,
+                      744.8665618896484,
+                      21.245803833007812,
+                      5.743885040283203
+                    ],
+                    [
+                      1085.1859283447266,
+                      985.8764171600342,
+                      24.028701782226562,
+                      7.343864440917969
+                    ],
+                    [
+                      1815.9371948242188,
+                      1293.4731245040894,
+                      27.580108642578125,
+                      9.670138359069824
+                    ],
+                    [
+                      616.3937377929688,
+                      1500.2632141113281,
+                      29.967498779296875,
+                      11.412763595581055
+                    ],
+                    [
+                      244.40719604492188,
+                      1349.8755931854248,
+                      28.23129653930664,
+                      10.131120681762695
+                    ],
+                    [
+                      448.3689880371094,
+                      1483.4174156188965,
+                      29.773101806640625,
+                      11.26546859741211
+                    ]
+                  ],
+                  "contact": [
+                    0.550000011920929,
+                    0.5,
+                    24,
+                    51.30177688598633,
+                    -6.799942493438721
+                  ],
+                  "blobs": [
+                    0,
+                    24,
+                    1
+                  ],
+                  "groundBand": [
+                    128.00000190734863,
+                    400,
+                    2303.9999389648438,
+                    800
+                  ]
+                }
+              }
+            },
+            {
+              "index": 6,
+              "type": "goto",
+              "name": null,
+              "status": "passed",
+              "ms": 31.5,
+              "message": "",
+              "timedOut": false
+            },
+            {
+              "index": 7,
+              "type": "capture",
+              "name": "contact_m17",
+              "status": "passed",
+              "ms": 1253.9,
+              "message": "",
+              "timedOut": false,
+              "capture": {
+                "file": "captures/contact_m17.png",
+                "width": 2560,
+                "height": 1600,
+                "masks": [],
+                "kind": "3d",
+                "regions": {
+                  "scorer": [
+                    99.53147888183594,
+                    644.1781005859375,
+                    27.531585693359375,
+                    40.5
+                  ],
+                  "feet": [
+                    [
+                      1169.5716857910156,
+                      747.4732398986816,
+                      21.26068115234375,
+                      5.751705169677734
+                    ],
+                    [
+                      1089.1044616699219,
+                      984.6189498901367,
+                      23.998794555664062,
+                      7.32574462890625
+                    ],
+                    [
+                      1818.61083984375,
+                      1295.8626508712769,
+                      27.592620849609375,
+                      9.678864479064941
+                    ],
+                    [
+                      613.0569458007812,
+                      1503.4061908721924,
+                      29.988632202148438,
+                      11.42888069152832
+                    ],
+                    [
+                      239.3090057373047,
+                      1352.040433883667,
+                      28.241291046142578,
+                      10.138344764709473
+                    ],
+                    [
+                      443.7194061279297,
+                      1486.5289688110352,
+                      29.794082641601562,
+                      11.281251907348633
+                    ]
+                  ],
+                  "contact": [
+                    0.550000011920929,
+                    0.5,
+                    24,
+                    51.268314361572266,
+                    -6.858509063720703
+                  ],
+                  "blobs": [
+                    0,
+                    24,
+                    1
+                  ],
+                  "groundBand": [
+                    128.00000190734863,
+                    400,
+                    2303.9999389648438,
+                    800
+                  ]
+                }
+              }
+            },
+            {
+              "index": 8,
+              "type": "goto",
+              "name": null,
+              "status": "passed",
+              "ms": 30.1,
+              "message": "",
+              "timedOut": false
+            },
+            {
+              "index": 9,
+              "type": "capture",
+              "name": "contact_p0",
+              "status": "passed",
+              "ms": 1252.5,
+              "message": "",
+              "timedOut": false,
+              "capture": {
+                "file": "captures/contact_p0.png",
+                "width": 2560,
+                "height": 1600,
+                "masks": [],
+                "kind": "3d",
+                "regions": {
+                  "scorer": [
+                    110.06477355957031,
+                    639.2764282226562,
+                    27.5067138671875,
+                    40.48822021484375
+                  ],
+                  "feet": [
+                    [
+                      1181.15478515625,
+                      744.1927909851074,
+                      21.275482177734375,
+                      5.7598114013671875
+                    ],
+                    [
+                      1101.0441589355469,
+                      977.2288799285889,
+                      23.9654541015625,
+                      7.3055267333984375
+                    ],
+                    [
+                      1829.1337585449219,
+                      1292.6389694213867,
+                      27.606201171875,
+                      9.688806533813477
+                    ],
+                    [
+                      617.2430419921875,
+                      1500.3794729709625,
+                      30.0048828125,
+                      11.441141128540039
+                    ],
+                    [
+                      241.82899475097656,
+                      1347.8548049926758,
+                      28.244094848632812,
+                      10.140419006347656
+                    ],
+                    [
+                      446.5900421142578,
+                      1483.397626876831,
+                      29.808883666992188,
+                      11.292362213134766
+                    ]
+                  ],
+                  "contact": [
+                    0.550000011920929,
+                    0.5,
+                    24,
+                    51.23149871826172,
+                    -6.916653633117676
+                  ],
+                  "blobs": [
+                    0,
+                    24,
+                    1
+                  ],
+                  "groundBand": [
+                    128.00000190734863,
+                    400,
+                    2303.9999389648438,
+                    800
+                  ]
+                }
+              }
+            },
+            {
+              "index": 10,
+              "type": "goto",
+              "name": null,
+              "status": "passed",
+              "ms": 30.5,
+              "message": "",
+              "timedOut": false
+            },
+            {
+              "index": 11,
+              "type": "capture",
+              "name": "contact_p17",
+              "status": "passed",
+              "ms": 1250.5,
+              "message": "",
+              "timedOut": false,
+              "capture": {
+                "file": "captures/contact_p17.png",
+                "width": 2560,
+                "height": 1600,
+                "masks": [],
+                "kind": "3d",
+                "regions": {
+                  "scorer": [
+                    120.85777282714844,
+                    634.1839599609375,
+                    27.481689453125,
+                    40.47613525390625
+                  ],
+                  "feet": [
+                    [
+                      1192.9771423339844,
+                      740.739917755127,
+                      21.290283203125,
+                      5.767726898193359
+                    ],
+                    [
+                      1113.2386779785156,
+                      969.6728706359863,
+                      23.932342529296875,
+                      7.285404205322266
+                    ],
+                    [
+                      1839.9118041992188,
+                      1289.2531394958496,
+                      27.621002197265625,
+                      9.698820114135742
+                    ],
+                    [
+                      138.6174774169922,
+                      732.9156875610352,
+                      21.200103759765625,
+                      5.718994140625
+                    ],
+                    [
+                      621.6718292236328,
+                      1497.1626281738281,
+                      30.020523071289062,
+                      11.453056335449219
+                    ],
+                    [
+                      244.6057891845703,
+                      1343.4720516204834,
+                      28.246841430664062,
+                      10.142350196838379
+                    ],
+                    [
+                      449.7069549560547,
+                      1480.0730228424072,
+                      29.823074340820312,
+                      11.303472518920898
+                    ]
+                  ],
+                  "contact": [
+                    0.550000011920929,
+                    0.5,
+                    24,
+                    51.19449996948242,
+                    -6.9745588302612305
+                  ],
+                  "blobs": [
+                    0,
+                    24,
+                    1
+                  ],
+                  "groundBand": [
+                    128.00000190734863,
+                    400,
+                    2303.9999389648438,
+                    800
+                  ]
+                }
+              }
+            },
+            {
+              "index": 12,
+              "type": "goto",
+              "name": null,
+              "status": "passed",
+              "ms": 33.1,
+              "message": "",
+              "timedOut": false
+            },
+            {
+              "index": 13,
+              "type": "capture",
+              "name": "contact_p50",
+              "status": "passed",
+              "ms": 1249.5,
+              "message": "",
+              "timedOut": false,
+              "capture": {
+                "file": "captures/contact_p50.png",
+                "width": 2560,
+                "height": 1600,
+                "masks": [],
+                "kind": "3d",
+                "regions": {
+                  "scorer": [
+                    142.15072631835938,
+                    626.0004272460938,
+                    27.427139282226562,
+                    40.44683837890625
+                  ],
+                  "feet": [
+                    [
+                      1215.8375549316406,
+                      735.8320236206055,
+                      21.318359375,
+                      5.7826995849609375
+                    ],
+                    [
+                      1137.0433044433594,
+                      956.9686889648438,
+                      23.869781494140625,
+                      7.247018814086914
+                    ],
+                    [
+                      1861.3101196289062,
+                      1284.5996618270874,
+                      27.6495361328125,
+                      9.718680381774902
+                    ],
+                    [
+                      159.82162475585938,
+                      724.6830940246582,
+                      21.189422607421875,
+                      5.7132720947265625
+                    ],
+                    [
+                      630.676383972168,
+                      1492.677927017212,
+                      30.05023956298828,
+                      11.475706100463867
+                    ],
+                    [
+                      250.6464385986328,
+                      1336.8108749389648,
+                      28.251934051513672,
+                      10.145950317382812
+                    ],
+                    [
+                      456.36497497558594,
+                      1475.4573822021484,
+                      29.851531982421875,
+                      11.324834823608398
+                    ]
+                  ],
+                  "contact": [
+                    0.550000011920929,
+                    0.5,
+                    24,
+                    51.12028884887695,
+                    -7.077252388000488
+                  ],
+                  "blobs": [
+                    0,
+                    24,
+                    1
+                  ],
+                  "groundBand": [
+                    128.00000190734863,
+                    400,
+                    2303.9999389648438,
+                    800
+                  ]
+                }
+              }
+            }
+          ],
+          "captures": [
+            {
+              "step": "contact_m50",
+              "current": "/Users/sagong-kwangyoul/Desktop/Road-To-PRO/.farm/runs/20261208-180220-shot/mac-m1-1600p-light-ko/captures/contact_m50.png",
+              "baseline": null,
+              "diff": null,
+              "scenario": "092-contact-catchup",
+              "combo": "mac-m1-1600p-light-ko",
+              "status": "candidate",
+              "reason": "기준 이미지 없음 — 기준 후보",
+              "diffPixels": 0,
+              "diffRatio": 0.0,
+              "bbox": null
+            },
+            {
+              "step": "contact_m33",
+              "current": "/Users/sagong-kwangyoul/Desktop/Road-To-PRO/.farm/runs/20261208-180220-shot/mac-m1-1600p-light-ko/captures/contact_m33.png",
+              "baseline": null,
+              "diff": null,
+              "scenario": "092-contact-catchup",
+              "combo": "mac-m1-1600p-light-ko",
+              "status": "candidate",
+              "reason": "기준 이미지 없음 — 기준 후보",
+              "diffPixels": 0,
+              "diffRatio": 0.0,
+              "bbox": null
+            },
+            {
+              "step": "contact_m17",
+              "current": "/Users/sagong-kwangyoul/Desktop/Road-To-PRO/.farm/runs/20261208-180220-shot/mac-m1-1600p-light-ko/captures/contact_m17.png",
+              "baseline": null,
+              "diff": null,
+              "scenario": "092-contact-catchup",
+              "combo": "mac-m1-1600p-light-ko",
+              "status": "candidate",
+              "reason": "기준 이미지 없음 — 기준 후보",
+              "diffPixels": 0,
+              "diffRatio": 0.0,
+              "bbox": null
+            },
+            {
+              "step": "contact_p0",
+              "current": "/Users/sagong-kwangyoul/Desktop/Road-To-PRO/.farm/runs/20261208-180220-shot/mac-m1-1600p-light-ko/captures/contact_p0.png",
+              "baseline": null,
+              "diff": null,
+              "scenario": "092-contact-catchup",
+              "combo": "mac-m1-1600p-light-ko",
+              "status": "candidate",
+              "reason": "기준 이미지 없음 — 기준 후보",
+              "diffPixels": 0,
+              "diffRatio": 0.0,
+              "bbox": null
+            },
+            {
+              "step": "contact_p17",
+              "current": "/Users/sagong-kwangyoul/Desktop/Road-To-PRO/.farm/runs/20261208-180220-shot/mac-m1-1600p-light-ko/captures/contact_p17.png",
+              "baseline": null,
+              "diff": null,
+              "scenario": "092-contact-catchup",
+              "combo": "mac-m1-1600p-light-ko",
+              "status": "candidate",
+              "reason": "기준 이미지 없음 — 기준 후보",
+              "diffPixels": 0,
+              "diffRatio": 0.0,
+              "bbox": null
+            },
+            {
+              "step": "contact_p50",
+              "current": "/Users/sagong-kwangyoul/Desktop/Road-To-PRO/.farm/runs/20261208-180220-shot/mac-m1-1600p-light-ko/captures/contact_p50.png",
+              "baseline": null,
+              "diff": null,
+              "scenario": "092-contact-catchup",
+              "combo": "mac-m1-1600p-light-ko",
+              "status": "candidate",
+              "reason": "기준 이미지 없음 — 기준 후보",
+              "diffPixels": 0,
+              "diffRatio": 0.0,
+              "bbox": null
+            }
+          ],
+          "failCaptures": [],
+          "perf": [],
+          "imageChecks": [],
+          "logs": {
+            "ok": true,
+            "errors": [],
+            "warnings": [],
+            "ignored": [
+              {
+                "type": "Warning",
+                "message": "[RoadToPro] [anim] 속도 점프 6.97 → 6.00 m/s (0.033 s) — 시뮬 오류 의심, 블렌드 제한 적용 원인=판단",
+                "reason": "판단 원인(008·010 대체 행동 모델)의 목표 속도 15 m/s 미만 순간 가감속만 임시 무시. 058에서 경고에 원인 표시(FR-12)를 붙였고 배치·기록 원인(순간이동·클립 프레임 누락)은 무시하지 않는다 — AC-13. 008·010 연결 때 항목을 지우고 재확인. 2026-11-09 사용자 승인 (041), 2026-11-11 058 범위 축소",
+                "pattern": "^\\[RoadToPro\\] \\[anim\\] 속도 점프 \\d+\\.\\d+ → (\\d|1[0-4])\\.\\d+ m/s .*원인=판단$",
+                "count": 7266
+              }
+            ]
+          },
+          "checkpoints": [],
+          "motion": null,
+          "verdict": "candidate"
+        }
+      ],
+      "determinism": null,
+      "verdict": "candidate",
+      "build": "development"
+    }
+  ],
+  "acEvidence": {
+    "AC-05": [
+      {
+        "label": "092-contact-catchup (shot) review",
+        "ok": true
+      }
+    ],
+    "AC-01": [
+      {
+        "label": "EditMode 테스트",
+        "ok": true
+      }
+    ],
+    "AC-02": [
+      {
+        "label": "EditMode 테스트",
+        "ok": true
+      }
+    ],
+    "AC-03": [
+      {
+        "label": "EditMode 테스트",
+        "ok": true
+      }
+    ],
+    "AC-04": [
+      {
+        "label": "EditMode 테스트",
+        "ok": true
+      }
     ]
   },
   "logic": {
-    "ok": false,
+    "ok": true,
     "total": 2226,
-    "passed": 2190,
-    "failed": 2,
+    "passed": 2192,
+    "failed": 0,
     "skipped": 33,
-    "duration": 1005.2355288,
+    "duration": 988.099834,
     "compileErrors": [],
-    "failures": [
-      {
-        "name": "ContactBallSpeedMeterTests.LiveContacts_NoContactSnap",
-        "message": "접촉 순간 되돌림 > 1 cm (전체 4252)\n  Expected: 0\n  But was:  2"
-      },
-      {
-        "name": "ContactBallSpeedMeterTests.LiveContacts_NoSpeedJump",
-        "message": "접촉 직전 화면 공 따라잡기\n  Expected: 0\n  But was:  3"
-      }
-    ],
+    "failures": [],
     "png": null,
-    "html": "/Users/sagong-kwangyoul/Desktop/Road-To-PRO/.farm/runs/20261208-165113-logic/logic.html"
+    "html": "/Users/sagong-kwangyoul/Desktop/Road-To-PRO/.farm/runs/20261208-171325-logic/logic.html"
   },
-  "scenarios": [],
   "editmodePerf": {
     "judged": true,
     "ok": true,
     "note": "",
     "profile": "mac-m1-1600p",
     "metrics": {
-      "MatchFeelPerfTests.Perf_DecisionTick_WithAerialChase/dec_tick_avg_us/min": 29.8791323024055,
+      "MatchFeelPerfTests.Perf_DecisionTick_WithAerialChase/dec_tick_avg_us/min": 29.14470790378007,
       "MatchFeelPerfTests.Perf_Tick_ZeroGc/shot_gc_bytes_per_tick/max": 0.0,
-      "KeeperLeavePerfTests.Perf_KeeperLeave/kl_sweep_gate_p95_us/max": 4.188,
-      "KeeperLeavePerfTests.Perf_KeeperLeave/kl_sweep_query_p95_us/max": 11.14,
-      "KeeperLeavePerfTests.Perf_KeeperLeave/kl_cross_p95_us/max": 0.877,
-      "KeeperLeavePerfTests.Perf_KeeperLeave/kl_1v1_p95_us/max": 0.103,
+      "KeeperLeavePerfTests.Perf_KeeperLeave/kl_sweep_gate_p95_us/max": 4.097,
+      "KeeperLeavePerfTests.Perf_KeeperLeave/kl_sweep_query_p95_us/max": 10.413,
+      "KeeperLeavePerfTests.Perf_KeeperLeave/kl_cross_p95_us/max": 0.8320000000000001,
+      "KeeperLeavePerfTests.Perf_KeeperLeave/kl_1v1_p95_us/max": 0.111,
       "KeeperLeavePerfTests.Perf_KeeperLeave/kl_gc_bytes/max": 0.0
     },
     "budget": [
@@ -85,7 +837,7 @@
         "ac": "AC-12",
         "label": "010 결정 틱 평균 (Mono 회귀)",
         "metric": "MatchFeelPerfTests.Perf_DecisionTick_WithAerialChase/dec_tick_avg_us/min",
-        "value": 29.8791323024055,
+        "value": 29.14470790378007,
         "budget": "—",
         "unit": "µs",
         "ok": true
@@ -103,7 +855,7 @@
         "ac": "AC-12",
         "label": "스위퍼 게이트 1회 p95 (Mono 회귀)",
         "metric": "KeeperLeavePerfTests.Perf_KeeperLeave/kl_sweep_gate_p95_us/max",
-        "value": 4.188,
+        "value": 4.097,
         "budget": "—",
         "unit": "µs",
         "ok": true
@@ -112,7 +864,7 @@
         "ac": "AC-12",
         "label": "스위퍼 게이트 + 지점 질의 1회 p95 (Mono 회귀)",
         "metric": "KeeperLeavePerfTests.Perf_KeeperLeave/kl_sweep_query_p95_us/max",
-        "value": 11.14,
+        "value": 10.413,
         "budget": "—",
         "unit": "µs",
         "ok": true
@@ -121,7 +873,7 @@
         "ac": "AC-12",
         "label": "크로스 판단 1회 p95 (Mono 회귀)",
         "metric": "KeeperLeavePerfTests.Perf_KeeperLeave/kl_cross_p95_us/max",
-        "value": 0.877,
+        "value": 0.8320000000000001,
         "budget": "—",
         "unit": "µs",
         "ok": true
@@ -130,7 +882,7 @@
         "ac": "AC-12",
         "label": "1v1 판단 1회 p95 (Mono 회귀)",
         "metric": "KeeperLeavePerfTests.Perf_KeeperLeave/kl_1v1_p95_us/max",
-        "value": 0.103,
+        "value": 0.111,
         "budget": "—",
         "unit": "µs",
         "ok": true
@@ -149,34 +901,15 @@
     "host": "mac-m1-1600p",
     "power": "ac"
   },
-  "benchPerf": null,
-  "requireAllAcs": true,
-  "deferred": {},
-  "acEvidence": {
-    "AC-01": [
-      {
-        "label": "EditMode 테스트",
-        "ok": false
-      }
-    ],
-    "AC-02": [
-      {
-        "label": "EditMode 테스트",
-        "ok": false
-      }
-    ],
-    "AC-03": [
-      {
-        "label": "EditMode 테스트",
-        "ok": false
-      }
-    ],
-    "AC-04": [
-      {
-        "label": "EditMode 테스트",
-        "ok": false
-      }
-    ]
+  "art": {
+    "ok": true,
+    "total": 54,
+    "passed": 54,
+    "failed": 0,
+    "png": "/Users/sagong-kwangyoul/Desktop/Road-To-PRO/specs/092-contact-ball-catchup/evidence/art.png",
+    "blender": "Blender 5.3.0"
   },
-  "verdict": "fail"
+  "deferred": {},
+  "requireAllAcs": true,
+  "verdict": "candidate"
 }
