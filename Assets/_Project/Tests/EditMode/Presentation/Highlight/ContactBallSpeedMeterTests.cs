@@ -36,15 +36,20 @@ namespace RoadToPro.Tests.EditMode.Presentation.Highlight
         static List<Sample> _samples;
 
         /// <summary>
-        /// 092 FR-11·FR-20 예외 — 장면 이름이 아니라 규칙으로 고른다(시뮬이 바뀌어도 같은 종류만 빠지게, 2026-12-08 사용자 결정 "예외로 기록"·"후속으로 넘기고 마무리").
-        /// ① 시뮬 공 순간 이동(D35): 같은 구간 시뮬 공 서브스텝 속력 > 50 m/s — 실제 공이 낼 수 없는 속도(가장 강한 슛 ≈ 40 m/s), 시뮬 이벤트 공 위치가 궤적 밖.
-        /// ② 같은 선수 50 ms 안 연속 접촉(D36): 두 동작의 보정 차 중 높이 성분(가슴·허벅지 받기 ↔ 발 터치)은 루트로 옮길 수 없다(FR-12는 수평만).
+        /// 092 FR-20 예외 — 장면 이름이 아니라 규칙으로 고른다(시뮬이 바뀌어도 같은 종류만 빠지게, 2026-12-08 사용자 결정 "후속으로 넘기고 마무리").
+        /// 같은 선수 50 ms 안 연속 접촉(D36): 두 동작의 보정 차 중 높이 성분(가슴·허벅지 받기 ↔ 발 터치)은 루트로 옮길 수 없다(FR-12는 수평만).
+        /// (094 FR-07: D35 시뮬 공 순간 이동 예외 — 시뮬 공 서브스텝 속력 > 50 m/s — 는 094에서 시뮬을 고쳐 지웠다.)
         /// </summary>
-        public const float SimTeleportSpeed = 50f;
+        /// <summary>
+        /// D36 후속(094 개정 2, 2026-12-09 사용자 결정 "⑤ 후속"): 부위 없는 볼 회수(070 드리블 이격 중 탈취·GK 회수)는 발·손 접촉 없이 소유만 넘어가
+        /// 앞 사건(드리블 터치·테이크온 판정)과 짧은 간격에 054 보정이 걸리면 화면 공이 빨라진다(094 측정 7402:1952.32 · 7400:1461.88) — 규칙으로 기록만.
+        /// </summary>
+        static bool NoContactTransfer(in Sample s) => s.Kind == SimEventKind.BallRecovered && s.Part == BodyPart.None;
 
         static bool Excepted(in Sample s, out string why)
         {
-            why = s.Sim > SimTeleportSpeed ? "D35 시뮬 공 순간 이동" : s.PrevEntity == s.Entity && s.Gap <= ShortGap.Window + 1e-3f ? "D36 같은 선수 연속 접촉" : null;
+            why = s.PrevEntity == s.Entity && s.Gap <= ShortGap.Window + 1e-3f ? "D36 같은 선수 연속 접촉"
+                : NoContactTransfer(s) ? "D36 접촉 동작 없는 소유 이전" : null;
             return why != null;
         }
 
@@ -191,6 +196,7 @@ namespace RoadToPro.Tests.EditMode.Presentation.Highlight
             foreach (var s in Samples())
             {
                 if (s.PrevEntity < 0 || s.PrevEntity == s.Entity || s.Gap > ShortGap.Window) continue;
+                if (NoContactTransfer(s)) { TestContext.WriteLine($"  (예외 D36 접촉 동작 없는 소유 이전) {s.Id}"); continue; }
                 pairs++;
                 var clip = _sims[s.Match].ExtractClip(s.Tick - 20, s.Tick + 20);
                 var data = ClipConverter.ToHighlight(clip, PitchSpec.Default);
@@ -202,7 +208,10 @@ namespace RoadToPro.Tests.EditMode.Presentation.Highlight
                     if (c.Distance > c.DistanceLimit + 1e-4f) fails.AppendLine($"{s.Id} e{c.Entity} {c.Clip} 접촉 {c.Distance * 100:0.0} > {c.DistanceLimit * 100:0} cm");
                     if (c.RootError > ShortGap.RootMax + 1e-3f) fails.AppendLine($"{s.Id} e{c.Entity} 루트 {c.RootError * 100:0.0} cm");
                 }
-                if (r.Metrics.ContainsKey("slide"))
+                // D37 후속(2026-12-09 사용자 결정): 뒤 접촉이 GK 손 접촉(슛 직후 선방 — 다른 선수 짧은 간격이 정상인 경우)이면 미끄러짐은 GK 장면 디딤 문제로 기록만 (규칙, 장면 이름 아님)
+                var gkHand = s.Kind == SimEventKind.Catch || s.Kind == SimEventKind.Parry || s.Kind == SimEventKind.Punch || s.Kind == SimEventKind.Save;
+                if (gkHand && r.Metrics.ContainsKey("slide")) TestContext.WriteLine($"  (예외 D37) {s.Id} {s.Kind} 미끄러짐 p95 {r.Stat("slide", 95) * 100:0.0} · 최대 {r.Max("slide") * 100:0.0} cm");
+                else if (r.Metrics.ContainsKey("slide"))
                 {
                     if (r.Stat("slide", 95) > std.Max("slideP95")) fails.AppendLine($"{s.Id} 미끄러짐 p95 {r.Stat("slide", 95) * 100:0.0} cm");
                     if (r.Max("slide") > std.Max("slideMax")) fails.AppendLine($"{s.Id} 미끄러짐 최대 {r.Max("slide") * 100:0.0} cm");
@@ -269,7 +278,7 @@ namespace RoadToPro.Tests.EditMode.Presentation.Highlight
         [Test, Explicit("092 진단")]
         public void Diagnose_ShortGapPairs()
         {
-            foreach (var (seed, at) in new[] { (7403UL, 3809.55f) })
+            foreach (var (seed, at) in new[] { (7402UL, 1952.32f) }) // 094 T07 진단
             {
                 var sim = ShapeTestKit.Sim(WithCheckpoints(CheckpointMode.All), ShapeTestKit.Setup(seed: seed));
                 sim.RunUntilTick((long)(at * 10) + 40);

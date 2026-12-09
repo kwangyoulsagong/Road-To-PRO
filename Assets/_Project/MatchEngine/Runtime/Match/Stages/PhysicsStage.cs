@@ -62,12 +62,7 @@ namespace RoadToPro.MatchEngine.Match.Stages
                         // 081 T12a: GK가 자기 박스에서 손으로 든 공은 몸 위치 (발밑 오프셋을 쓰면 골라인에서 골문 쪽을 볼 때 공이 라인을 넘어 자책골이 됐다)
                         var held = Squad.IsKeeperSlot(ball.OwnerId) && InOwnBox(ctx, Squad.TeamOfSlot(ball.OwnerId), new Vec3(o.Position.X, o.Position.Y, 0f));
                         var bp = held ? o.Position : o.Position + o.Facing * BallCarryOffset;
-                        if (held)
-                        {
-                            // 손에 든 공은 골라인 안쪽 (캐치 뒤 탄력으로 GK가 라인 뒤로 밀려도 공은 라인을 넘지 않는다 — 자책골 방지)
-                            var lim = ctx.BallParams.Radius;
-                            bp = new Vec2(bp.X < lim ? lim : (bp.X > ctx.Pitch.LengthM - lim ? ctx.Pitch.LengthM - lim : bp.X), bp.Y);
-                        }
+                        if (held) bp = InsideGoalLines(ctx, bp);
                         var target = new Vec3(bp.X, bp.Y, ctx.BallParams.Radius);
                         if (ctx.Keepers.IsBusySlot(ball.OwnerId))
                         {
@@ -76,7 +71,14 @@ namespace RoadToPro.MatchEngine.Match.Stages
                             var len = d.Length();
                             if (len > KeeperHoldStep) target = ball.Position + d * (KeeperHoldStep / len);
                         }
-                        else if (ctx.Actions.Duels.ControlledBallPosition(ctx, abs, target, out var dp)) target = dp; // 070: 이격 중 굴림 위치·되돌아가기
+                        else if (ctx.Actions.Duels.ControlledBallPosition(ctx, abs, out var dp)) target = dp; // 070: 이격 중 굴림 위치
+                        else
+                        {
+                            // 094 FR-04: 운반 선수와 같이 움직이고 운반 위치(발 앞·GK 손)로는 상대 속력 ≤ relSpeed로만 다가간다 — 받기·탈취·몸 방향 전환 뒤 순간 이동 금지
+                            var f = CarryFollow.Step(ball.Position, target, o.Velocity, ctx.BallParams.Dt, ctx.Actions.P.CarryRelSpeed);
+                            if (held) { var c = InsideGoalLines(ctx, f.XY); f = new Vec3(c.X, c.Y, f.Z); }
+                            target = f;
+                        }
                         BallCommands.SetControlledPosition(ref ball, target);
                     }
                 }
@@ -167,6 +169,13 @@ namespace RoadToPro.MatchEngine.Match.Stages
         /// 공이 team의 자기 페널티 박스 안(손 사용 가능)인가 (011 FR-16). 공 일부라도 선 위면 허용 — 중심이 선에서 반지름 안까지
         /// (스펙 경계 '[미정: 규칙 확인]', 012에서 재확인).
         /// </summary>
+        /// <summary>손에 든 공은 골라인 안쪽 (081 T12a — 캐치 뒤 탄력으로 GK가 라인 뒤로 밀려도 공은 라인을 넘지 않는다, 자책골 방지).</summary>
+        static Vec2 InsideGoalLines(MatchContext ctx, Vec2 p)
+        {
+            var lim = ctx.BallParams.Radius;
+            return new Vec2(p.X < lim ? lim : (p.X > ctx.Pitch.LengthM - lim ? ctx.Pitch.LengthM - lim : p.X), p.Y);
+        }
+
         public static bool InOwnBox(MatchContext ctx, int team, Vec3 ball)
         {
             var goal = ctx.OwnGoal(team);

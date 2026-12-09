@@ -77,6 +77,14 @@ namespace RoadToPro.MatchEngine.Actions
         public readonly float LockTime = 0.2f;
         /// <summary>092 FR-17 [제안]: 다른 선수가 공을 건드린 뒤(킥·헤더 포함) 공을 잡지 못하는 최소 간격 (s).</summary>
         public readonly float MinGap = 0.1f;
+        /// <summary>094 FR-04 [제안]: 소유 공이 운반 위치로 다가가는 운반 선수 대비 상대 속력 상한 (m/s).</summary>
+        public readonly float CarryRelSpeed = 5f;
+        /// <summary>094 [제안]: 공이 운반 위치에 붙었다고 보는 거리 (m) — 드리블 터치 시작 조건.</summary>
+        public readonly float CarryAttachDist = 0.05f;
+        /// <summary>094 FR-03 [제안]: 시뮬 공 서브스텝 속력 측정 기준 (m/s). 시뮬은 이 값으로 공을 자르지 않는다(측정 전용).</summary>
+        public readonly float BallVPhys = 45f;
+        /// <summary>094 FR-02 [제안]: 전이 이벤트 공 ↔ 서브스텝 선분 허용 거리 (m, 측정 전용).</summary>
+        public readonly float BallTrajEps = 0.01f;
         public readonly float KickReach = 0.9f;
         public readonly float WindupInside = 0.15f;
         public readonly float WindupInstep = 0.25f;
@@ -172,7 +180,6 @@ namespace RoadToPro.MatchEngine.Actions
         public readonly float TackleWindupSlide = 0.25f;
         public readonly float DribMaxGapTime = 6.0f;
         public readonly float DribCloseMin = 0.1f;
-        public readonly float DribReglueStep = 0.15f;
         public readonly float DribKeeperClaimRadius = 2.5f;
         // 071
         public readonly float XgC0 = -1.1f;
@@ -343,6 +350,10 @@ namespace RoadToPro.MatchEngine.Actions
             TouchCooldown = t.Get(Ids.TouchCooldown);
             LockTime = t.Get(Ids.LockTime);
             MinGap = t.Get(Ids.MinGap);
+            CarryRelSpeed = t.Get(Ids.CarryRelSpeed);
+            CarryAttachDist = t.Get(Ids.CarryAttachDist);
+            BallVPhys = t.Get(Ids.BallVPhys);
+            BallTrajEps = t.Get(Ids.BallTrajEps);
             KickReach = t.Get(Ids.KickReach);
             WindupInside = t.Get(Ids.WindupInside);
             WindupInstep = t.Get(Ids.WindupInstep);
@@ -438,7 +449,6 @@ namespace RoadToPro.MatchEngine.Actions
             TackleWindupSlide = t.Get(Ids.TackleWindupSlide);
             DribMaxGapTime = t.Get(Ids.DribMaxGapTime);
             DribCloseMin = t.Get(Ids.DribCloseMin);
-            DribReglueStep = t.Get(Ids.DribReglueStep);
             DribKeeperClaimRadius = t.Get(Ids.DribKeeperClaimRadius);
             XgC0 = t.Get(Ids.XgC0);
             XgKDist = t.Get(Ids.XgKDist);

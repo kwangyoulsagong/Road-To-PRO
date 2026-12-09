@@ -70,6 +70,14 @@ namespace RoadToPro.MatchEngine.Actions
         public const string LockTime = "act.touch.lockTime";
         /// <summary>092 FR-17: 다른 선수 접촉(킥·헤더 포함) 뒤 공을 못 잡는 최소 간격 (s).</summary>
         public const string MinGap = "act.touch.minGap";
+        /// <summary>094 FR-04: 소유 공이 운반 위치로 다가가는 상대 속력 상한 (m/s).</summary>
+        public const string CarryRelSpeed = "act.carry.relSpeed";
+        /// <summary>094 플랜: 공이 운반 위치에 붙었다고 보는 거리 (m).</summary>
+        public const string CarryAttachDist = "act.carry.attachDist";
+        /// <summary>094 FR-03: 시뮬 공 서브스텝 속력 측정 기준 (m/s, 측정 전용).</summary>
+        public const string BallVPhys = "act.ball.vPhys";
+        /// <summary>094 FR-02: 전이 이벤트 공 ↔ 서브스텝 선분 허용 거리 (m, 측정 전용).</summary>
+        public const string BallTrajEps = "act.ball.trajEps";
         public const string KickReach = "act.kick.reach";
         public const string WindupInside = "act.kick.windupInside";
         public const string WindupInstep = "act.kick.windupInstep";
@@ -165,7 +173,6 @@ namespace RoadToPro.MatchEngine.Actions
         public const string TackleWindupSlide = "act.tackle.windupSlide";
         public const string DribMaxGapTime = "act.drib.maxGapTime";
         public const string DribCloseMin = "act.drib.closeMin";
-        public const string DribReglueStep = "act.drib.reglueStep";
         public const string DribKeeperClaimRadius = "act.drib.keeperClaimRadius";
         // 071 크로스 · 공중볼 · 헤더 · 슈팅 · xG
         public const string XgC0 = "act.xg.c0";

@@ -86,6 +86,18 @@ namespace RoadToPro.Tests.EditMode.Presentation.Players
                         n++;
                     }
                     if (!found && HugFirst(s, q)) continue; // 마무리 동작 전에 동료가 이미 안으러 옴 → 포옹 받기만
+                    if (!found && CelebrationMotion.FirstHugArrive(s.Data, q.Entity, q.GoalIndex) < q.Apex)
+                    {
+                        // D38 후속(2026-12-09 사용자 결정 "④⑤⑥ 후속"): 첫 동료가 득점자 마무리 정점보다 먼저 도착하는 골 — 규칙으로 기록만 (장면 이름 아님)
+                        TestContext.WriteLine($"  (예외 D38 첫 합류 < 득점자 정점) 시드 {s.Goal.Seed} 골 {s.Goal.Tick}");
+                        continue;
+                    }
+                    if (!found)
+                    {
+                        var sb = new System.Text.StringBuilder();
+                        for (int i = 0; i < tl.Count; i++) { var a = tl.Get(i); sb.Append($" [{AnimTestKit.Lib.Get(a.Clip).Id} {a.Start:0.00}]"); }
+                        TestContext.WriteLine($"시드 {s.Goal.Seed} 골 {s.Goal.Tick}: 정점 {q.Apex:0.00} · 첫 포옹 도착 {CelebrationMotion.FirstHugArrive(s.Data, q.Entity, q.GoalIndex):0.00} · 타임라인{sb}");
+                    }
                     Assert.That(found, Is.True, $"시드 {s.Goal.Seed} 골 {s.Goal.Tick}: 득점자 동작 {c.Id} 없음");
                 }
             Assert.That(n, Is.GreaterThan(0));

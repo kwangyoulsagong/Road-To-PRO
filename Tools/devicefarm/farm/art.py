@@ -43,6 +43,8 @@ SPEC_ART = {
             "title": "Blender 미리보기 (GK 받기 동작 추가 — 허리·몸 가까운 가슴·머리 받기, 허리 높이 앞 받기 2종 · 대표 클립 · LOD/체형)"},  # 2026-12-07: 없어서 044(경기장) 테스트가 돌던 것을 바로잡음
     "093": {"pattern": ("test_player.py", "test_player_failfast.py"), "sets": ("default",), "views": ("poses", "lineup"), "stem": "player", "cols": 1,
             "title": "Blender 미리보기 (093 검증 시간 — 생성 3회 · 실패 즉시 멈춤 · 단계 시간 로그, 출력은 091과 같음 · 대표 클립 · LOD/체형)"},  # 2026-12-07: 없어서 044(경기장) 테스트가 돌던 것을 바로잡음
+    "094": {"pattern": ("test_player.py", "test_player_failfast.py"), "sets": ("default",), "views": ("poses", "lineup"), "stem": "player", "cols": 1,
+            "title": "Blender 미리보기 (094 GK 달려 나오며 앞 머리 높이 뛰어 잡기 gk_lunge_high · 앞 1.6 m 허리 높이 잡기 gk_lunge_waist_far · 대표 클립 · LOD/체형)"},
     "092": {"pattern": ("test_player.py", "test_player_failfast.py"), "sets": ("default",), "views": ("poses", "lineup"), "stem": "player", "cols": 1,
             "title": "Blender 미리보기 (092 GK 앞으로 멀리 뻗는 가슴~머리 높이 받기 gk_lunge_mid_far · 대표 클립 · LOD/체형)"},  # 2026-12-07: 없어서 044(경기장) 테스트가 돌던 것을 바로잡음
     "088": {"pattern": ("test_player.py", "test_hair.py", "test_face.py", "test_docs.py"), "sets": ("default",),

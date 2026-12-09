@@ -24,27 +24,25 @@ namespace RoadToPro.MatchEngine.Actions
         public bool Contested;
         /// <summary>이격이 발 도달 거리를 한 번 넘었다 (그 뒤 도달 거리로 돌아오면 닫힘).</summary>
         public bool Far;
-        /// <summary>이격이 닫히거나 소유자가 바뀐 뒤 공이 발 앞 위치로 돌아가는 중 (서브스텝당 최대 이동 제한).</summary>
-        public bool Reglue;
 
         public static DribbleState None => new DribbleState { Owner = -1 };
 
         public void AddTo(ref StableHasher h)
         {
-            h.Add(Owner); h.Add(Open); h.Add(Reglue);
+            h.Add(Owner); h.Add(Open);
             if (!Open) return;
             h.Add(Start); h.Add(Origin.X); h.Add(Origin.Y); h.Add(Dir.X); h.Add(Dir.Y); h.Add(X0); h.Add(S0); h.Add(V0); h.Add(Dist); h.Add(StealU); h.Add(Contested); h.Add(Far);
         }
 
         public void Write(StateWriter w)
         {
-            w.Write(Owner); w.Write(Open); w.Write(Reglue);
+            w.Write(Owner); w.Write(Open);
             w.Write(Start); w.Write(Origin); w.Write(Dir); w.Write(X0); w.Write(S0); w.Write(V0); w.Write(Dist); w.Write(StealU); w.Write(Contested); w.Write(Far);
         }
 
         public static DribbleState Read(StateReader r)
         {
-            var d = new DribbleState { Owner = r.ReadInt(), Open = r.ReadBool(), Reglue = r.ReadBool() };
+            var d = new DribbleState { Owner = r.ReadInt(), Open = r.ReadBool() };
             d.Start = r.ReadLong(); d.Origin = r.ReadVec2(); d.Dir = r.ReadVec2(); d.X0 = r.ReadFloat(); d.S0 = r.ReadFloat(); d.V0 = r.ReadFloat();
             d.Dist = r.ReadFloat(); d.StealU = r.ReadFloat(); d.Contested = r.ReadBool(); d.Far = r.ReadBool();
             return d;

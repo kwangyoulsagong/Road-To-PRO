@@ -87,13 +87,15 @@ namespace RoadToPro.Tests.EditMode.MatchEngine.UtilityAI
                     ref readonly var st = ref stage.State(s);
                     // 072: 이번 틱 시작에 공을 가졌던 배역(결정 뒤 차서 지금은 소유자가 아님)은 온볼 판단이 정한다
                     if (v.State != FlowState.InPlay || owns || Squad.IsKeeperSlot(s) || stage.World.Owner == s) { wasCast[s] = cast; continue; }
-                    if (cast && stage.World.Intent[s].Has)
+                    // 094 T07: 뜬 공 착지점 추격자(081 FR-24)·공중볼 승자(071)는 결정 대신 추격 — 높은 공 첫 터치 이격이 떠서 떨어지며(094 FR-11) 배역도 추격자가 된다
+                    var chasing = stage.IsAerialChaser(s) || sim.Context.Actions.Aerials.TryChase(s, out _);
+                    if (cast && stage.World.Intent[s].Has && !chasing)
                     {
                         castChecks++;
                         Assert.AreEqual(stage.World.Tick, st.LastDecisionTick, $"배역 {s} 매 틱 결정");
                         Assert.IsTrue(st.Source == DecisionSource.IntentMatch || st.Source == DecisionSource.IntentIgnored || st.Source == DecisionSource.Opportunistic, st.Source.ToString());
                     }
-                    if (wasCast[s] && !cast && st.Source != DecisionSource.Opportunistic && st.Source != DecisionSource.OnBall) // 공을 받아 소유자가 되면 대체 온볼
+                    if (wasCast[s] && !cast && !chasing && st.Source != DecisionSource.Opportunistic && st.Source != DecisionSource.OnBall) // 공을 받아 소유자가 되면 대체 온볼 (094: 추격 중이면 추격이 끝난 뒤 결정)
                     {
                         endChecks++;
                         Assert.AreEqual(stage.World.Tick, st.LastDecisionTick, $"배역 종료 {s} 같은 틱 결정");

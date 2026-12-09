@@ -24,8 +24,11 @@ namespace RoadToPro.Tests.EditMode.MatchEngine.Flow
 
         /// <summary>최고 속도 여유 (피로·접촉 보정 오차) 와 고정 허용오차.</summary>
         public const float SpeedSlack = 1.05f, Tolerance = 0.001f;
-        /// <summary>공은 잡기(≤ 1 m)로 발 앞에 붙는다. 이보다 큰 한 번의 이동만 재배치로 본다.</summary>
-        public const float BallJump = 3f;
+        /// <summary>
+        /// 경기 진행 중 공 한 서브스텝 이동 허용 (m) = v_phys × dt (094 FR-03 — 이전 3 m: "잡기로 발 앞에 붙는" 이동을 허용해 높은 공 받기 낙하 1.3~2.3 m가 안 걸렸다).
+        /// 서브스텝 사이(틱 사이 재배치)는 재배치 이벤트로만 빼고 같은 값으로 본다.
+        /// </summary>
+        public static float BallJump => RoadToPro.MatchEngine.Actions.ActionParams.Defaults.BallVPhys * Dt;
         const float Dt = 0.01f;
 
         readonly MatchSim _sim;

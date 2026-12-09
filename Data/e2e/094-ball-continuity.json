@@ -1,0 +1,193 @@
+{
+  "schemaVersion": 1,
+  "id": "094-ball-continuity",
+  "spec": "094",
+  "description": "094 AC-09: 시드 20261647(플레이어 빌드 tool-feel-search 094 탐색) 하이라이트 본 장면 — ① 높은 공 받기 첫 터치 이격(FR-11: 공이 떠서 떨어짐) ② GK 머리 높이 손 받기(FR-12 ③) ③ 오픈 플레이 슈팅(운반 공에서 킥). 각 접촉 −50·−33·−17·0·+17·+50 ms 정지 화면. 공이 날아오던 선을 따라 몸에 닿고 순간 이동하지 않는지 육안 승인",
+  "scene": "Highlight041",
+  "fixture": {
+    "save": null,
+    "seed": 20261647
+  },
+  "profiles": [
+    "mac-m1-1600p"
+  ],
+  "acs": [
+    "AC-09"
+  ],
+  "defaults": {
+    "timeoutSec": 60
+  },
+  "steps": [
+    {
+      "type": "goto",
+      "screen": "livePlay094"
+    },
+    {
+      "type": "waitFor",
+      "highlightScene": 0,
+      "timeoutSec": 240
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze094.touch.m50"
+    },
+    {
+      "type": "capture",
+      "name": "high_touch_m50",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze094.touch.m33"
+    },
+    {
+      "type": "capture",
+      "name": "high_touch_m33",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze094.touch.m17"
+    },
+    {
+      "type": "capture",
+      "name": "high_touch_m17",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze094.touch.p0"
+    },
+    {
+      "type": "capture",
+      "name": "high_touch_p0",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze094.touch.p17"
+    },
+    {
+      "type": "capture",
+      "name": "high_touch_p17",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze094.touch.p50"
+    },
+    {
+      "type": "capture",
+      "name": "high_touch_p50",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze094.gk.m50"
+    },
+    {
+      "type": "capture",
+      "name": "gk_high_m50",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze094.gk.m33"
+    },
+    {
+      "type": "capture",
+      "name": "gk_high_m33",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze094.gk.m17"
+    },
+    {
+      "type": "capture",
+      "name": "gk_high_m17",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze094.gk.p0"
+    },
+    {
+      "type": "capture",
+      "name": "gk_high_p0",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze094.gk.p17"
+    },
+    {
+      "type": "capture",
+      "name": "gk_high_p17",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze094.gk.p50"
+    },
+    {
+      "type": "capture",
+      "name": "gk_high_p50",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze094.shot.m50"
+    },
+    {
+      "type": "capture",
+      "name": "shot_m50",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze094.shot.m33"
+    },
+    {
+      "type": "capture",
+      "name": "shot_m33",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze094.shot.m17"
+    },
+    {
+      "type": "capture",
+      "name": "shot_m17",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze094.shot.p0"
+    },
+    {
+      "type": "capture",
+      "name": "shot_p0",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze094.shot.p17"
+    },
+    {
+      "type": "capture",
+      "name": "shot_p17",
+      "kind": "3d"
+    },
+    {
+      "type": "goto",
+      "screen": "live.freeze094.shot.p50"
+    },
+    {
+      "type": "capture",
+      "name": "shot_p50",
+      "kind": "3d"
+    }
+  ]
+}

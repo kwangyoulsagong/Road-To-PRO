@@ -8,8 +8,11 @@ namespace RoadToPro.MatchEngine.Ball
     /// </summary>
     public static class BallCommands
     {
+        /// <summary>바닥 공으로 보는 높이 여유 (m) — float 비교 허용 오차(바닥 공 z = 반지름). 밸런스 값이 아니다.</summary>
+        public const float GroundEps = 0.001f;
+
         /// <summary>
-        /// 킥: Controlled → Air(속도 z &gt; 0) 또는 Rolling(z 성분 무시). 속도·스핀이 한도를 넘으면 잘라 경고 이벤트를 남긴다.
+        /// 킥: Controlled → Air(속도 z &gt; 0 또는 공이 바닥보다 높음, 094 FR-11) 또는 Rolling(바닥 공, z 성분 무시). 속도·스핀이 한도를 넘으면 잘라 경고 이벤트를 남긴다.
         /// 위치가 지면 아래면 지면으로 올린다.
         /// </summary>
         public static void Kick(ref BallState s, Vec3 velocity, Vec3 spin, BallParams p, BallEventBuffer events)
@@ -40,7 +43,9 @@ namespace RoadToPro.MatchEngine.Ball
                 events.Add(new BallEvent(BallEventKind.InputClamped, 0f, pos, inVel, velocity, BallPhase.Controlled, BallPhase.Controlled,
                     BallTransitionReason.None, BallBoundary.None, false, GoalFramePart.None));
 
-            var lofted = velocity.Z > 0f;
+            // 094 FR-11: 바닥보다 높은 공은 수직 속도가 0 이하여도 날아가는 공 — 높이를 반지름으로 바로 내리면 한 서브스텝에 최대 2 m 순간 이동한다
+            // (높은 공 받기의 첫 터치 이격, 아래로 튀는 굴절). 떨어지는 건 적분(중력·튐·구름 전환)이 맡는다.
+            var lofted = velocity.Z > 0f || pos.Z > p.Radius + GroundEps;
             var prevOwnerOfKick = s.OwnerId;
             s.Phase = lofted ? BallPhase.Air : BallPhase.Rolling;
             s.NetSide = 0;   // 059: 찬 공은 골 안 표시를 새로 판단

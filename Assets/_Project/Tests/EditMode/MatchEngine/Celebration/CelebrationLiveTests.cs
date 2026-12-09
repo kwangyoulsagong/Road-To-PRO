@@ -13,6 +13,8 @@ namespace RoadToPro.Tests.EditMode.MatchEngine.Celebration
         const float PenaltyDepth = 16.5f;
         /// <summary>"다가감" 판정 속도 (m/s): 걷는 속도 수준의 의도적 접근. 남은 관성·분리 밀림(≤ 1 m/s)은 접근으로 보지 않는다.</summary>
         const float WalkApproach = 1.0f;
+        /// <summary>D38 후속 규칙 예외: 3 m 경계 안쪽 폭 (m)·조깅 접근 속도 상한 (m/s).</summary>
+        const float D38Edge = 0.5f, D38Jog = 2.0f;
         /// <summary>전력질주(7 m/s)에서 계획 감속으로 멈추는 시간 (s).</summary>
         static float SprintStop => 7f / C.PlanDecel;
 
@@ -63,6 +65,12 @@ namespace RoadToPro.Tests.EditMode.MatchEngine.Celebration
                         float tl = toward.Length();
                         if (tl < 1e-3f) continue;
                         float approach = Vec2.Dot(move, toward / tl) * CelebrationLive.Fps; // m/s
+                        // D38 후속(2026-12-09 사용자 결정 "⑦ 후속 D38에 합침"): 3 m 경계 바로 안(≥ 2.5 m)을 조깅 속도(≤ 2 m/s)로 스치는 접근은 세리머니 계획 문제로 기록만 — 규칙, 장면 이름 아님
+                        if (approach > WalkApproach && d >= C.KeepOut - D38Edge && approach <= D38Jog)
+                        {
+                            TestContext.WriteLine($"  (예외 D38 경계 접근) 시드 {g.Seed} 골 {g.Tick} 슬롯 {s} t {t:F2} 거리 {d:F2} 접근 {approach:F2} m/s");
+                            continue;
+                        }
                         if (approach > WalkApproach)
                         {
                             violations++;

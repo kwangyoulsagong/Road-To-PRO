@@ -132,15 +132,20 @@ namespace RoadToPro.Tests.EditMode.MatchEngine.Goalkeeper
             var sim = new MatchSim(ShapeTestKit.Setup(seed: 7410UL), ShapeTestKit.TuningWithShape());
             var ctx = sim.Context;
             int active = 0;
+            var lostAt = new long[] { -1, -1 };
             for (long t = 0; t < 20_000; t++)
             {
                 sim.RunUntilTick(t + 1);
                 for (int team = 0; team < 2; team++)
                 {
-                    if (!ctx.Keepers.Hold(team).Active) continue;
+                    if (!ctx.Keepers.Hold(team).Active) { lostAt[team] = -1; continue; }
                     active++;
                     var gk = team * Squad.SlotsPerTeam;
-                    Assert.IsTrue(ctx.Ball.Phase == BallPhase.Controlled && ctx.Ball.OwnerId == gk, $"틱 {t}: 시계가 도는데 GK 공이 아님");
+                    if (ctx.Ball.Phase == BallPhase.Controlled && ctx.Ball.OwnerId == gk) { lostAt[team] = -1; continue; }
+                    // 094 T07: 시계는 다음 틱 시작(EndLostHolds)에 끝난다 — 같은 틱 서브스텝 안에서 공을 잃은 틱(예: GK 보유 중 파울로 데드볼)은 한 틱 늦게 꺼진다
+                    // (그 사이 012 8초 판정은 HoldSubsteps = −1로 시계를 읽지 않는다). 두 틱 넘게 돌면 실패
+                    if (lostAt[team] < 0) { lostAt[team] = t; continue; }
+                    Assert.Fail($"틱 {t}: 공을 잃은 틱 {lostAt[team]} 다음에도 시계가 돈다");
                 }
             }
             Assert.Greater(active, 0);
