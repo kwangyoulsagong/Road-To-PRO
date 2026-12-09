@@ -64,8 +64,11 @@ namespace RoadToPro.Tests.EditMode.MatchEngine.Flow
             sim.RunUntilTick(g.Tick + 1_500);
             var ko = Events(sim, SimEventKind.Kickoff).Find(e => e.Tick > g.Tick);
             Assert.That(ko.Kind, Is.EqualTo(SimEventKind.Kickoff));
-            Assert.That(sim.Context.Flow.Stoppage.KindTicks(EventCodes.StopSubstitution), Is.EqualTo(subBefore), "골 데드볼 중 교체 정지가 따로 더해졌다");
-            Assert.That(sim.Context.Flow.Stoppage.KindTicks(EventCodes.StopGoal) - goalBefore, Is.EqualTo(ko.Tick - g.Tick), "골 정지 = 골 ~ 킥오프");
+            // 094 T07: 킥오프 순간까지만 센다 — 150 s 안에 다음 골이 나오면 그 골 정지도 쌓인다(기준 경기가 바뀌어 드러남). 같은 입력으로 다시 돌려 킥오프 틱에서 잰다
+            var at = Sim(ReferenceSeed, new MatchSimOptions { Inputs = inputs });
+            at.RunUntilTick(ko.Tick + 1);
+            Assert.That(at.Context.Flow.Stoppage.KindTicks(EventCodes.StopSubstitution), Is.EqualTo(subBefore), "골 데드볼 중 교체 정지가 따로 더해졌다");
+            Assert.That(at.Context.Flow.Stoppage.KindTicks(EventCodes.StopGoal) - goalBefore, Is.EqualTo(ko.Tick - g.Tick), "골 정지 = 골 ~ 킥오프");
         }
 
         [Test]

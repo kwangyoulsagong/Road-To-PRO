@@ -78,6 +78,21 @@ namespace RoadToPro.Verification.Samples.Highlight
         /// 091: log[k]가 GK 높은 손 받기 — 손 받기(BallRecovered·Interception·PassReceived, Part = Hand)이고 공 높이(Z) ≥ KeeperMotion.BandLowMax.
         /// (090의 "스마더와 짝" 조건은 091에서 높은 공 스마더 이벤트가 없어져 쓸 수 없고, 기록에 1v1 덮치기 상태가 남지 않는다 — 1v1 장면은 시드·틱으로 고정한다.)
         /// </summary>
+        /// <summary>094 AC-09 ①: 높은 공(가슴·허벅지·머리) 받기의 첫 터치 이격 — FR-11로 공이 떠서 떨어진다 (F1 = 첫 터치 거리 &gt; 컨트롤 거리).</summary>
+        public static bool IsHighLooseTouch(in SimEvent e) =>
+            (e.Kind == SimEventKind.PassReceived || e.Kind == SimEventKind.Interception || e.Kind == SimEventKind.BallRecovered)
+            && (e.Part == BodyPart.Chest || e.Part == BodyPart.Thigh || e.Part == BodyPart.Head)
+            && e.F1 > ActionParams.Defaults.TouchControlDist;
+
+        /// <summary>094 AC-09 ②: GK 머리 높이(≥ 1.6 m) 손 받기 (FR-12 ③ — gk_lunge_high 등).</summary>
+        public static bool IsKeeperHeadHighReceive(in SimEvent e) =>
+            e.Part == BodyPart.Hand && e.Z >= 1.6f
+            && (e.Kind == SimEventKind.PassReceived || e.Kind == SimEventKind.Interception || e.Kind == SimEventKind.BallRecovered);
+
+        /// <summary>094 AC-09 ③: 오픈 플레이 발 슈팅 (운반 공에서 킥 — PK 제외).</summary>
+        public static bool IsOpenPlayShot(in SimEvent e) =>
+            e.Kind == SimEventKind.Shot && (e.A & 1) == 0 && (e.Part == BodyPart.LeftFoot || e.Part == BodyPart.RightFoot);
+
         public static bool IsKeeperHighCatch(SimEvent[] log, int k)
         {
             var e = log[k];

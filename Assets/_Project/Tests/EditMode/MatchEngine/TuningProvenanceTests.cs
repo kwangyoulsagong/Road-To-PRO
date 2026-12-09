@@ -21,8 +21,9 @@ namespace RoadToPro.Tests.EditMode.MatchEngine
         /// <summary>
         /// 스펙이 승인해 없앤 계수 (사라져도 되는 목록). specs/059 FR-41: 004 감속 영역 `ball.net.damping` → 그물 면 접촉
         /// (`ball.net.restitution`·`ball.net.tangentKeep`, Q1 (a) 2026-11-11 사용자 결정).
+        /// specs/094 FR-04: 070 되돌아가기 서브스텝 이동 `act.drib.reglueStep` → 소유 공 따라가기 상대 속력 `act.carry.relSpeed` (플랜 승인 2026-12-09).
         /// </summary>
-        static readonly string[] RetiredIds = { "ball.net.damping" };
+        static readonly string[] RetiredIds = { "ball.net.damping", "act.drib.reglueStep" };
 
         /// <summary>기준에 있었지만 승인으로 없앤 계수 수 (지금 파일에 없을 때만 센다).</summary>
         static int Retired(TuningRegistry baseline)

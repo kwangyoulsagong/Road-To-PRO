@@ -40,7 +40,8 @@ namespace RoadToPro.Presentation.Highlight.Logic
                 case SimEventKind.Duel:
                     return At.SubstepEnd;
                 case SimEventKind.BallRecovered:
-                    return part == BodyPart.None ? At.Unknown : At.SubstepEnd; // 부위 없는 회수는 공 위치가 접촉 공이 아니다(실측 245건 모두 불일치)
+                    // 부위 없는 회수(070 드리블 이격 중 탈취·GK 회수)는 서브스텝 시작 공에서 잡는다(094 T05 — 전에는 굴림 예정 위치에 놓고 같은 서브스텝에 다시 옮겨 기록 공과 어긋났다)
+                    return part == BodyPart.None ? At.SubstepStart : At.SubstepEnd;
                 default:
                     return At.Unknown;
             }
@@ -49,7 +50,8 @@ namespace RoadToPro.Presentation.Highlight.Logic
         /// <summary>
         /// 092 T03a: 이벤트 X·Y·Z가 접촉 공 위치가 아닌 액션 이벤트 — 재생은 그 시각 기록 공을 쓴다.
         /// ① 판정 단계 이벤트(서브스텝 없음, TickStart): 테이크온(Dribble — 선수 위치 m, 010 ResolveTakeOn)·테이크온 탈취 태클/볼 회수(수비수 위치, 070 DuelSystem).
-        /// ② 부위 없는 볼 회수(BallRecovered None): 탈취 지점으로 순간 옮긴 뒤 같은 서브스텝에 운반 위치로 옮겨 기록되지 않는 공(070 DuelSystem, 092 T01 실측 245건 모두 불일치).
+        /// ② 부위 없는 볼 회수(BallRecovered None, 070 드리블 이격 중 탈취·GK 회수): 발·손 접촉 동작이 없는 소유 이전이라 화면 공은 그 시각 기록 공을 따른다
+        /// (094 T05부터 이벤트 공 = 서브스텝 시작 공으로 궤적 위지만, 접촉 키로 쓰면 앞 드리블 터치와 짧은 간격 보정 차가 생긴다 — 094 T07 측정 1건).
         /// </summary>
         public static bool BallPosIsContact(SimEventKind kind, BodyPart part, sbyte substep) =>
             substep >= 0 && substep < SimEvent.TickEnd && kind != SimEventKind.Dribble && !(kind == SimEventKind.BallRecovered && part == BodyPart.None);

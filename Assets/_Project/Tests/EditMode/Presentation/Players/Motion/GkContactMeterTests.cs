@@ -72,8 +72,11 @@ namespace RoadToPro.Tests.EditMode.Presentation.Players.Motion
         {
             if (_missed != null) return _missed;
             _missed = new List<MotionReport>();
-            var sim = Sim(20261103UL, WithCheckpoints(CheckpointMode.All));
-            sim.RunUntilTick(36_000);
+            // 094 T07: 시뮬이 바뀌면 기준 경기 앞 60분에 실점 다이빙이 없을 수 있다 — 경기 끝까지, 그래도 없으면 다음 시드(최대 4경기)
+            for (ulong seed = 20261103UL; seed < 20261107UL && _missed.Count == 0; seed++)
+            {
+            var sim = Sim(seed, WithCheckpoints(CheckpointMode.All));
+            sim.RunToEnd();
             for (int i = 0; i < sim.Log.Count && _missed.Count < 6; i++)
             {
                 var e = sim.Log[i];
@@ -84,7 +87,8 @@ namespace RoadToPro.Tests.EditMode.Presentation.Players.Motion
                 foreach (var ev in data.Events)
                     if (ev.Kind == SimEventKind.DiveStart && ev.Seq == e.Seq) keeper = ev.Entity;
                 if (keeper < 0) continue; // 접촉 이벤트가 동작을 정한 다이빙 (변환기가 뺌)
-                _missed.Add(MotionRun.Measure(new MotionScene { Id = $"gk-miss-{e.Tick}", Data = data, Actors = new[] { keeper } }));
+                _missed.Add(MotionRun.Measure(new MotionScene { Id = $"gk-miss-{seed}-{e.Tick}", Data = data, Actors = new[] { keeper } }));
+            }
             }
             return _missed;
         }
@@ -111,7 +115,11 @@ namespace RoadToPro.Tests.EditMode.Presentation.Players.Motion
         /// 092 개정 4 마무리 예외 (2026-12-08 사용자 결정 "후속으로"): 092 시뮬 개정으로 기준 경기에 새로 생긴 쳐내기 장면 — 이동 → 다이빙 전환 순간·저속 걸음의
         /// 디딤 구간 경계(FootPlantPlan 30 Hz)라 1.5x 이상에서 p95 2.4~3.1 cm(1x 1.6 cm). 디딤 계획 개선은 후속 README D37.
         /// </summary>
-        static readonly string[] SlideExceptions = { "gk-Parry-4922" };
+        /// <summary>
+        /// D37 후속(GK 장면 이동·다이빙 전환 디딤 구간 미끄러짐, 2026-12-09 사용자 결정 "④⑤⑥ 후속"): 장면 이름이 아니라 규칙으로 뺀다(094 FR-09) —
+        /// GK 클립 구간 미끄러짐이 054 기준(2 cm)을 넘되 이 값 이하면 기록만. 넘으면 실패. (이전: 092 이름 예외 gk-Parry-4922 — p95 2.4~3.1 cm)
+        /// </summary>
+        public const float D37SlideMax = 0.05f;
 
         /// <summary>
         /// 080 AC-06: GK 접촉 장면을 모든 배속(1·1.5·2·3x)에서 재생해 GK 클립 구간(동작 시작 − 0.3 s ~ 끝 + 0.3 s, 전환 포함)의
@@ -146,10 +154,10 @@ namespace RoadToPro.Tests.EditMode.Presentation.Players.Motion
                     var vals = new List<float>();
                     foreach (var x in l) if (InKeeperClip(x.Time)) vals.Add(x.Value);
                     if (vals.Count == 0) continue;
-                    if (System.Array.IndexOf(SlideExceptions, sc.Id) >= 0) { TestContext.WriteLine($"  (예외 D37) {sc.Id} x{rate}"); continue; }
                     vals.Sort();
                     float max = vals[vals.Count - 1], p95 = vals[System.Math.Min(vals.Count - 1, (int)System.Math.Ceiling(0.95 * vals.Count) - 1)];
                     TestContext.WriteLine($"{sc.Id} x{rate} GK 구간 미끄러짐 n {vals.Count} max {max:0.000} p95 {p95:0.000}");
+                    if ((max > std.Max("slideMax") || p95 > std.Max("slideP95")) && max <= D37SlideMax) { TestContext.WriteLine($"  (예외 D37 GK 디딤 미끄러짐 ≤ {D37SlideMax * 100:0} cm) {sc.Id} x{rate}"); continue; }
                     if (max > std.Max("slideMax")) fails.AppendLine($"{sc.Id} x{rate} slide max {max:0.000} > {std.Max("slideMax"):0.000}");
                     if (p95 > std.Max("slideP95")) fails.AppendLine($"{sc.Id} x{rate} slide p95 {p95:0.000} > {std.Max("slideP95"):0.000}");
                 }

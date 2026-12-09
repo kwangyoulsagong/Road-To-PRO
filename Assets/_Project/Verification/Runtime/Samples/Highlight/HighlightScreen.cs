@@ -67,6 +67,8 @@ namespace RoadToPro.Verification.Samples.Highlight
         const ulong Seed090AerialSmother = 20261191UL; // 2026-12-07 플레이어 768시드 탐색: 공중 스마더 52시드 중 첫 시드
         /// <summary>091: 그 경기의 1v1 덮치기 중 높은 공 손 받기 틱 (090 E2E 장면 39 t = 5284.08 — 091 뒤엔 스마더 이벤트가 없어 틱으로 고정, 경기 흐름 불변 FR-02).</summary>
         const long Tick090HighCatch = 52840;
+        /// <summary>specs/094 AC-09: 높은 공 첫 터치 이격 · GK 머리 높이 받기 · 오픈 플레이 슈팅이 다 있는 첫 시드 (`BallContinuitySceneSearchTests.Search094Seeds`, 2026-12-09).</summary>
+        const ulong Seed094 = 20261257UL;
         const ulong Seed086 = 20261264UL, Seed086Slide = 20261243UL; // 2026-11-18 086 엔진(재시작 잡기·GK 잡기 판정) 뒤 플레이어 768시드 탐색: 082 점프 헤딩슛 · 083 이긴 슬라이딩 첫 시드
 
         static void PlayFeelSeed(ulong seed)
@@ -405,6 +407,16 @@ namespace RoadToPro.Verification.Samples.Highlight
             {
                 var off = ms / 1000d;
                 FarmContext.Screens["live.freeze092." + (ms < 0 ? "m" + (-ms) : "p" + ms)] = () => FreezeAerialSmother(off, "gk_contact_catchup");
+            }
+            // 094 AC-09: 시뮬 공이 순간 이동하지 않는지 — 세 장면 접촉 앞뒤 (0.5x)
+            FarmContext.Screens["livePlay094"] = () => StartCoroutine(PlayFresh(Seed094));
+            foreach (var ms in new[] { -50, -33, -17, 0, 17, 50 })
+            {
+                var off = ms / 1000d;
+                var tag = ms < 0 ? "m" + (-ms) : "p" + ms;
+                FarmContext.Screens["live.freeze094.touch." + tag] = () => FreezeEvent(e => FeelSceneCoverage.IsHighLooseTouch(e), null, "high_loose_touch", off);
+                FarmContext.Screens["live.freeze094.gk." + tag] = () => FreezeEvent(e => FeelSceneCoverage.IsKeeperHeadHighReceive(e), null, "gk_head_high_receive", off);
+                FarmContext.Screens["live.freeze094.shot." + tag] = () => FreezeEvent(e => FeelSceneCoverage.IsOpenPlayShot(e), null, "open_play_shot", off);
             }
             FarmContext.Screens["live.freeze073.smother"] = () => FreezeEvent(e => FeelSceneCoverage.IsVisibleSmother(e), e => e.Kind == SimEventKind.Smother, "gk_smother", -0.1d); // 덮치기 직전 (골라인 4 m 이상)
             FarmContext.Screens["live.freeze083.missed"] = () => FreezeMissedAerial("missed_jump"); // 놓친 경합 기록 정점

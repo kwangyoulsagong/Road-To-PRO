@@ -127,6 +127,9 @@ namespace RoadToPro.MatchEngine.Match.Stages
         public LodDecisionScheduler Lod => _sched;
         public DecisionParams Params => _p;
         public DecisionWorld World => _w;
+
+        /// <summary>081 FR-24: 이번 틱 뜬 공 착지점 추격자 (오프볼 결정 대신 추격 — 결정 시각을 갱신하지 않는다). 읽기 전용.</summary>
+        public bool IsAerialChaser(int s) => _aerialChase.IsChaser(s);
         public StandInStyleSource Style => _style;
         public KeyMomentOverride KeyMoments => _keys;
         public OffBallDecider Decider => _decider;

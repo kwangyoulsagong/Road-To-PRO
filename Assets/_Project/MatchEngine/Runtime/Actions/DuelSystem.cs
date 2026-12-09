@@ -101,7 +101,6 @@ namespace RoadToPro.MatchEngine.Actions
                 if (_d.Owner >= 0 && _d.Owner < N) _lostAbs[_d.Owner] = abs;
                 _d = DribbleState.None;
                 _d.Owner = owner;
-                _d.Reglue = owner >= 0;
             }
             if (owner < 0 || owner >= N || !ctx.Flow.InPlay) { if (_d.Open) _d.Open = false; return; }
             ref readonly var o = ref ctx.SlotState(owner);
@@ -114,13 +113,16 @@ namespace RoadToPro.MatchEngine.Actions
                 {
                     // 081 T12a: 이격 공(발에서 떨어진 공)이 자기 박스 안 GK(상대·같은 팀)의 컨트롤 반경에 들어오면 GK가 잡는다 — 터치당 1회 탈취 판정과 별개.
                     // 전에는 "Controlled"로 남아 GK 바로 옆을 지나 골문으로 굴러 들어갔다(슈팅 없는 득점·자책골)
-                    KeeperClaim(ctx, abs, sub, owner, gk, bp);
+                    // 094 FR-02: 잡는 위치·이벤트 = 그 순간 실제 공(이번 서브스텝 시작). 감지(KeeperAt·NearestOpponentAt·TTI)는 070 그대로 이번 서브스텝 굴림 위치 bp —
+                    // 둘의 차이는 굴림 속력 × 10 ms(10 m/s면 0.1 m)로 의도한 것(결정론 리뷰 2차 L4). 굴림 위치에 놓은 뒤 같은 서브스텝에 다시 따라가면 궤적 밖이 된다
+                    KeeperClaim(ctx, abs, sub, owner, gk, ball.Position.XY);
                     return;
                 }
                 if (!_d.Contested)
                 {
                     // FR-03: 이격이 열린 동안 상대가 공 컨트롤 반경에 들어오면 그 순간 소유자·상대의 공 도달 시간(005 TTI)을 비교해 탈취 (터치당 1회)
                     var ch = NearestOpponentAt(ctx, owner, bp);
+                    if (ch >= 0 && _a.IsLockedFor(ch, abs)) ch = -1; // 094 T06a: 소유자가 막 받은 공(092 FR-14 반응 시간 안)은 탈취 판정도 미룬다 — 받고 50 ms 만에 탈취되던 장면
                     if (ch >= 0)
                     {
                         _d.Contested = true;
@@ -144,7 +146,7 @@ namespace RoadToPro.MatchEngine.Actions
                         StealGapSum += tOwn - w.Tti[ch].Reaction;
                         if (_d.StealU < prob)
                         {
-                            Steal(ctx, abs, sub, owner, ch, bp);
+                            Steal(ctx, abs, sub, owner, ch, ball.Position.XY); // 094 FR-02: 위와 같음
                             return;
                         }
                     }
@@ -155,7 +157,6 @@ namespace RoadToPro.MatchEngine.Actions
                 if (t >= P.DribCloseMin && gap2 <= P.KickReach * P.KickReach && (_d.Far || bspeed <= o.Velocity.Length()))
                 {
                     _d.Open = false;
-                    _d.Reglue = true;
                     BallCommands.SetControlledPosition(ref ball, new Vec3(bp.X, bp.Y, _bp.Radius));
                 }
                 else if (t > P.DribMaxGapTime)
@@ -172,7 +173,9 @@ namespace RoadToPro.MatchEngine.Actions
             // 닫힘: 새 터치 조건
             if (Squad.IsKeeperSlot(owner) || ctx.Keepers.IsBusySlot(owner)) return;
             var speed = o.Velocity.Length();
-            if (speed < P.DribMinSpeed || _d.Reglue) return;
+            if (speed < P.DribMinSpeed) return;
+            var glue = o.Position + o.Facing * PhysicsCarryOffset;
+            if (!CarryFollow.IsAttached(ball.Position, glue, _bp.Radius, o.Velocity, _bp.Dt, P.CarryAttachDist)) return; // 094: 공이 아직 발 앞 바닥에 붙지 않았다 (따라가는 중 — 높은 공 받은 뒤 내려오는 중 포함)
             ref readonly var pk = ref _a.Pending;
             if (pk.Active && pk.Action.KickerSlot == owner) return;
             if ((ball.Position.XY - o.Position).LengthSq() > P.KickReach * P.KickReach) return;
@@ -300,13 +303,10 @@ namespace RoadToPro.MatchEngine.Actions
             return _d.Origin + _d.Dir * (x - _d.X0);
         }
 
-        /// <summary>
-        /// 컨트롤 공 위치: 이격이 열렸으면 굴림 위치, 돌아가는 중이면 발 앞 위치로 서브스텝당 최대 reglueStep, 아니면 발 앞 위치(기존 규칙).
-        /// 꺼져 있으면 false(호출자가 기존 규칙).
-        /// </summary>
-        public bool ControlledBallPosition(MatchContext ctx, long abs, Vec3 glue, out Vec3 pos)
+        /// <summary>컨트롤 공 위치: 이격이 열렸으면 굴림 위치(070). 아니면 false — 발 앞 위치로 따라가기는 PhysicsStage(094 FR-04).</summary>
+        public bool ControlledBallPosition(MatchContext ctx, long abs, out Vec3 pos)
         {
-            pos = glue;
+            pos = default;
             if (!Enabled) return false;
             if (_d.Open && _d.Owner == ctx.Ball.OwnerId)
             {
@@ -314,16 +314,7 @@ namespace RoadToPro.MatchEngine.Actions
                 pos = new Vec3(p2.X, p2.Y, _bp.Radius);
                 return true;
             }
-            if (ctx.Ball.OwnerId != _d.Owner) _d.Reglue = true; // 같은 서브스텝 소유 이전(탈취·태클·테이크온): 순간이동 금지
-            if (_d.Reglue)
-            {
-                var cur = ctx.Ball.Position;
-                var d = glue - cur;
-                var len = d.Length();
-                if (len > P.DribReglueStep) pos = cur + d * (P.DribReglueStep / len);
-                else _d.Reglue = false;
-            }
-            return true;
+            return false;
         }
 
         void Steal(MatchContext ctx, long abs, int sub, int owner, int stealer, Vec2 at)
@@ -605,7 +596,7 @@ namespace RoadToPro.MatchEngine.Actions
                 e.F0 = prob;
                 e.F1 = DMath.Sqrt(d2); // 판정 순간 태클러–캐리어 거리 (FR-70 검증용)
                 e.BallPhase = ball.Phase;
-                ctx.SetPosition(ref e, new Vec3(at.X, at.Y, _bp.Radius));
+                ctx.SetPosition(ref e, new Vec3(at.X, at.Y, owns ? ball.Position.Z : _bp.Radius)); // 094 FR-02: 공에 닿은 태클은 실제 공 높이 (받은 뒤 내려오는 중인 공)
                 ctx.Emit(e);
                 if (late) LateTackles++;
                 var c = ContactBuilder.Make(P, w, ContactKind.Tackle, ctx.Tick, sub, target, s, at,

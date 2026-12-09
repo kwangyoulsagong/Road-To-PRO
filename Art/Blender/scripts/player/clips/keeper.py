@@ -485,10 +485,29 @@ def gk_lunge_mid_far():
                   prep=lambda k: _crouch(k, -0.22, 20.0))
 
 
+def gk_lunge_high():
+    """094 FR-12 ③: 달려 나오며 앞 ≈ 1.3 m 머리 높이(≈ 1.85 m) 공을 뛰어 잡기 — 높은 공 첫 터치가 떠서 떨어지며 생긴 장면
+    (gk_lunge_mid_far 손 높이 1.35 m, gk_catch_high 앞 0.39 m로는 손 IK 30 cm·루트 10 cm를 더해도 못 닿음 — 1560: 높이 1.86·앞 1.44, 7751: 1.87·1.22).
+    앞발로 차고 올라 골반을 앞·위로 보내고 상체는 조금만 숙인 채 두 팔을 앞 위로 뻗는다. 착지는 lift만큼 내려온다."""
+    body = lambda k: M(GK_READY4, hips=(0.0, 0.12, 0.80), spine=(10.0, 0.0, 0.0), head=(-30.0, 0.0),
+                       ikL=(-0.15, 0.95, 0.12, -5.0), ikR=(0.17, 0.35, 0.20, 15.0))
+    return fitted("gk_lunge_high", body, lambda k: B.HANDS, lambda k: (0.0, 1.85, 1.30), 20, 10, (1.6, 2.3),
+                  prep=lambda k: _crouch(k, -0.22, 15.0), air=0.12)
+
+
+def gk_lunge_waist_far():
+    """094 FR-12 ③: 달려 나오며 앞 ≈ 1.6 m 허리 높이(≈ 0.62 m) 공 잡기 (gk_lunge_waist 앞 1.33으로는 손 IK·루트를 더해도 못 닿음 — 36824: 높이 0.61·앞 1.61).
+    gk_lunge_waist보다 앞발을 더 크게 내딛고 골반을 앞으로 보낸다."""
+    body = lambda k: M(GK_READY4, hips=(0.0, -0.45, 0.70), spine=(48.0, 0.0, 0.0), head=(-40.0, 0.0),
+                       ikL=(-0.15, 1.30, 0.0, -5.0), ikR=(0.17, -0.25, 0.0, 15.0))
+    return fitted("gk_lunge_waist_far", body, lambda k: B.HANDS, lambda k: (0.0, 0.62, 1.60), 20, 9, (0.4, 1.0),
+                  prep=lambda k: _crouch(k, -0.25, 25.0))
+
+
 def moves():
     return [gk_smother(-1), gk_smother(1), gk_spread(), gk_shuffle(-1), gk_shuffle(1), gk_pk_move(-1), gk_pk_move(1),
             gk_getup(), gk_roll(), gk_throw(), gk_lunge_low(), gk_lunge_mid(), gk_lunge_waist(), gk_lunge_waist_short(),
-            gk_lunge_mid_far()]
+            gk_lunge_mid_far(), gk_lunge_high(), gk_lunge_waist_far()]
 
 
 def dives(report=None):

@@ -38,22 +38,43 @@ namespace RoadToPro.Tests.EditMode.MatchEngine.Goalkeeper
         {
             public string Fail;
             public int Removed, LowSmothers, HighSmothersOld, Goals, ReceiveMissing;
-            public ulong HashA, HashA2;
+            public ulong HashA, HashA2, Seed;
         }
 
         static Pair[] _pairs;
 
-        /// <summary>시드 7400~7403(090 측정 시드) 경기를 새 동작(기본값)·옛 동작(10 m)으로 같이 돌려 매 틱 비교. 경기 4개 병렬, 한 번만.</summary>
+        /// <summary>
+        /// 시드 7400~7403(090 측정 시드) 경기를 새 동작(기본값)·옛 동작(10 m)으로 같이 돌려 매 틱 비교. 경기 4개 병렬, 한 번만.
+        /// 094 T07: 시뮬이 바뀌어 4경기에 높은 공 Smother가 없으면 다음 4경기(최대 7411까지)를 더 돈다 — 장면 이름이 아니라 "표본이 나올 때까지" 규칙.
+        /// </summary>
         static Pair[] Pairs()
         {
             if (_pairs != null) return _pairs;
+            var all = new List<Pair>();
+            for (ulong first = 7400UL; first < 7412UL; first += 4)
+            {
+                var batch = Batch(first);
+                all.AddRange(batch);
+                int removed = 0;
+                foreach (var x in all) removed += x.Removed;
+                if (removed > 0) break;
+            }
+            var again = Sim(7400UL, H);
+            again.RunToEnd();
+            var arr = all.ToArray();
+            arr[0].HashA2 = again.Log.Hash;
+            return _pairs = arr;
+        }
+
+        static Pair[] Batch(ulong first)
+        {
             var o = new Pair[4];
             System.Threading.Tasks.Parallel.For(0, o.Length, m =>
             {
-                ulong seed = 7400UL + (ulong)m;
+                ulong seed = first + (ulong)m;
                 var cur = Sim(seed, H);
                 var old = Sim(seed, Old);
-                var p = new Pair();
+                var p = new Pair { Seed = seed };
                 float h = H;
                 while (!cur.IsFinished || !old.IsFinished)
                 {
@@ -97,10 +118,7 @@ namespace RoadToPro.Tests.EditMode.MatchEngine.Goalkeeper
                 }
                 o[m] = p;
             });
-            var again = Sim(7400UL, H);
-            again.RunToEnd();
-            o[0].HashA2 = again.Log.Hash;
-            return _pairs = o;
+            return o;
         }
 
         /// <summary>091 AC-01 (FR-01): 덮치기 중 손 잡기 — 공 0.59 m는 Smother, 0.60·1.5 m는 아님. 덮치기 아님·발은 늘 아님. 기본값 = 0.6 m.</summary>
@@ -146,10 +164,11 @@ namespace RoadToPro.Tests.EditMode.MatchEngine.Goalkeeper
             for (int m = 0; m < Pairs().Length; m++)
             {
                 var x = Pairs()[m];
-                TestContext.WriteLine($"시드 {7400 + m}: 사라진 높은 공 Smother {x.Removed} · 남은 땅볼 Smother {x.LowSmothers} · 골 {x.Goals}");
+                TestContext.WriteLine($"시드 {x.Seed}: 사라진 높은 공 Smother {x.Removed} · 남은 땅볼 Smother {x.LowSmothers} · 골 {x.Goals}");
                 removed += x.Removed; low += x.LowSmothers; goals += x.Goals;
             }
-            TestContext.WriteLine($"합계 4경기: 사라진 Smother {removed} (smothers 지표 {(removed + low) / 4.0:0.00} → {low / 4.0:0.00}/경기, GK 수비 행동 −{removed / 4.0:0.00}/경기) · 골 {goals}");
+            int n = Pairs().Length;
+            TestContext.WriteLine($"합계 {n}경기: 사라진 Smother {removed} (smothers 지표 {(removed + low) / (double)n:0.00} → {low / (double)n:0.00}/경기, GK 수비 행동 −{removed / (double)n:0.00}/경기) · 골 {goals}");
             Assert.Greater(removed, 0, "측정 시드에 높은 공 Smother가 있어야 기록 변화를 볼 수 있다 (090: 30953·43585)");
         }
     }

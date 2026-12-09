@@ -598,6 +598,9 @@ namespace RoadToPro.MatchEngine.Actions
             }
         }
 
+        /// <summary>092 FR-14: 슬롯 s가 지금 잠금 때문에 공을 잡지 못하나 (다른 선수가 막 받은·탈취한 공). 094: 드리블 이격 중 탈취·GK 회수도 같은 잠금.</summary>
+        public bool IsLockedFor(int s, long abs) => s != _lockOwner && abs < _lockUntil;
+
         /// <summary>092 FR-14: 선수 s가 서브스텝 abs에 공을 건드렸다 — 다른 선수는 t_lock 동안 느슨한 공을 잡지 못한다.</summary>
         public void Lock(MatchContext ctx, int s, long abs)
         {
@@ -674,7 +677,9 @@ namespace RoadToPro.MatchEngine.Actions
             ref var ball = ref ctx.Ball;
             var prevTeam = ball.OwnerId >= 0 ? ActionWorld.TeamOf(ball.OwnerId) : ctx.LastTouchTeam;
             var team = ActionWorld.TeamOf(s);
-            var pos = new Vec3(at.X, at.Y, ctx.BallParams.Radius);
+            // 094 FR-03: 높이는 지금 공 높이 그대로 (가슴 높이 공을 탈취해도 바닥으로 순간 이동하지 않는다 — 내려오는 건 PhysicsStage 따라가기)
+            var z = ball.Position.Z > ctx.BallParams.Radius ? ball.Position.Z : ctx.BallParams.Radius;
+            var pos = new Vec3(at.X, at.Y, z);
             BallCommands.TakeControl(ref ball, s, pos, ctx.BallEvents);
             _carrierTriggers = 0;
             if (team != prevTeam)
