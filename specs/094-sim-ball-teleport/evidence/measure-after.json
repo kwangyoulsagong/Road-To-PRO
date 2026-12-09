@@ -1,0 +1,24 @@
+{
+  "label": "094",
+  "vPhys": 45,
+  "categories": {
+    "Free": {"n": 582502, "median": 7.087, "p95": 20.303, "max": 39.725, "overVPhys": 0},
+    "Claim": {"n": 1538, "median": 3.661, "p95": 18.35, "max": 29.774, "overVPhys": 0},
+    "Release": {"n": 1848, "median": 17.39, "p95": 29.447, "max": 39.862, "overVPhys": 0},
+    "OwnerSwap": {"n": 242, "median": 4.127, "p95": 7.723, "max": 10.677, "overVPhys": 0},
+    "CarryEarly": {"n": 16284, "median": 8.368, "p95": 12.027, "max": 15.055, "overVPhys": 0},
+    "CarryLate": {"n": 457510, "median": 6.033, "p95": 10.924, "max": 14.994, "overVPhys": 0},
+    "KeeperHold": {"n": 8030, "median": 2.565, "p95": 5.751, "max": 9.606, "overVPhys": 0},
+    "KeeperDive": {"n": 1860, "median": 0, "p95": 15, "max": 15, "overVPhys": 0},
+    "DeadBall": {"n": 1202526, "median": 0, "p95": 0, "max": 28.677, "overVPhys": 0},
+    "Between": {"n": 902, "median": 354.262, "p95": 3506.915, "max": 8214.49, "overVPhys": 668}
+  },
+  "heightDrops": 0,
+  "inPlayJumps": [
+
+  ],
+  "eventsOffSegment": [
+
+  ],
+  "eventsChecked": 3945
+}
