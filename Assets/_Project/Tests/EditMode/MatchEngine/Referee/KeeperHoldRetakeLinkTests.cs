@@ -74,7 +74,8 @@ namespace RoadToPro.Tests.EditMode.MatchEngine.Referee
                     if (log[i].Kind != SimEventKind.PenaltyKeeper) continue;
                     Assert.AreEqual(1, log[i].B, "라인 이탈 확률 1");
                     bool goal = false, retake = false, interrupted = false;
-                    for (int k = i + 1; k < log.Count && log[k].Tick <= log[i].Tick + 60; k++)
+                    // 095 T06a: 창 60 → 300틱 — 골대 맞고 나온 공을 6 s 넘어서 처음 만지면(재차기 판정 = PK 뒤 첫 터치, 074 FR-03) 60틱 창 밖이었다(시드 7420 틱 12213: 61틱 뒤 재차기). 다음 PK 전략에서 끊는다
+                    for (int k = i + 1; k < log.Count && log[k].Tick <= log[i].Tick + 300; k++)
                     {
                         if (log[k].Kind == SimEventKind.Penalty) { interrupted = true; break; } // 스크립트 PK 판정이 비행 중에 끼어듦 — 결과 없음
                         if (log[k].Kind == SimEventKind.Goal) { goal = true; break; }
@@ -86,7 +87,7 @@ namespace RoadToPro.Tests.EditMode.MatchEngine.Referee
                     if (!retake)
                     {
                         var sb = new System.Text.StringBuilder();
-                        for (int k = i; k < log.Count && log[k].Tick <= log[i].Tick + 60; k++) sb.Append(log[k].Tick).Append(':').Append(log[k].Kind).Append('/').Append(log[k].Team).Append(' ');
+                        for (int k = i; k < log.Count && log[k].Tick <= log[i].Tick + 300; k++) sb.Append(log[k].Tick).Append(':').Append(log[k].Kind).Append('/').Append(log[k].Team).Append(' ');
                         Assert.Fail($"틱 {log[i].Tick}: 라인 이탈 + 비득점인데 재차기 없음 — {sb}");
                     }
                     retakes++;

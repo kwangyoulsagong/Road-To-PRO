@@ -53,7 +53,14 @@ namespace RoadToPro.Tests.EditMode.MatchEngine.Celebration
                 // 골 순간 전력질주 관성(7 m/s ÷ 계획 감속 4 m/s² ≈ 1.75 s)이 끝난 뒤부터 판정한다 — 그 전 접근은 판단이 아니라 관성
                 float from = SprintStop;
                 var frames = g.Clip.Frames;
+                // D38 후속(095 T06a, 2026-12-09 사용자 결정 "095 마무리, 096에서 고침"): 관성이 끝난 순간 실점 필드 선수가 득점자 마무리 지점 3 m 안에 서 있는 골은
+                // 계획기가 실점 팀 정지 위치를 보지 않고 마무리 지점을 정한 골이다(축하 무리가 실점 선수들 사이로 온다) — 그 골의 접근은 기록만. 규칙, 장면 이름 아님
+                bool finishAmongConceding = false;
+                for (int s = other * Squad.SlotsPerTeam + 1; s < (other + 1) * Squad.SlotsPerTeam; s++)
+                    if (Vec2.Distance(CelebrationLive.Goal.Pos(g.At(from), s), g.Target(scorer)) < C.KeepOut) finishAmongConceding = true;
+                if (finishAmongConceding) TestContext.WriteLine($"  (예외 D38 마무리 지점 옆 실점 선수) 시드 {g.Seed} 골 {g.Tick}");
                 for (int s = other * Squad.SlotsPerTeam + 1; s < (other + 1) * Squad.SlotsPerTeam; s++) // 실점 GK는 골문 앞에 머문다 (필드 선수만)
+                {
                     for (int i = 1; i < frames.Length; i++)
                     {
                         float t = frames[i].Index / (float)CelebrationLive.Fps - g.T0;
@@ -71,12 +78,14 @@ namespace RoadToPro.Tests.EditMode.MatchEngine.Celebration
                             TestContext.WriteLine($"  (예외 D38 경계 접근) 시드 {g.Seed} 골 {g.Tick} 슬롯 {s} t {t:F2} 거리 {d:F2} 접근 {approach:F2} m/s");
                             continue;
                         }
+                        if (approach > WalkApproach && finishAmongConceding) continue;
                         if (approach > WalkApproach)
                         {
                             violations++;
                             first ??= $"시드 {g.Seed} 골 {g.Tick} 슬롯 {s} t {t:F2} 거리 {d:F2} 접근 {approach:F2} m/s";
                         }
                     }
+                }
             }
             Assert.That(violations, Is.Zero, first);
         }

@@ -214,6 +214,7 @@ namespace RoadToPro.MatchEngine.Scenarios
         {
             var duels = ctx.Actions.Duels;
             if (duels.TackleOf(slot).Active || ctx.Kinematics.IsImmobile(slot)) return false;
+            if (ctx.Keepers.HoldsInHands(ctx, owner)) return false; // 095 FR-03: 손 보유 GK는 Engage 태클 대상 아님 — 시나리오 RNG 소비 전 (압박 Chase는 그대로)
             var p = ctx.Actions.P;
             var d2 = (ctx.SlotState(owner).Position - ctx.SlotState(slot).Position).LengthSq();
             var max = Actions.TackleModel.Reach(p, true);

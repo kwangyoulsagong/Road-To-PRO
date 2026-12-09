@@ -193,7 +193,7 @@
     {"id": "act.aim.beatK", "default": 6, "min": 0.1, "max": 50, "unit": "1/s", "tag": "[대체]", "source": "specs/071 FR-13 P_beatGK 근사 = sigmoid(k·(t_gk − t_ball)) (011 FR-14 연결 전)"},
     {"id": "act.aim.gkDiveSpeed", "default": 5, "min": 0.5, "max": 15, "unit": "m/s", "tag": "[대체]", "source": "specs/071 FR-13 근사 GK 도달 속도"},
     {"id": "act.aim.gkReact", "default": 0.25, "min": 0, "max": 1, "unit": "s", "tag": "[대체]", "source": "specs/071 FR-13 근사 GK 반응"},
-    {"id": "act.aim.gkReach", "default": 1.0, "min": 0, "max": 3, "unit": "m", "tag": "[대체]", "source": "specs/071 FR-13 근사 GK 제자리 팔 도달"},
+    {"id": "act.aim.gkReach", "default": 2.0, "min": 0, "max": 3, "unit": "m", "tag": "[대체]", "source": "specs/071 FR-13 근사 GK 제자리 팔 도달 — 095: (specs/095 FR-09, 2026-12-09) 1.0 → 2.0 m (제자리 + 한 걸음). 유효 슈팅이 상한 50 %에 붙어 시드마다 넘나듦(100경기 7400·8400·9400 = 49.2·51.1·50.9 %) → 46.8·46.8·46.3 %, 전환율 15.8·17.1·16.2 → 16.3·16.8·15.5 %, 선방률 64.1~66.5 %. 시도: powerBase 0.70은 유효 슈팅 −0.9 %p에 전환율 17.4 %로 기각, gkReach 1.4는 49.9 % 남음"},
     {"id": "act.block.height", "default": 1.9, "min": 0.5, "max": 2.5, "unit": "m", "tag": "[대체]", "source": "specs/071 FR-15 블록 몸 원기둥 높이"},
     {"id": "act.block.deflectMul", "default": 0.4, "min": 0, "max": 1, "unit": "", "tag": "[대체]", "source": "specs/071 FR-15 굴절 뒤 속도 배수"},
     {"id": "act.block.deflectAngle", "default": 35, "min": 0, "max": 90, "unit": "deg", "tag": "[대체]", "source": "specs/071 FR-15 굴절 무작위 각 최대"},

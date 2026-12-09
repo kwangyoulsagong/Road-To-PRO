@@ -539,6 +539,17 @@ namespace RoadToPro.MatchEngine.Goalkeeper
             return abs - h.StartAbs;
         }
 
+        /// <summary>
+        /// 095 FR-02~05: 이 슬롯이 공을 손에 든 GK인가 — 손 보유 시계(074 FR-14)가 켜져 있고 공이 그 GK 소유. 손 보유 GK는 태클·탈취 대상이 아니다
+        /// (IFAB 12조: GK가 손으로 잡은 공은 다툴 수 없다). 박스 밖·발로 가진 공은 시계가 꺼져 있어 거짓. 상태를 쓰지 않는다.
+        /// </summary>
+        public bool HoldsInHands(MatchContext ctx, int slot)
+        {
+            if (!Squad.IsKeeperSlot(slot) || !_hold[Squad.TeamOfSlot(slot)].Active) return false;
+            ref readonly var ball = ref ctx.Ball;
+            return ball.Phase == BallPhase.Controlled && ball.OwnerId == slot;
+        }
+
         /// <summary>012 8초 위반 판정 뒤 시계 초기화 (이중 판정 방지).</summary>
         public void ClearHold(int team) => _hold[team] = default;
 

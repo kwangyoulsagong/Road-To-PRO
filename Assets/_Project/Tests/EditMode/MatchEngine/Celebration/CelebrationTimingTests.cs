@@ -85,10 +85,18 @@ namespace RoadToPro.Tests.EditMode.MatchEngine.Celebration
         }
 
         /// <summary>
-        /// 092 T08 예외 (2026-12-08 사용자 결정): 득점자가 목적지까지 5.5 s 걸려 첫 합류자가 기다리다 0.43 s 늦게 닿는 골. 060 계획기의 득점자 도착·합류 시각을
-        /// 함께 다시 설계해야 해서(092에서 조건 3가지 시도 — 다른 골의 마지막 합류·몸 겹침이 깨짐) 후속 README D38.
+        /// D38 후속 예외 — 규칙: 득점자 자신의 계획 도착이 첫 합류 기준(샷 + 1 s)보다 늦은 골. 첫 합류자가 득점자를 기다리다 늦게 닿는다.
+        /// 060 계획기의 득점자 도착·합류 시각을 함께 다시 설계해야 해서(092에서 조건 3가지 시도 — 다른 골의 마지막 합류·몸 겹침이 깨짐) 후속 README D38.
+        /// 092 T08(2026-12-08)은 장면 이름(시드 20261247 골 26128, 득점자 도착 5.5 s)으로 뺐고, 095 T06a(2026-12-09 사용자 결정 "095 마무리, 096에서 고침")에서
+        /// 같은 종류(시드 20261220 골 49834, 득점자 도착 6.5 s — 골 순간 바깥으로 달리던 득점자의 돌아서기 시간 반영 뒤)가 나와 규칙으로 바꿨다.
         /// </summary>
-        static bool FirstJoinException(CelebrationLive.Goal g) => g.Seed == 20261247UL && g.Tick == 26128;
+        static bool FirstJoinException(CelebrationLive.Goal g)
+        {
+            int scorer = g.SlotOfRole(CelebrationRole.Scorer);
+            float k = g.Stage / C.StageBase;
+            float limit = (C.NetContactMax + C.NetHold + C.Closeup + C.FirstJoinAfterShot) * k;
+            return scorer >= 0 && g.Arrive(scorer) > limit;
+        }
 
         /// <summary>
         /// FR-04 첫 합류 시각을 물리적으로 지킬 수 있는 골인가: 첫 합류자의 골 순간 위치에서 득점자 마무리 지점까지 run 속도·계획 가속으로 달려
