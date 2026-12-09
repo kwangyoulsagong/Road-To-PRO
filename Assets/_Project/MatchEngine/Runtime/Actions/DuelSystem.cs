@@ -41,6 +41,8 @@ namespace RoadToPro.MatchEngine.Actions
 
         /// <summary>테스트·진단 누계 (상태 아님).</summary>
         public long Touches, StealChecks, Steals, TakeOns, TacklesResolved, TacklesWon, LateTackles, ShieldChecks, ShieldLosses, Contacts, GapReleases;
+        /// <summary>095 진단 누계 (해시 밖, 어떤 분기도 읽지 않음): 손 보유 GK를 대상으로 한 010 압박 태클 굴림(태클러 유효성·간격·거리 검사 전에 셈) + 판정 순간 취소된 예약 태클. 시나리오 Engage·ScheduleTackle 입구는 세지 않는다(결정론 리뷰 L1).</summary>
+        public long HeldKeeperTackleSkips;
         /// <summary>081 T12a: GK가 잡은 이격 공 (진단 누계, 탈취 Steals와 별도).</summary>
         public long KeeperClaims;
         /// <summary>083 FR-03 ⓐ 진단 누계 (해시 밖): 공이 도달 거리 밖이라 빗나감으로 바꾼 슬라이딩 · 이긴 슬라이딩 수 · 이긴 슬라이딩 판정 순간 태클러–공 최대 수평 거리(m).</summary>
@@ -493,6 +495,7 @@ namespace RoadToPro.MatchEngine.Actions
             if (!Enabled || target < 0 || Squad.TeamOfSlot(target) == Squad.TeamOfSlot(s)) return false;
             ref readonly var ball = ref ctx.Ball;
             if (ball.Phase != BallPhase.Controlled || ball.OwnerId != target) return false;
+            if (ctx.Keepers.HoldsInHands(ctx, target)) { HeldKeeperTackleSkips++; return false; } // 095 FR-02: 손 보유 GK는 태클 대상 아님 — 결정 RNG 소비 전
             if (_tk[s].Active || Immobile(ctx, s) || Squad.IsKeeperSlot(s)) return false;
             var abs = ctx.Kinematics.Substep;
             if (abs - _lastAttempt[s] < Ticks(P.TackleAttemptGap)) return false;
@@ -523,6 +526,7 @@ namespace RoadToPro.MatchEngine.Actions
         public bool ScheduleTackle(MatchContext ctx, int s, int target, bool sliding)
         {
             if (!Enabled || _tk[s].Active || Immobile(ctx, s) || Squad.IsKeeperSlot(s)) return false;
+            if (ctx.Keepers.HoldsInHands(ctx, target)) return false; // 095 FR-02·03: 공통 입구 (010 압박·시나리오 Engage)
             var abs = ctx.Kinematics.Substep;
             if (abs - _lastAttempt[s] < Ticks(P.TackleAttemptGap)) return false; // 시나리오 Engage도 같은 간격 (결정론 리뷰 L6)
             var due = abs + System.Math.Max(1L, Ticks(sliding ? P.TackleWindupSlide : P.TackleWindupStand));
@@ -555,6 +559,13 @@ namespace RoadToPro.MatchEngine.Actions
                 ref readonly var tg = ref ctx.SlotState(target);
                 var d2 = (tg.Position - me.Position).LengthSq();
                 var owns = ball.Phase == BallPhase.Controlled && ball.OwnerId == target;
+                if (owns && ctx.Keepers.HoldsInHands(ctx, target))
+                {
+                    // 095 FR-04: 예약 뒤 대상 GK가 공을 손에 들었다 — 판정(RNG 2)·이벤트·접촉·파울 없이 취소
+                    t = default;
+                    HeldKeeperTackleSkips++;
+                    continue;
+                }
                 if (d2 > reach * reach)
                 {
                     if (abs >= t.Expire) t = default;

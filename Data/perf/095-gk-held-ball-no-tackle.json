@@ -1,0 +1,146 @@
+{
+  "spec": "095",
+  "profile": "mac-m1-1600p",
+  "note": "specs/095 성능 예산 표의 기계용 사본. 태클 시도·예약·판정 입구에 손 보유 GK 검사(분기 1~2개) — 094 예산 그대로 회귀 확인(D17 +10 %). farm.py bench --spec 095.",
+  "tests": [
+    "RoadToPro.Tests.Performance.MatchEngine.MatchFeelPerfTests",
+    "RoadToPro.Tests.Performance.MatchEngine.KeeperLeavePerfTests"
+  ],
+  "budgets": [
+    {
+      "ac": "AC-08",
+      "label": "010 결정 틱 평균 (Mono 회귀)",
+      "test": "MatchFeelPerfTests.Perf_DecisionTick_WithAerialChase",
+      "group": "dec_tick_avg_us",
+      "stat": "min",
+      "max": null,
+      "unit": "µs",
+      "regression": false
+    },
+    {
+      "ac": "AC-08",
+      "label": "실경기 틱 GC 할당",
+      "test": "MatchFeelPerfTests.Perf_Tick_ZeroGc",
+      "group": "shot_gc_bytes_per_tick",
+      "stat": "max",
+      "max": 0,
+      "unit": "B"
+    },
+    {
+      "ac": "AC-08",
+      "label": "스위퍼 게이트 1회 p95 (Mono 회귀)",
+      "test": "KeeperLeavePerfTests.Perf_KeeperLeave",
+      "group": "kl_sweep_gate_p95_us",
+      "stat": "max",
+      "max": null,
+      "unit": "µs",
+      "regression": false
+    },
+    {
+      "ac": "AC-08",
+      "label": "스위퍼 게이트 + 지점 질의 1회 p95 (Mono 회귀)",
+      "test": "KeeperLeavePerfTests.Perf_KeeperLeave",
+      "group": "kl_sweep_query_p95_us",
+      "stat": "max",
+      "max": null,
+      "unit": "µs",
+      "regression": false
+    },
+    {
+      "ac": "AC-08",
+      "label": "크로스 판단 1회 p95 (Mono 회귀)",
+      "test": "KeeperLeavePerfTests.Perf_KeeperLeave",
+      "group": "kl_cross_p95_us",
+      "stat": "max",
+      "max": null,
+      "unit": "µs",
+      "regression": false
+    },
+    {
+      "ac": "AC-08",
+      "label": "1v1 판단 1회 p95 (Mono 회귀)",
+      "test": "KeeperLeavePerfTests.Perf_KeeperLeave",
+      "group": "kl_1v1_p95_us",
+      "stat": "max",
+      "max": null,
+      "unit": "µs",
+      "regression": false
+    },
+    {
+      "ac": "AC-08",
+      "label": "GK 판단 GC 할당",
+      "test": "KeeperLeavePerfTests.Perf_KeeperLeave",
+      "group": "kl_gc_bytes",
+      "stat": "max",
+      "max": 0,
+      "unit": "B"
+    }
+  ],
+  "il2cpp": {
+    "budgets": [
+      {
+        "ac": "AC-08",
+        "label": "010 결정 틱 1회 평균 (073 GK 판단 연결 뒤, 081 예산 그대로)",
+        "metric": "dec_tick_avg_us",
+        "max": 12,
+        "unit": "µs"
+      },
+      {
+        "ac": "AC-08",
+        "label": "실경기 틱당 GC 할당",
+        "metric": "shot_gc_bytes_per_tick",
+        "max": 0,
+        "unit": "B"
+      },
+      {
+        "ac": "AC-08",
+        "label": "공 소유 선수 1명 결정 평균 (007 T21 개정 예산 — 궤적 질의 K개 포함)",
+        "metric": "onball_owner_avg_us",
+        "max": 90,
+        "unit": "µs"
+      },
+      {
+        "ac": "AC-08",
+        "label": "온볼 결정 GC 할당",
+        "metric": "onball_gc_bytes_per_decision",
+        "max": 0,
+        "unit": "B"
+      },
+      {
+        "ac": "AC-08",
+        "label": "스위퍼 판단 게이트 1회 p95 (침투 패스 1개, 첫 접촉점·마진)",
+        "metric": "kl_sweep_gate_p95_us",
+        "max": 1,
+        "unit": "µs"
+      },
+      {
+        "ac": "AC-08",
+        "label": "스위퍼 판단 게이트 + 007 지점 질의 1회 p95",
+        "metric": "kl_sweep_query_p95_us",
+        "max": 3.5,
+        "unit": "µs"
+      },
+      {
+        "ac": "AC-08",
+        "label": "크로스 처리 판단 1회 p95",
+        "metric": "kl_cross_p95_us",
+        "max": 1,
+        "unit": "µs"
+      },
+      {
+        "ac": "AC-08",
+        "label": "1v1 판단 1회 p95",
+        "metric": "kl_1v1_p95_us",
+        "max": 1,
+        "unit": "µs"
+      },
+      {
+        "ac": "AC-08",
+        "label": "GK 판단 GC 할당",
+        "metric": "kl_gc_bytes",
+        "max": 0,
+        "unit": "B"
+      }
+    ]
+  }
+}

@@ -1,0 +1,50 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>095 로직 증거</title><meta name="claude:viewport-fit-sides" content="cover"><style>
+:root{--bg:#f2f3f5;--card:#fff;--text:#191f28;--muted:#6b7684;--line:#e5e8eb;
+--accent:#3182f6;--pass:#12a150;--fail:#e5383b;--warn:#f59f00;--cand:#8b5cf6;--code:#f7f8fa;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101215;--card:#1b1e23;
+--text:#e8eaed;--muted:#9aa0a6;--line:#2c3036;--code:#15181c;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#101215;--card:#1b1e23;--text:#e8eaed;--muted:#9aa0a6;--line:#2c3036;--code:#15181c;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);
+font:15px/1.5 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif}
+main{max-width:1100px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font-size:22px;margin:4px 0 12px}h2{font-size:17px;margin:0 0 10px}
+.card{background:var(--card);border-radius:16px;padding:16px;margin:0 0 12px;overflow-wrap:anywhere}
+.meta{color:var(--muted);font-size:13px;display:flex;flex-wrap:wrap;gap:4px 14px}
+.meta b{color:var(--text);font-weight:600}
+.verdict{display:inline-block;font-weight:700;font-size:15px;padding:4px 12px;border-radius:999px;color:#fff}
+.verdict.pass{background:var(--pass)}.verdict.fail{background:var(--fail)}
+.big{font-size:34px;font-weight:700;line-height:1.1}
+.stats{display:flex;flex-wrap:wrap;gap:8px 24px;margin-top:10px}
+.stats div{min-width:72px}.stats span{display:block;color:var(--muted);font-size:12px}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:6px;color:#fff}
+.tag.pass{background:var(--pass)}.tag.fail{background:var(--fail)}.tag.skip{background:var(--muted)}
+.tag.cand{background:var(--cand)}.tag.warn{background:var(--warn)}.tag.info{background:var(--accent)}
+.warnbar{background:var(--warn);color:#000;border-radius:12px;padding:10px 14px;margin:0 0 12px;font-weight:600}
+pre{background:var(--code);border-radius:10px;padding:10px;font:12px/1.45 ui-monospace,Menlo,monospace;
+overflow-x:auto;white-space:pre;margin:6px 0 0}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600}
+.case{padding:10px 0;border-bottom:1px solid var(--line)}.case:last-child{border-bottom:0}
+.case .name{font-weight:600}.muted{color:var(--muted)}
+a{color:var(--accent)}
+
+.scroll table{width:max-content;min-width:100%}
+.scroll td,.scroll th{white-space:nowrap}
+.scroll td.wrap{white-space:normal;min-width:180px;max-width:360px}
+.grid td,.grid th{text-align:center;min-width:150px}
+.grid th[scope=row]{text-align:left;min-width:90px}
+.grid img{display:block;width:150px;height:auto;border-radius:8px;border:3px solid var(--line);margin:0 auto 4px}
+.grid .pass img{border-color:var(--pass)}.grid .fail img{border-color:var(--fail)}.grid .cand img{border-color:var(--cand)}
+details summary{cursor:pointer;list-style:none}details summary::-webkit-details-marker{display:none}
+.trio{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;text-align:left}
+.trio figure{margin:0}.trio img{width:220px;border:0;border-radius:6px}
+.trio figcaption{font-size:12px;color:var(--muted)}
+.summary-row{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center}
+.verdict.deferred{background:var(--warn);color:#000}
+</style><script>
+addEventListener('load',function(){var d=document.documentElement;
+d.setAttribute('data-layout',d.scrollWidth<=innerWidth+1?'ok':'overflow:'+d.scrollWidth+'>'+innerWidth);});
+</script></head><body><main><h1>095 로직 증거</h1><div class="card"><div class="summary-row"><span class="verdict pass">통과</span><span class="muted">스펙 095 · 095 — GK가 손에 든 공에는 태클하지 않기 (D39)</span></div><p class="meta"><span>커밋 <b>30ce8885ac</b></span><span>브랜치 <b>feat/095-gk-held-ball-no-tackle</b></span><span>실행 <b>2026-12-09 16:12:21 +0900</b></span><span>걸린 시간 <b>922s</b></span><span>Unity <b>6000.3.27f2</b></span></p><p class="meta"><span>프로필 <b>mac-m1-1600p</b></span></p></div><div class="card" id="ac"><h2>수용 기준 ↔ 증거</h2><div class="scroll"><table><tr><th>AC</th><th>종류</th><th>판정</th><th>증거</th><th>조건</th></tr><tr><td><b>AC-01</b></td><td>로직</td><td><span class="tag pass">통과</span></td><td><span class="tag pass">통과</span> EditMode 테스트</td><td class="muted wrap">FR-01 건수가 바꾸기 전후로 리포트에 기록되고, 바꾼 뒤 측정 시드·100경기에서 손 보유 GK 대상 태클 시도·판정·탈취가 0건이다. (FR-01·02·05)</td></tr><tr><td><b>AC-02</b></td><td>로직</td><td><span class="tag pass">통과</span></td><td><span class="tag pass">통과</span> EditMode 테스트</td><td class="muted wrap">합성 — GK가 공을 손에 들고 상대가 태클 도달 거리 안에서 압박하면 태클이 예약되지 않는다. 같은 배치에서 GK가 공을 발로 가지면 태클이 예약된다. (FR-02)</td></tr><tr><td><b>AC-03</b></td><td>로직</td><td><span class="tag pass">통과</span></td><td><span class="tag pass">통과</span> EditMode 테스트</td><td class="muted wrap">합성 — 시나리오 Engage가 손 보유 GK를 대상으로 태클을 예약하지 않는다. (FR-03)</td></tr><tr><td><b>AC-04</b></td><td>로직</td><td><span class="tag pass">통과</span></td><td><span class="tag pass">통과</span> EditMode 테스트</td><td class="muted wrap">합성 — 발로 공을 가진 GK에게 예약된 태클이 판정되기 전에 GK가 공을 손에 들면, 판정 서브스텝에 태클 이벤트·접촉·파울이 없다. (FR-04)</td></tr><tr><td><b>AC-05</b></td><td>로직</td><td><span class="tag pass">통과</span></td><td><span class="tag pass">통과</span> EditMode 테스트</td><td class="muted wrap">측정 시드 7410(D39 장면)과 100경기에서 손 보유 GK가 피해자인 태클 파울이 0건이다. (FR-06)</td></tr><tr><td><b>AC-06</b></td><td>로직</td><td><span class="tag pass">통과</span></td><td><span class="tag pass">통과</span> EditMode 테스트</td><td class="muted wrap">FR-07 경기 지표가 범위 안이고 측정값이 리포트에 남는다. FR-08로 다시 찾은 시드 의존 테스트가 통과하고, 장면 이름 하드코딩 새 예외는 0개다. (FR-07·08)</td></tr><tr><td><b>AC-09</b></td><td>로직</td><td><span class="tag pass">통과</span></td><td><span class="tag pass">통과</span> EditMode 테스트</td><td class="muted wrap">100경기 × 3묶음(시드 7400·8400·9400)에서 유효 슈팅 비율이 모두 ≤ 48 %이고, FR-07 보호 지표가 모두 범위 안이다. 바꾼 계수와 측정값이 리포트에 남는다. (FR-09) (개정 1)</td></tr><tr><td><b>AC-07</b></td><td>결정론</td><td><span class="tag pass">통과</span></td><td><span class="tag pass">통과</span> 결정론 테스트 100/100 통과</td><td class="muted wrap">같은 시드 2회 이벤트 로그 해시가 같고, 체크포인트 왕복 해시가 같다. (비기능)</td></tr><tr><td><b>AC-08</b></td><td>성능</td><td><span class="tag pass">통과</span></td><td><span class="tag pass">통과</span> EditMode 성능 7/7 통과 (mac-m1-1600p)<br><span class="tag pass">통과</span> IL2CPP 벤치 9/9 통과</td><td class="muted wrap">IL2CPP 벤치 결정 틱이 094 기준 대비 +10 % 이내이고, 틱 GC는 0 B다. (성능 예산)</td></tr></table></div></div><div class="card"><h2>로직 테스트 <span class="tag pass">통과</span></h2><p class="meta"><span>합계 <b>1489</b></span><span>통과 <b>1461</b></span><span>실패 <b>0</b></span></p></div><div class="card"><h2>EditMode 성능 <span class="tag pass">통과</span></h2><p class="meta"><span>기기 <b>mac-m1-1600p</b></span><span>기준 프로필 <b>mac-m1-1600p</b></span><span>전원 <b>ac</b></span></p><div class="scroll"><table><tr><th>AC</th><th>항목</th><th>판정</th><th>측정</th><th>예산</th><th>기준 대비</th></tr><tr><td>AC-08</td><td>010 결정 틱 평균 (Mono 회귀)</td><td><span class="tag pass">통과</span></td><td>28.10 µs</td><td>≤ — µs</td><td>—</td></tr><tr><td>AC-08</td><td>실경기 틱 GC 할당</td><td><span class="tag pass">통과</span></td><td>0.00 B</td><td>≤ 0 B</td><td>—</td></tr><tr><td>AC-08</td><td>스위퍼 게이트 1회 p95 (Mono 회귀)</td><td><span class="tag pass">통과</span></td><td>4.07 µs</td><td>≤ — µs</td><td>—</td></tr><tr><td>AC-08</td><td>스위퍼 게이트 + 지점 질의 1회 p95 (Mono 회귀)</td><td><span class="tag pass">통과</span></td><td>10.37 µs</td><td>≤ — µs</td><td>—</td></tr><tr><td>AC-08</td><td>크로스 판단 1회 p95 (Mono 회귀)</td><td><span class="tag pass">통과</span></td><td>0.85 µs</td><td>≤ — µs</td><td>—</td></tr><tr><td>AC-08</td><td>1v1 판단 1회 p95 (Mono 회귀)</td><td><span class="tag pass">통과</span></td><td>0.10 µs</td><td>≤ — µs</td><td>—</td></tr><tr><td>AC-08</td><td>GK 판단 GC 할당</td><td><span class="tag pass">통과</span></td><td>0.00 B</td><td>≤ 0 B</td><td>—</td></tr></table></div></div><div class="card"><h2>시뮬 벤치 (il2cpp) <span class="tag pass">통과</span></h2><p class="meta"><span>기기 <b>mac-m1-1600p</b></span><span>CPU <b>Apple M5 Pro</b></span><span>전원 <b>ac</b></span><span>커밋 <b>30ce8885ac194a362f3bbb91fc4df17727710c19</b></span></p><p class="meta"></p><div class="scroll"><table><tr><th>AC</th><th>항목</th><th>판정</th><th>측정</th><th>예산</th><th>기준 대비</th></tr><tr><td>AC-08</td><td>010 결정 틱 1회 평균 (073 GK 판단 연결 뒤, 081 예산 그대로)</td><td><span class="tag pass">통과</span></td><td>5.58 µs</td><td>≤ 12 µs</td><td>—</td></tr><tr><td>AC-08</td><td>실경기 틱당 GC 할당</td><td><span class="tag pass">통과</span></td><td>0 B</td><td>≤ 0 B</td><td>—</td></tr><tr><td>AC-08</td><td>공 소유 선수 1명 결정 평균 (007 T21 개정 예산 — 궤적 질의 K개 포함)</td><td><span class="tag pass">통과</span></td><td>76.70 µs</td><td>≤ 90 µs</td><td>—</td></tr><tr><td>AC-08</td><td>온볼 결정 GC 할당</td><td><span class="tag pass">통과</span></td><td>0 B</td><td>≤ 0 B</td><td>—</td></tr><tr><td>AC-08</td><td>스위퍼 판단 게이트 1회 p95 (침투 패스 1개, 첫 접촉점·마진)</td><td><span class="tag pass">통과</span></td><td>0.77 µs</td><td>≤ 1 µs</td><td>—</td></tr><tr><td>AC-08</td><td>스위퍼 판단 게이트 + 007 지점 질의 1회 p95</td><td><span class="tag pass">통과</span></td><td>2.55 µs</td><td>≤ 3.5 µs</td><td>—</td></tr><tr><td>AC-08</td><td>크로스 처리 판단 1회 p95</td><td><span class="tag pass">통과</span></td><td>0.11 µs</td><td>≤ 1 µs</td><td>—</td></tr><tr><td>AC-08</td><td>1v1 판단 1회 p95</td><td><span class="tag pass">통과</span></td><td>0.01 µs</td><td>≤ 1 µs</td><td>—</td></tr><tr><td>AC-08</td><td>GK 판단 GC 할당</td><td><span class="tag pass">통과</span></td><td>0 B</td><td>≤ 0 B</td><td>—</td></tr></table></div></div><div class="card"><h2>로그</h2><p class="muted">에러·경고 0</p></div><div class="card"><h2>다시 실행하려면</h2><pre>python3 Tools/devicefarm/farm.py logic --spec 095 --scope auto</pre><p class="muted">플레이어 인자는 run.json의 combos[].args</p></div></main></body></html>

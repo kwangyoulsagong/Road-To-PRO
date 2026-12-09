@@ -54,7 +54,7 @@ namespace RoadToPro.Tests.EditMode.MatchEngine
                 {
                     if (!main.TryGetIndex(d.Id, out var i)) continue; // 081 신규 계수
                     seen++;
-                    if (Revised084(d.Source) || Revised087(d.Source) || Revised007(d.Source) || Revised074(d.Source)) continue; // 084·087·007·074 개정 — 각 스펙 테스트가 본다
+                    if (Revised084(d.Source) || Revised087(d.Source) || Revised007(d.Source) || Revised074(d.Source) || Revised095(d.Source)) continue; // 084·087·007·074·095 개정 — 각 스펙 테스트가 본다
                     var m = main.Definitions[i];
                     Assert.AreEqual(m.Tag, d.Tag, $"{d.Id}: 태그가 바뀌면 안 된다");
                     if (System.Math.Abs(m.Default - d.Default) <= 1e-6f) continue;
@@ -87,7 +87,7 @@ namespace RoadToPro.Tests.EditMode.MatchEngine
                 {
                     if (!before.TryGetIndex(d.Id, out var i)) continue;
                     seen++;
-                    if (Revised087(d.Source) || Revised007(d.Source) || Revised074(d.Source)) continue; // 087·007·074 개정 — 각 스펙 테스트가 본다
+                    if (Revised087(d.Source) || Revised007(d.Source) || Revised074(d.Source) || Revised095(d.Source)) continue; // 087·007·074·095 개정 — 각 스펙 테스트가 본다
                     var b = before.Definitions[i];
                     Assert.AreEqual(b.Tag, d.Tag, $"{d.Id}: 태그가 바뀌면 안 된다");
                     if (System.Math.Abs(b.Default - d.Default) <= 1e-6f) continue;
@@ -124,7 +124,7 @@ namespace RoadToPro.Tests.EditMode.MatchEngine
                     Assert.AreEqual(b.Tag, d.Tag, $"{d.Id}: 태그가 바뀌면 안 된다");
                     var same = System.Math.Abs(b.Default - d.Default) <= 1e-6f && System.Math.Abs(b.Min - d.Min) <= 1e-6f && System.Math.Abs(b.Max - d.Max) <= 1e-6f;
                     if (same) continue;
-                    if (Revised007(d.Source) || Revised074(d.Source)) continue; // 007·074 개정 — 각 스펙 테스트가 본다
+                    if (Revised007(d.Source) || Revised074(d.Source) || Revised095(d.Source)) continue; // 007·074·095 개정 — 각 스펙 테스트가 본다
                     changed++;
                     Assert.IsTrue(Revised087(d.Source), $"{d.Id}: 출처 칸에 '087:' 개정 기록이 있어야 한다 (FR-08) — {b.Default} [{b.Min}, {b.Max}] → {d.Default} [{d.Min}, {d.Max}]");
                     Assert.That(d.Default, Is.InRange(d.Min, d.Max), $"{d.Id}: min·max 안이어야 한다");
@@ -137,6 +137,27 @@ namespace RoadToPro.Tests.EditMode.MatchEngine
         static bool Revised007(string source) => source != null && source.Contains("007:");
         /// <summary>specs/074: 074 개정(act.pen.power FR-02) — <see cref="Tuning074_PenaltyDistributionIds_HaveSource"/>가 본다.</summary>
         static bool Revised074(string source) => source != null && source.Contains("074:");
+
+        /// <summary>specs/095 FR-09: 095가 개정한 계수는 출처 칸에 "095:" 기록(이전 → 새·근거)이 있다.</summary>
+        static bool Revised095(string source) => source != null && source.Contains("095:");
+
+        /// <summary>specs/095 FR-09 (AC-09): 유효 슈팅 여유 보정은 081 FR-21이 허용한 [대체] 슈팅·조준 계수만 바꾼다(`act.shot.powerBase`·`powerDistK`·`act.aim.*`), 값은 min·max 안.</summary>
+        [Test]
+        public void Tuning095_ChangedIds_StandInShotAim_WithSource()
+        {
+            var n = 0;
+            foreach (var f in Files())
+                foreach (var d in TuningLoader.LoadDefinitionsFile(f).Definitions)
+                {
+                    if (!Revised095(d.Source)) continue;
+                    n++;
+                    Assert.AreEqual("[대체]", d.Tag, $"{d.Id}: [대체]만 보정할 수 있다 (081 FR-11)");
+                    Assert.IsTrue(d.Id == "act.shot.powerBase" || d.Id == "act.shot.powerDistK" || d.Id.StartsWith("act.aim."), $"{d.Id}: 095 FR-09 손잡이가 아니다");
+                    StringAssert.Contains("→", d.Source, $"{d.Id}: 이전 → 새 값 기록");
+                    Assert.That(d.Default, Is.InRange(d.Min, d.Max), $"{d.Id}: min·max 안이어야 한다");
+                }
+            Assert.Greater(n, 0, "095 개정 계수가 없다");
+        }
 
         static TuningRegistry Baseline007() =>
             TuningLoader.LoadDefinitionsFile(Path.Combine(Root, "specs", "007-pitch-control-xt", "evidence", "tuning-before.json"));
@@ -159,7 +180,7 @@ namespace RoadToPro.Tests.EditMode.MatchEngine
                     var b = before.Definitions[i];
                     Assert.AreEqual(b.Tag, d.Tag, $"{d.Id}: 태그가 바뀌면 안 된다");
                     var same = System.Math.Abs(b.Default - d.Default) <= 1e-6f && System.Math.Abs(b.Min - d.Min) <= 1e-6f && System.Math.Abs(b.Max - d.Max) <= 1e-6f;
-                    if (same || Revised074(d.Source)) continue; // 074 개정은 074 테스트가 본다
+                    if (same || Revised074(d.Source) || Revised095(d.Source)) continue; // 074·095 개정은 각 스펙 테스트가 본다
                     changed++;
                     Assert.IsTrue(Revised007(d.Source), $"{d.Id}: 출처 칸에 '007:' 개정 기록이 있어야 한다 (FR-25) — {b.Default} [{b.Min}, {b.Max}] → {d.Default} [{d.Min}, {d.Max}]");
                     Assert.That(d.Default, Is.InRange(d.Min, d.Max), $"{d.Id}: min·max 안이어야 한다");

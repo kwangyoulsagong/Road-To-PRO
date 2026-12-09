@@ -242,11 +242,19 @@ namespace RoadToPro.MatchEngine.Match.Celebration
         /// <summary>거리 d를 정지 상태에서 최고 속도 v로 갈 때 걸리는 시간 (가속 여유 v/2a 포함).</summary>
         float RunTime(float d, float v) => RunTime(d, v, 0f);
 
-        /// <summary>처음 속도 v0(목표 쪽 성분)에서 가속 a로 v까지 올려 거리 d를 가는 시간.</summary>
+        /// <summary>
+        /// 처음 속도 v0(목표 쪽 성분)에서 가속 a로 v까지 올려 거리 d를 가는 시간. v0 &lt; 0(목표 반대쪽으로 달리는 중)이면 계획 감속으로 먼저 멈추고
+        /// (시간 |v0|/감속, 그동안 멀어지는 거리 v0²/(2·감속)) 거기서 다시 출발한다 — 095 T06c: 0으로 자르면 골 순간 반대로 8 m/s 달리던 합류자의
+        /// 도착을 1.5 s 일찍 잡아 마지막 합류 시한을 넘겼다(시드 20261142 골 44210 슬롯 3: 계획 5.43 · 실제 6.93 s).
+        /// </summary>
         float RunTime(float d, float v, float v0)
         {
             if (d <= 0f) return 0f;
-            if (v0 < 0f) v0 = 0f;
+            if (v0 < 0f)
+            {
+                float back = -v0, dec = _c.PlanDecel;
+                return back / dec + RunTime(d + back * back / (2f * dec), v, 0f);
+            }
             if (v0 >= v) return d / v;
             float a = _c.PlanAccel;
             float dAcc = (v * v - v0 * v0) / (2f * a);

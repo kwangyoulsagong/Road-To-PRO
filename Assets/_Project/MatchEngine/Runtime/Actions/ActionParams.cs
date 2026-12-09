@@ -209,7 +209,7 @@ namespace RoadToPro.MatchEngine.Actions
         public readonly float AimBeatK = 6.0f;
         public readonly float AimGkDiveSpeed = 5.0f;
         public readonly float AimGkReact = 0.25f;
-        public readonly float AimGkReach = 1.0f;
+        public readonly float AimGkReach = 2.0f;
         public readonly float BlockHeight = 1.9f;
         public readonly float BlockDeflectMul = 0.4f;
         public readonly float BlockDeflectAngle = 35.0f;
