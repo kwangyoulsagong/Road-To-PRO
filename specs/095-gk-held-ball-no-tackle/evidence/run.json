@@ -1,0 +1,372 @@
+{
+  "title": "095 로직 증거",
+  "spec": {
+    "id": "095",
+    "name": "095 — GK가 손에 든 공에는 태클하지 않기 (D39)",
+    "acs": [
+      {
+        "id": "AC-01",
+        "kind": "로직",
+        "text": "FR-01 건수가 바꾸기 전후로 리포트에 기록되고, 바꾼 뒤 측정 시드·100경기에서 손 보유 GK 대상 태클 시도·판정·탈취가 0건이다. (FR-01·02·05)"
+      },
+      {
+        "id": "AC-02",
+        "kind": "로직",
+        "text": "합성 — GK가 공을 손에 들고 상대가 태클 도달 거리 안에서 압박하면 태클이 예약되지 않는다. 같은 배치에서 GK가 공을 발로 가지면 태클이 예약된다. (FR-02)"
+      },
+      {
+        "id": "AC-03",
+        "kind": "로직",
+        "text": "합성 — 시나리오 Engage가 손 보유 GK를 대상으로 태클을 예약하지 않는다. (FR-03)"
+      },
+      {
+        "id": "AC-04",
+        "kind": "로직",
+        "text": "합성 — 발로 공을 가진 GK에게 예약된 태클이 판정되기 전에 GK가 공을 손에 들면, 판정 서브스텝에 태클 이벤트·접촉·파울이 없다. (FR-04)"
+      },
+      {
+        "id": "AC-05",
+        "kind": "로직",
+        "text": "측정 시드 7410(D39 장면)과 100경기에서 손 보유 GK가 피해자인 태클 파울이 0건이다. (FR-06)"
+      },
+      {
+        "id": "AC-06",
+        "kind": "로직",
+        "text": "FR-07 경기 지표가 범위 안이고 측정값이 리포트에 남는다. FR-08로 다시 찾은 시드 의존 테스트가 통과하고, 장면 이름 하드코딩 새 예외는 0개다. (FR-07·08)"
+      },
+      {
+        "id": "AC-09",
+        "kind": "로직",
+        "text": "100경기 × 3묶음(시드 7400·8400·9400)에서 유효 슈팅 비율이 모두 ≤ 48 %이고, FR-07 보호 지표가 모두 범위 안이다. 바꾼 계수와 측정값이 리포트에 남는다. (FR-09) (개정 1)"
+      },
+      {
+        "id": "AC-07",
+        "kind": "결정론",
+        "text": "같은 시드 2회 이벤트 로그 해시가 같고, 체크포인트 왕복 해시가 같다. (비기능)"
+      },
+      {
+        "id": "AC-08",
+        "kind": "성능",
+        "text": "IL2CPP 벤치 결정 틱이 094 기준 대비 +10 % 이내이고, 틱 GC는 0 B다. (성능 예산)"
+      }
+    ],
+    "dir": "/Users/sagong-kwangyoul/Desktop/Road-To-PRO/specs/095-gk-held-ball-no-tackle"
+  },
+  "meta": {
+    "commit": "30ce8885ac194a362f3bbb91fc4df17727710c19",
+    "branch": "feat/095-gk-held-ball-no-tackle",
+    "dirty": false,
+    "unity": "6000.3.27f2",
+    "time": "2026-12-09 16:12:21 +0900",
+    "durationSec": 921.9031548500061,
+    "command": "python3 Tools/devicefarm/farm.py logic --spec 095 --scope auto",
+    "profiles": [
+      "mac-m1-1600p"
+    ]
+  },
+  "logic": {
+    "ok": true,
+    "total": 1489,
+    "passed": 1461,
+    "failed": 0,
+    "skipped": 27,
+    "duration": 911.6676776,
+    "compileErrors": [],
+    "failures": [],
+    "png": null,
+    "html": "/Users/sagong-kwangyoul/Desktop/Road-To-PRO/.farm/runs/20261209-161221-logic/logic.html"
+  },
+  "scenarios": [],
+  "editmodePerf": {
+    "judged": true,
+    "ok": true,
+    "note": "",
+    "profile": "mac-m1-1600p",
+    "metrics": {
+      "MatchFeelPerfTests.Perf_DecisionTick_WithAerialChase/dec_tick_avg_us/min": 28.100217013888894,
+      "MatchFeelPerfTests.Perf_Tick_ZeroGc/shot_gc_bytes_per_tick/max": 0.0,
+      "KeeperLeavePerfTests.Perf_KeeperLeave/kl_sweep_gate_p95_us/max": 4.074,
+      "KeeperLeavePerfTests.Perf_KeeperLeave/kl_sweep_query_p95_us/max": 10.369000000000002,
+      "KeeperLeavePerfTests.Perf_KeeperLeave/kl_cross_p95_us/max": 0.851,
+      "KeeperLeavePerfTests.Perf_KeeperLeave/kl_1v1_p95_us/max": 0.101,
+      "KeeperLeavePerfTests.Perf_KeeperLeave/kl_gc_bytes/max": 0.0
+    },
+    "budget": [
+      {
+        "ac": "AC-08",
+        "label": "010 결정 틱 평균 (Mono 회귀)",
+        "metric": "MatchFeelPerfTests.Perf_DecisionTick_WithAerialChase/dec_tick_avg_us/min",
+        "value": 28.100217013888894,
+        "budget": "—",
+        "unit": "µs",
+        "ok": true
+      },
+      {
+        "ac": "AC-08",
+        "label": "실경기 틱 GC 할당",
+        "metric": "MatchFeelPerfTests.Perf_Tick_ZeroGc/shot_gc_bytes_per_tick/max",
+        "value": 0.0,
+        "budget": 0,
+        "unit": "B",
+        "ok": true
+      },
+      {
+        "ac": "AC-08",
+        "label": "스위퍼 게이트 1회 p95 (Mono 회귀)",
+        "metric": "KeeperLeavePerfTests.Perf_KeeperLeave/kl_sweep_gate_p95_us/max",
+        "value": 4.074,
+        "budget": "—",
+        "unit": "µs",
+        "ok": true
+      },
+      {
+        "ac": "AC-08",
+        "label": "스위퍼 게이트 + 지점 질의 1회 p95 (Mono 회귀)",
+        "metric": "KeeperLeavePerfTests.Perf_KeeperLeave/kl_sweep_query_p95_us/max",
+        "value": 10.369000000000002,
+        "budget": "—",
+        "unit": "µs",
+        "ok": true
+      },
+      {
+        "ac": "AC-08",
+        "label": "크로스 판단 1회 p95 (Mono 회귀)",
+        "metric": "KeeperLeavePerfTests.Perf_KeeperLeave/kl_cross_p95_us/max",
+        "value": 0.851,
+        "budget": "—",
+        "unit": "µs",
+        "ok": true
+      },
+      {
+        "ac": "AC-08",
+        "label": "1v1 판단 1회 p95 (Mono 회귀)",
+        "metric": "KeeperLeavePerfTests.Perf_KeeperLeave/kl_1v1_p95_us/max",
+        "value": 0.101,
+        "budget": "—",
+        "unit": "µs",
+        "ok": true
+      },
+      {
+        "ac": "AC-08",
+        "label": "GK 판단 GC 할당",
+        "metric": "KeeperLeavePerfTests.Perf_KeeperLeave/kl_gc_bytes/max",
+        "value": 0.0,
+        "budget": 0,
+        "unit": "B",
+        "ok": true
+      }
+    ],
+    "regression": [],
+    "host": "mac-m1-1600p",
+    "power": "ac"
+  },
+  "benchPerf": {
+    "judged": true,
+    "ok": true,
+    "note": "",
+    "backend": "il2cpp",
+    "profile": "mac-m1-1600p",
+    "budget": [
+      {
+        "ac": "AC-08",
+        "label": "010 결정 틱 1회 평균 (073 GK 판단 연결 뒤, 081 예산 그대로)",
+        "metric": "dec_tick_avg_us",
+        "value": 5.5822464539007095,
+        "budget": 12,
+        "unit": "µs",
+        "ok": true
+      },
+      {
+        "ac": "AC-08",
+        "label": "실경기 틱당 GC 할당",
+        "metric": "shot_gc_bytes_per_tick",
+        "value": 0,
+        "budget": 0,
+        "unit": "B",
+        "ok": true
+      },
+      {
+        "ac": "AC-08",
+        "label": "공 소유 선수 1명 결정 평균 (007 T21 개정 예산 — 궤적 질의 K개 포함)",
+        "metric": "onball_owner_avg_us",
+        "value": 76.6982757177534,
+        "budget": 90,
+        "unit": "µs",
+        "ok": true
+      },
+      {
+        "ac": "AC-08",
+        "label": "온볼 결정 GC 할당",
+        "metric": "onball_gc_bytes_per_decision",
+        "value": 0,
+        "budget": 0,
+        "unit": "B",
+        "ok": true
+      },
+      {
+        "ac": "AC-08",
+        "label": "스위퍼 판단 게이트 1회 p95 (침투 패스 1개, 첫 접촉점·마진)",
+        "metric": "kl_sweep_gate_p95_us",
+        "value": 0.7659999999999999,
+        "budget": 1,
+        "unit": "µs",
+        "ok": true
+      },
+      {
+        "ac": "AC-08",
+        "label": "스위퍼 판단 게이트 + 007 지점 질의 1회 p95",
+        "metric": "kl_sweep_query_p95_us",
+        "value": 2.5469999999999997,
+        "budget": 3.5,
+        "unit": "µs",
+        "ok": true
+      },
+      {
+        "ac": "AC-08",
+        "label": "크로스 처리 판단 1회 p95",
+        "metric": "kl_cross_p95_us",
+        "value": 0.11,
+        "budget": 1,
+        "unit": "µs",
+        "ok": true
+      },
+      {
+        "ac": "AC-08",
+        "label": "1v1 판단 1회 p95",
+        "metric": "kl_1v1_p95_us",
+        "value": 0.015,
+        "budget": 1,
+        "unit": "µs",
+        "ok": true
+      },
+      {
+        "ac": "AC-08",
+        "label": "GK 판단 GC 할당",
+        "metric": "kl_gc_bytes",
+        "value": 0,
+        "budget": 0,
+        "unit": "B",
+        "ok": true
+      }
+    ],
+    "regression": [],
+    "stages": {},
+    "metrics": {
+      "shot_xg_eval_us": 0.02405425,
+      "shot_xg_eval_p95_us": 0.0268,
+      "shot_aim_us": 0.3817315,
+      "shot_aim_p95_us": 0.4013,
+      "aerial_contest_us": 0.053260749999999996,
+      "aerial_contest_p95_us": 0.0603,
+      "shot_gc_bytes_models": 0,
+      "shot_sink": 1,
+      "shot_match_tick_avg_us": 24.009426966292136,
+      "shot_match_tick_p95_us": 36.7,
+      "shot_match_ticks": 53400,
+      "shot_gc_bytes_per_tick": 0,
+      "shot_planned": 71,
+      "shot_blocks": 0,
+      "aerial_contests": 138,
+      "aerial_headers": 12,
+      "dec_tick_avg_us": 5.5822464539007095,
+      "dec_tick_p95_us": 12.9,
+      "dec_match_s": 0.31483869999999997,
+      "dec_ticks": 56400,
+      "dec_gc_bytes_per_tick": 0,
+      "dec_space_queries_avg": 1.023404255319149,
+      "dec_space_queries_max": 8,
+      "dec_offball_avg_us": 0.237545,
+      "dec_offball_p95_us": 0.4,
+      "onball_owner_avg_us": 76.6982757177534,
+      "onball_owner_p95_us": 105.1,
+      "onball_owner_samples": 11947,
+      "onball_owner_world_avg_us": 0.39750564995396337,
+      "onball_owner_decide_avg_us": 76.30077006779943,
+      "onball_owner_decide_p95_us": 104.7,
+      "onball_candidates_avg": 14.712061605423957,
+      "onball_pc_points_per_decision": 7.8353561563572445,
+      "onball_pc_traj_per_decision": 3.1331715074914204,
+      "onball_pc_samples_per_traj": 64.33583564864287,
+      "onball_pc_tti_per_decision": 1273.2597304762703,
+      "onball_gc_bytes_per_decision": 0,
+      "onball_vision_avg_us": 0.0285971,
+      "onball_vision_p95_us": 0.0373,
+      "kl_sweep_gate_p95_us": 0.7659999999999999,
+      "kl_sweep_query_p95_us": 2.5469999999999997,
+      "kl_cross_p95_us": 0.11,
+      "kl_1v1_p95_us": 0.015,
+      "kl_gc_bytes": 0
+    },
+    "host": "mac-m1-1600p",
+    "power": "ac",
+    "buildCached": false,
+    "durationSec": 13.8,
+    "unity": "6000.3.27f2",
+    "cpu": "Apple M5 Pro",
+    "development": false,
+    "commit": "30ce8885ac194a362f3bbb91fc4df17727710c19"
+  },
+  "requireAllAcs": true,
+  "deferred": {},
+  "acEvidence": {
+    "AC-01": [
+      {
+        "label": "EditMode 테스트",
+        "ok": true
+      }
+    ],
+    "AC-02": [
+      {
+        "label": "EditMode 테스트",
+        "ok": true
+      }
+    ],
+    "AC-03": [
+      {
+        "label": "EditMode 테스트",
+        "ok": true
+      }
+    ],
+    "AC-04": [
+      {
+        "label": "EditMode 테스트",
+        "ok": true
+      }
+    ],
+    "AC-05": [
+      {
+        "label": "EditMode 테스트",
+        "ok": true
+      }
+    ],
+    "AC-06": [
+      {
+        "label": "EditMode 테스트",
+        "ok": true
+      }
+    ],
+    "AC-09": [
+      {
+        "label": "EditMode 테스트",
+        "ok": true
+      }
+    ],
+    "AC-07": [
+      {
+        "label": "결정론 테스트 100/100 통과",
+        "ok": true
+      }
+    ],
+    "AC-08": [
+      {
+        "label": "EditMode 성능 7/7 통과 (mac-m1-1600p)",
+        "ok": true
+      },
+      {
+        "label": "IL2CPP 벤치 9/9 통과",
+        "ok": true
+      }
+    ]
+  },
+  "verdict": "pass"
+}

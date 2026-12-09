@@ -1,0 +1,9 @@
+{
+  "spec": "095",
+  "label": "after",
+  "groups": [
+    {"name": "measure-seeds 7400~7403·7410", "firstSeed": 7400, "matches": 5, "schedules": 0, "tackleEvents": 0, "steals": 0, "fouls": 0, "examples": []},
+    {"name": "100경기 7400", "firstSeed": 7400, "matches": 100, "schedules": 0, "tackleEvents": 0, "steals": 0, "fouls": 0, "examples": []},
+    {"name": "100경기 8400", "firstSeed": 8400, "matches": 100, "schedules": 0, "tackleEvents": 0, "steals": 0, "fouls": 0, "examples": []}
+  ]
+}

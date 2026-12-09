@@ -1,0 +1,177 @@
+{
+  "results": [
+    {
+      "name": "KeeperLeavePerfTests.Perf_KeeperLeave",
+      "fullName": "RoadToPro.Tests.Performance.MatchEngine.KeeperLeavePerfTests.Perf_KeeperLeave",
+      "groups": {
+        "kl_sweep_gate_p95_us": {
+          "median": 4.053999999999999,
+          "min": 4.03,
+          "max": 4.074,
+          "avg": 4.052666666666666,
+          "unit": "us",
+          "samples": 3
+        },
+        "kl_sweep_query_p95_us": {
+          "median": 10.356,
+          "min": 10.285,
+          "max": 10.369000000000002,
+          "avg": 10.336666666666668,
+          "unit": "us",
+          "samples": 3
+        },
+        "kl_cross_p95_us": {
+          "median": 0.84,
+          "min": 0.8109999999999999,
+          "max": 0.851,
+          "avg": 0.834,
+          "unit": "us",
+          "samples": 3
+        },
+        "kl_1v1_p95_us": {
+          "median": 0.095,
+          "min": 0.094,
+          "max": 0.101,
+          "avg": 0.09666666666666668,
+          "unit": "us",
+          "samples": 3
+        },
+        "kl_gc_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0,
+          "avg": 0.0,
+          "unit": "bytes",
+          "samples": 1
+        }
+      }
+    },
+    {
+      "name": "MatchFeelPerfTests.Perf_DecisionTick_WithAerialChase",
+      "fullName": "RoadToPro.Tests.Performance.MatchEngine.MatchFeelPerfTests.Perf_DecisionTick_WithAerialChase",
+      "groups": {
+        "dec_tick_avg_us": {
+          "median": 28.100217013888894,
+          "min": 28.100217013888894,
+          "max": 28.100217013888894,
+          "avg": 28.100217013888894,
+          "unit": "us",
+          "samples": 1
+        },
+        "dec_tick_p95_us": {
+          "median": 68.0,
+          "min": 68.0,
+          "max": 68.0,
+          "avg": 68.0,
+          "unit": "us",
+          "samples": 1
+        }
+      }
+    },
+    {
+      "name": "MatchFeelPerfTests.Perf_Tick_ZeroGc",
+      "fullName": "RoadToPro.Tests.Performance.MatchEngine.MatchFeelPerfTests.Perf_Tick_ZeroGc",
+      "groups": {
+        "shot_gc_bytes_per_tick": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0,
+          "avg": 0.0,
+          "unit": "bytes",
+          "samples": 1
+        },
+        "shot_match_tick_avg_us": {
+          "median": 102.42478333333334,
+          "min": 102.42478333333334,
+          "max": 102.42478333333334,
+          "avg": 102.42478333333334,
+          "unit": "us",
+          "samples": 1
+        }
+      }
+    }
+  ],
+  "judgement": {
+    "judged": true,
+    "ok": true,
+    "note": "",
+    "profile": "mac-m1-1600p",
+    "metrics": {
+      "MatchFeelPerfTests.Perf_DecisionTick_WithAerialChase/dec_tick_avg_us/min": 28.100217013888894,
+      "MatchFeelPerfTests.Perf_Tick_ZeroGc/shot_gc_bytes_per_tick/max": 0.0,
+      "KeeperLeavePerfTests.Perf_KeeperLeave/kl_sweep_gate_p95_us/max": 4.074,
+      "KeeperLeavePerfTests.Perf_KeeperLeave/kl_sweep_query_p95_us/max": 10.369000000000002,
+      "KeeperLeavePerfTests.Perf_KeeperLeave/kl_cross_p95_us/max": 0.851,
+      "KeeperLeavePerfTests.Perf_KeeperLeave/kl_1v1_p95_us/max": 0.101,
+      "KeeperLeavePerfTests.Perf_KeeperLeave/kl_gc_bytes/max": 0.0
+    },
+    "budget": [
+      {
+        "ac": "AC-08",
+        "label": "010 결정 틱 평균 (Mono 회귀)",
+        "metric": "MatchFeelPerfTests.Perf_DecisionTick_WithAerialChase/dec_tick_avg_us/min",
+        "value": 28.100217013888894,
+        "budget": "—",
+        "unit": "µs",
+        "ok": true
+      },
+      {
+        "ac": "AC-08",
+        "label": "실경기 틱 GC 할당",
+        "metric": "MatchFeelPerfTests.Perf_Tick_ZeroGc/shot_gc_bytes_per_tick/max",
+        "value": 0.0,
+        "budget": 0,
+        "unit": "B",
+        "ok": true
+      },
+      {
+        "ac": "AC-08",
+        "label": "스위퍼 게이트 1회 p95 (Mono 회귀)",
+        "metric": "KeeperLeavePerfTests.Perf_KeeperLeave/kl_sweep_gate_p95_us/max",
+        "value": 4.074,
+        "budget": "—",
+        "unit": "µs",
+        "ok": true
+      },
+      {
+        "ac": "AC-08",
+        "label": "스위퍼 게이트 + 지점 질의 1회 p95 (Mono 회귀)",
+        "metric": "KeeperLeavePerfTests.Perf_KeeperLeave/kl_sweep_query_p95_us/max",
+        "value": 10.369000000000002,
+        "budget": "—",
+        "unit": "µs",
+        "ok": true
+      },
+      {
+        "ac": "AC-08",
+        "label": "크로스 판단 1회 p95 (Mono 회귀)",
+        "metric": "KeeperLeavePerfTests.Perf_KeeperLeave/kl_cross_p95_us/max",
+        "value": 0.851,
+        "budget": "—",
+        "unit": "µs",
+        "ok": true
+      },
+      {
+        "ac": "AC-08",
+        "label": "1v1 판단 1회 p95 (Mono 회귀)",
+        "metric": "KeeperLeavePerfTests.Perf_KeeperLeave/kl_1v1_p95_us/max",
+        "value": 0.101,
+        "budget": "—",
+        "unit": "µs",
+        "ok": true
+      },
+      {
+        "ac": "AC-08",
+        "label": "GK 판단 GC 할당",
+        "metric": "KeeperLeavePerfTests.Perf_KeeperLeave/kl_gc_bytes/max",
+        "value": 0.0,
+        "budget": 0,
+        "unit": "B",
+        "ok": true
+      }
+    ],
+    "regression": [],
+    "host": "mac-m1-1600p",
+    "power": "ac"
+  }
+}
