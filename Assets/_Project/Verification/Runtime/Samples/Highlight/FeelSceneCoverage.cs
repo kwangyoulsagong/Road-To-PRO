@@ -32,6 +32,8 @@ namespace RoadToPro.Verification.Samples.Highlight
         public const int CelHug = 1 << 15, CelNormal = 1 << 16, CelLateLevel = 1 << 17, CelBigLead = 1 << 18, CelConsolation = 1 << 19, CelOwnGoal = 1 << 20, CelMyFirst = 1 << 21;
         /// <summary>specs/090·091: GK 높은 손 받기 — 공 높이 ≥ 0.6 m (<see cref="IsKeeperHighCatch"/>).</summary>
         public const int KeeperHighCatch = 1 << 22;
+        /// <summary>094 AC-09: 높은 공 첫 터치 이격 · GK 머리 높이 손 받기 · 오픈 플레이 슈팅.</summary>
+        public const int HighLooseTouch = 1 << 23, KeeperHeadHigh = 1 << 24, OpenPlayShot = 1 << 25;
         /// <summary>060 상황 순서 (e2e/060-situations 장면 번호 = 이 배열 순번).</summary>
         public static readonly int[] CelSituations = { CelNormal, CelLateLevel, CelBigLead, CelConsolation, CelOwnGoal, CelMyFirst };
         const int LateMinute = 80, BigLead = 3; // 060 plan "situations" (lateMinute 80, bigLead 3)
@@ -150,6 +152,9 @@ namespace RoadToPro.Verification.Samples.Highlight
             if ((mask & KeeperClaim) != 0) parts.Add("크로스 잡기");
             if ((mask & KeeperSmother) != 0) parts.Add("스마더");
             if ((mask & KeeperHighCatch) != 0) parts.Add("GK 높은 손 받기");
+            if ((mask & HighLooseTouch) != 0) parts.Add("높은 첫 터치 이격");
+            if ((mask & KeeperHeadHigh) != 0) parts.Add("GK 머리 높이 받기");
+            if ((mask & OpenPlayShot) != 0) parts.Add("오픈 플레이 슈팅");
             if ((mask & PenaltyDiveGoal) != 0) parts.Add("PK 조기 다이빙 반대편 실점");
             if ((mask & KeeperQuickThrow) != 0) parts.Add("캐치 직후 던지기");
             if ((mask & CelHug) != 0) parts.Add("포옹 2명 골");
@@ -191,6 +196,9 @@ namespace RoadToPro.Verification.Samples.Highlight
                 if (IsKeeperClaim(e)) m |= KeeperClaim;
                 if (IsVisibleSmother(e)) m |= KeeperSmother;
                 if (IsKeeperHighCatch(log, k)) m |= KeeperHighCatch;
+                if (IsHighLooseTouch(log[k])) m |= HighLooseTouch;
+                if (IsKeeperHeadHighReceive(log[k])) m |= KeeperHeadHigh;
+                if (IsOpenPlayShot(log[k])) m |= OpenPlayShot;
                 if (IsQuickThrow(e)) m |= KeeperQuickThrow;
                 if (e.Kind == SimEventKind.PenaltyKeeper && PenaltyDiveGoalShot(log, k) >= 0) m |= PenaltyDiveGoal;
                 if (e.Kind == SimEventKind.Tackle)

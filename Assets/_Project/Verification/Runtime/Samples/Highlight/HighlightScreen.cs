@@ -67,8 +67,8 @@ namespace RoadToPro.Verification.Samples.Highlight
         const ulong Seed090AerialSmother = 20261191UL; // 2026-12-07 플레이어 768시드 탐색: 공중 스마더 52시드 중 첫 시드
         /// <summary>091: 그 경기의 1v1 덮치기 중 높은 공 손 받기 틱 (090 E2E 장면 39 t = 5284.08 — 091 뒤엔 스마더 이벤트가 없어 틱으로 고정, 경기 흐름 불변 FR-02).</summary>
         const long Tick090HighCatch = 52840;
-        /// <summary>specs/094 AC-09: 높은 공 첫 터치 이격 · GK 머리 높이 받기 · 오픈 플레이 슈팅이 다 있는 첫 시드 (`BallContinuitySceneSearchTests.Search094Seeds`, 2026-12-09).</summary>
-        const ulong Seed094 = 20261257UL;
+        /// <summary>specs/094 AC-09: 높은 공 첫 터치 이격 · GK 머리 높이 받기 · 오픈 플레이 슈팅이 다 있는 첫 시드 (플레이어 빌드 768시드 탐색 `tool-feel-search` 094 줄, 2026-12-09 — EditMode 탐색 20261257은 플레이어 경기 흐름이 달라 장면이 없었다).</summary>
+        const ulong Seed094 = 20261647UL;
         const ulong Seed086 = 20261264UL, Seed086Slide = 20261243UL; // 2026-11-18 086 엔진(재시작 잡기·GK 잡기 판정) 뒤 플레이어 768시드 탐색: 082 점프 헤딩슛 · 083 이긴 슬라이딩 첫 시드
 
         static void PlayFeelSeed(ulong seed)
@@ -516,6 +516,16 @@ namespace RoadToPro.Verification.Samples.Highlight
             int aerCount = 0;
             for (int i = 0; i < masks.Length; i++) if ((masks[i] & FeelSceneCoverage.KeeperHighCatch) != 0) aerCount++;
             Debug.Log($"[highlight] 091 탐색: GK 높은 손 받기 {aerCount}/{masks.Length}시드 — {(aerCount == 0 ? "없음" : aer.ToString())}");
+            // 094 T09: 높은 첫 터치 이격 · GK 머리 높이 받기 · 오픈 플레이 슈팅이 다 있는 첫 시드 (플레이어 빌드 경기 — EditMode 경기와 흐름이 다르다)
+            const int m094 = FeelSceneCoverage.HighLooseTouch | FeelSceneCoverage.KeeperHeadHigh | FeelSceneCoverage.OpenPlayShot;
+            int all094 = -1, touch094 = -1, gk094 = -1;
+            for (int i = 0; i < masks.Length; i++)
+            {
+                if (all094 < 0 && (masks[i] & m094) == m094) all094 = i;
+                if (touch094 < 0 && (masks[i] & FeelSceneCoverage.HighLooseTouch) != 0) touch094 = i;
+                if (gk094 < 0 && (masks[i] & FeelSceneCoverage.KeeperHeadHigh) != 0) gk094 = i;
+            }
+            Debug.Log($"[highlight] 094 탐색: 셋 다 {S(all094)} · 높은 첫 터치 이격 {S(touch094)} · GK 머리 높이 받기 {S(gk094)}");
         }
 
         /// <summary>081 AC-07: 헤더 접촉 프레임에서 공과 가장 가까운 머리 뼈까지 거리 (054 접촉 동기화 허용치와 비교 — 로그만).</summary>
